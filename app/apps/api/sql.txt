@@ -1,0 +1,134 @@
+CREATE ROLE api_service LOGIN PASSWORD '2!%45j$OI-kc!35%xSAD#_4203';
+
+GRANT UPDATE (points) ON fixtures_submissions TO api_service;
+
+/* */
+
+DROP MATERIALIZED VIEW fixtures_leaderboard;
+
+CREATE MATERIALIZED VIEW fixtures_leaderboard AS
+SELECT 
+    user_id,
+    SUM(points) AS total_points,
+    RANK() OVER (ORDER BY SUM(points) DESC) AS position
+FROM fixtures_submissions
+GROUP BY user_id;
+
+DROP INDEX idx_leaderboard_points;
+
+/* CREATE INDEX idx_leaderboard_points ON fixtures_leaderboard(total_points DESC); */
+
+/* Quickly query specific users rank (e.g. "WHERE user_id = X") */
+/* CREATE UNIQUE INDEX idx_leaderboard_user_id ON fixtures_leaderboard(user_id); */
+
+/* Fetch top N or paginate leaderboard (e.g. "ORDER BY position LIMIT 100") */
+CREATE INDEX idx_leaderboard_position ON fixtures_leaderboard(position);
+
+/* */
+
+alter table public.fixtures_submissions enable row level security;
+
+create policy select_valid_submissions on public.fixtures_submissions
+  for select
+  using (user_id = auth.uid());
+
+/* drop policy insert_valid_submission on public.fixtures_submissions; */
+
+create policy insert_valid_submission on public.fixtures_submissions
+  for insert
+  with check (
+    user_id = auth.uid() AND
+    points = 0 AND
+    exists (
+      select 1
+      from public.fixtures_matches m
+      where m.id = fixtures_submissions.match_id
+        and m.starts_at > now()
+    )
+  );
+
+/* drop policy update_valid_submission on public.fixtures_submissions; */
+
+create policy update_valid_submission on public.fixtures_submissions
+  for update
+  using (
+    user_id = auth.uid()
+  )
+  with check (
+    user_id = auth.uid() AND
+    points = 0 AND
+    exists (
+      select 1
+      from fixtures_matches m
+      where m.id = fixtures_submissions.match_id
+        and m.starts_at > now()
+    )
+  );
+/* */
+alter table public.fixtures_submissions
+add constraint fixtures_submissions_user_match_unique
+unique (user_id, match_id);
+
+/* */
+
+/**
+ * This function automatically updates the updated_at column when the score is updated
+ * It also prevents overwriting the updated_at column by the user
+ */
+create or replace function update_fixtures_submissions_updated_at()
+returns trigger as $$
+begin
+  if (new.home_score is distinct from old.home_score OR
+      new.away_score is distinct from old.away_score OR
+      new.updated_at is distinct from old.updated_at) then
+    new.updated_at := now();
+  end if;
+  return new;
+end;
+$$ language plpgsql;
+
+create trigger trg_update_fixtures_submissions_updated_at
+before update on public.fixtures_submissions
+for each row
+execute function update_fixtures_submissions_updated_at();
+
+/* */
+ALTER TABLE public.fixtures_leagues_members
+DROP CONSTRAINT IF EXISTS fixtures_leagues_members_pkey;
+
+ALTER TABLE public.fixtures_leagues_members
+ADD CONSTRAINT fixtures_leagues_members_pkey
+PRIMARY KEY (user_id, league_id);
+
+alter table public.fixtures_leagues_members enable row level security;
+
+create policy block_inserts on public.fixtures_leagues_members
+  for insert with check (false);
+
+create or replace function public.join_league(_league_id uuid, _password text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (
+    select 1
+    from public.fixtures_leagues l
+    where l.id = _league_id
+      and l.password = _password
+  ) then
+    insert into public.fixtures_leagues_members (league_id, user_id)
+    values (_league_id, auth.uid())
+    on conflict do nothing;
+  else
+    raise exception 'Invalid league id or password';
+  end if;
+end;
+$$;
+
+ALTER TABLE public.fixtures_rounds
+ADD CONSTRAINT fixtures_rounds_numbers_pkey
+UNIQUE (season_id, number);
+
+GRANT SELECT (league_id, user_id, created_at) ON fixtures_submissions TO public;

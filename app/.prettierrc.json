@@ -1,0 +1,16 @@
+{
+  "singleQuote": false,
+  "trailingComma": "all",
+  "tabWidth": 2,
+  "jsxSingleQuote": false,
+  "semi": true,
+  "overrides": [
+    {
+      "files": ["*.scss", "*.css", "*.json", "*.yaml", "*.yml", "*.html", "*.md", "*.ts", "*.tsx"],
+      "options": {
+        "tabWidth": 2,
+        "printWidth": 145
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "typescript.preferences.autoImportSpecifierExcludeRegexes": [
+    "^react-native-reanimated/.*$",
+    "^@react-navigation/elements/.*$",
+    "^@/theme/theme*$",
+    // "^@supabase/auth*$",
+    // "^.*/supabase/.*$",
+  ]
+}

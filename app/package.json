@@ -1,0 +1,66 @@
+{
+  "name": "plshowet",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "make": "./make.sh",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "common": "pnpm --filter common",
+    "app": "pnpm --filter expo-app",
+    "db": "pnpm --filter db",
+    "auth": "pnpm --filter auth",
+    "api": "pnpm --filter api",
+    "admin": "pnpm --filter admin",
+    "docker": "open -a Docker",
+    "supabase:start": "supabase start",
+    "supabase:stop": "supabase stop",
+    "supabase:restart": "supabase:stop && supabase:start",
+    "supabase:db:pull": "supabase db pull",
+    "supabase:config:push": "supabase config push --project-ref cbcjdibvxujfpdkqnpsz",
+    "types": "pnpm auth types && pnpm api types"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "engines": {
+    "node": ">=18.20.4"
+  },
+  "type": "module",
+  "packageManager": "pnpm@9.15.0",
+  "devDependencies": {
+    "@commitlint/cli": "^19.6.1",
+    "@commitlint/config-conventional": "^19.6.0",
+    "@eslint/js": "^9.35.0",
+    "eslint": "^9.35.0",
+    "eslint-config-prettier": "^9.1.2",
+    "eslint-plugin-prettier": "^5.5.4",
+    "eslint-plugin-react": "^7.37.2",
+    "globals": "^15.13.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.2.11",
+    "prettier": "^3.6.2",
+    "typescript-eslint": "^8.44.0"
+  },
+  "pnpm": {
+    "allowedDeprecatedVersions": {
+      "@babel/plugin-proposal-class-properties": "*",
+      "@babel/plugin-proposal-nullish-coalescing-operator": "*",
+      "@babel/plugin-proposal-optional-chaining": "*",
+      "@xmldom/xmldom": "*",
+      "glob": "*",
+      "inflight": "*",
+      "rimraf": "*",
+      "sudo-prompt": "*"
+    },
+    "overrides": {
+      "@supabase/realtime-js": "2.15.2",
+      "@supabase/realtime-js>ws": "-",
+      "expo-skeleton-loading>react-native-reanimated": "-",
+      "expo-skeleton-loading>expo-linear-gradient": "-",
+      "expo-skeleton-loading>@react-native-masked-view/masked-view": "-"
+    }
+  }
+}

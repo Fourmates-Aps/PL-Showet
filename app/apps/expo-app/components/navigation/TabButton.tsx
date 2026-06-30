@@ -1,0 +1,37 @@
+import * as Haptics from "expo-haptics";
+import { Pressable, StyleProp, ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
+import { Icon, IconFilledProps, IconOutlineProps } from "../icon/Icon";
+import { IconFilled, IconOutline } from "../icon/list";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+type TabButtonProps = {
+  style: StyleProp<ViewStyle>;
+  name: IconOutline;
+  activeName: IconFilled;
+  isFocused?: boolean;
+};
+
+export const TabButton = ({ style, name, activeName, isFocused, ...props }: TabButtonProps) => {
+  const handlePressIn = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const componentProps = {
+    active: {
+      name: activeName,
+      variant: "filled",
+    } as IconFilledProps,
+    inactive: {
+      name: name,
+      variant: "outline",
+    } as IconOutlineProps,
+  };
+
+  return (
+    <AnimatedPressable onPressIn={handlePressIn} style={style} {...props}>
+      <Icon {...componentProps[isFocused ? "active" : "inactive"]} />
+    </AnimatedPressable>
+  );
+};

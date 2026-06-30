@@ -1,0 +1,61 @@
+// import '@tanstack/react-query'
+import { QueryClient } from "@tanstack/react-query";
+
+export const queryClient = new QueryClient();
+
+type FixturesQueryKey =
+  'fixtures_matches' |
+  'fixtures_submissions' |
+  'fixtures_season' |
+  'fixtures_seasons' |
+  'fixtures_rounds' |
+  'fixtures_stats_round' |
+  'fixtures_stats_overall' |
+  'fixtures_leagues' |
+  'fixtures_league_round' |
+  'fixtures_leagues_search' |
+  'fixtures_current_round_stats' |
+  'fixtures_round_rankings' |
+  'fixtures_round_prizes' |
+  'fixtures_stats' |
+  'fixtures_lifetime_stats' |
+  'fixtures_latest_active_round_number';
+
+type SubscriptionQueryKey =
+  'subscription_management_url' |
+  'subscription_entitlements' |
+  'legacy_subscription';
+
+type ProfileQueryKey =
+  'profile' |
+  'followers' |
+  'following';
+
+type ContentQueryKey =
+  'episodes' |
+  'content' |
+  'collection' |
+  'episodes_by_collection';
+
+type ConfigQueryKey =
+  'config';
+
+type NotificationQueryKey =
+  'notifications';
+
+export type QueryKey = [
+  FixturesQueryKey |
+  SubscriptionQueryKey |
+  ProfileQueryKey |
+  ContentQueryKey |
+  ConfigQueryKey |
+  NotificationQueryKey,
+  ...ReadonlyArray<unknown>
+];
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    queryKey: QueryKey
+    mutationKey: QueryKey
+  }
+}

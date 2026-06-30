@@ -1,0 +1,43 @@
+{
+  "folders": [
+    {
+      "name": "Root",
+      "path": ".."
+    },
+    {
+      "name": "App",
+      "path": "../apps/expo-app"
+    },
+    {
+      "name": "Admin",
+      "path": "../apps/admin"
+    },
+    {
+      "name": "db",
+      "path": "../apps/db"
+    },
+    {
+      "name": "auth",
+      "path": "../packages/auth"
+    },
+    {
+      "name": "api",
+      "path": "../apps/api"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "node_modules/": false,
+      "packages/": true,
+      "apps/": true,
+      "expo-env.d.ts": true,
+      ".npmrc": true,
+      ".expo/": true,
+      ".gitignore": false,
+      "README.md": true,
+      "LICENSE": true,
+      "**/supabase/.*": true,
+      "*/.env.*": false
+    }
+  }
+}

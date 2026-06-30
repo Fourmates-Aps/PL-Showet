@@ -1,0 +1,81 @@
+import { getEntitlements } from "@/services/subscription/getEntitlements";
+import { getManagementUrl } from "@/services/subscription/getManagementUrl";
+import { supabase } from "@/supabase/client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { Tables } from "auth/supabase/database.types";
+import { queryClient } from "./client";
+import { useUserProfile, useUserProfileId } from "./profile";
+
+export const useEntitlements = () => {
+  return useQuery({
+    queryKey: ["subscription_entitlements"],
+    queryFn: async () => await getEntitlements(),
+  });
+};
+
+export const useActiveEntitlement = () => {
+  return useQuery({
+    queryKey: ["subscription_entitlements"],
+    queryFn: async () => await getEntitlements(),
+    select: (entitlements) => entitlements.active["pl_klubben"],
+  });
+};
+
+export const useSubscriptionManagementUrl = () => {
+  return useQuery({
+    queryKey: ["subscription_management_url"],
+    queryFn: async () => {
+      return await getManagementUrl();
+    },
+  });
+};
+
+export const useLegacySubscription = () => {
+  const user_id = useUserProfileId();
+  
+  return useQuery({
+    queryKey: ["legacy_subscription", user_id],
+    queryFn: async () => {
+      if (!user_id) throw new Error("User ID is required");
+
+      const { data, error } = await supabase
+        .from("legacy_subscriptions")
+        .select("*")
+        .eq("user_id", user_id)
+        .single();
+
+      if (error) throw error;
+      return data;
+    },
+  });
+};
+
+export const useCancelLegacySubscription = () => {
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.functions.invoke("subscription-legacy-cancel", {
+        method: "POST",
+      });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["legacy_subscription"] });
+    },
+  });
+};
+
+export const useResumeLegacySubscription = () => {
+  return useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.functions.invoke("subscription-legacy-resume", {
+        method: "POST",
+      });
+      if (error) throw error;
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["legacy_subscription"] });
+    },
+  });
+};
+
+// selectIsSubscribed: ({ customerInfo }) => customerInfo && Object.keys(customerInfo.entitlements.active).length > 0,

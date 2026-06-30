@@ -1,0 +1,29 @@
+{
+  "name": "auth",
+  "main": "src/index.js",
+  "types": "types/index.ts",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "open -a Docker",
+    "stop": "supabase stop",
+    "restart": "supabase stop && pnpm start -y",
+    "db:pull": "supabase db pull && pnpm types",
+    "db:reset": "supabase db reset --debug",
+    "config:push": "supabase config push",
+    "mail": "pnpm mail:generate && pnpm config:push && pnpm mail:clean",
+    "mail:generate": "node mail/generate.js",
+    "mail:clean": "rm -rf mail/dist",
+    "supabase:types": "supabase gen types typescript --project-id \"cbcjdibvxujfpdkqnpsz\" --schema public > ./supabase/database.types.ts",
+    "supabase:schemas": "supazod -i ./supabase/database.types.ts -o ./supabase/database.schemas.ts -t ./supabase/database.schemas.d.ts",
+    "types": "pnpm supabase:types && pnpm supabase:schemas"
+  },
+  "devDependencies": {
+    "ejs": "^3.1.10",
+    "html-minifier": "^4.0.0",
+    "supazod": "^4.1.0"
+  },
+  "private": true,
+  "dependencies": {
+    "zod": "4.1.12"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "45PZ85XW57.com.kaltoft.plshowet",
+        "paths": ["/auth/*"]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["45PZ85XW57.com.kaltoft.plshowet"]
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "cli": {
+    "version": ">= 13.4.2",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "channel": "development",
+      "env": {
+        "APP_VARIANT": "development"
+      }
+    },
+    "preview": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "channel": "preview",
+      "env": {
+        "APP_VARIANT": "preview"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "channel": "production"
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6746252229",
+        "appleId": "hello@mortenkaltoft.com",
+        "appleTeamId": "45PZ85XW57"
+      },
+      "android": {
+        "serviceAccountKeyPath": "./pl-showet-app-9b32a7e31077.json",
+        "track": "internal"
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "api",
+  "version": "1.0.0",
+  "main": "supabase/functions/fetch-matches/index.ts",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "docker": "open -a Docker",
+    "supabase:schemas:overwriteImport": "sed -i '' '7s|.*|import { z } from \"npm:zod\";|' ./supabase/functions/_types/database.schemas.ts && sed -i '' '8s|.*|import { type Json } from \"./database.types.ts\";|' ./supabase/functions/_types/database.schemas.ts",
+    "supabase:types": "supabase gen types typescript --project-id \"cbcjdibvxujfpdkqnpsz\" --schema public > ./supabase/functions/_types/database.types.ts",
+    "supabase:schemas": "supazod -i ./supabase/functions/_types/database.types.ts -o ./supabase/functions/_types/database.schemas.ts -t ./supabase/functions/_types/database.schemas.d.ts && pnpm supabase:schemas:overwriteImport",
+    "types": "pnpm supabase:types && pnpm supabase:schemas",
+    "dump-copy-paste-this-to-cli": "supabase db dump --data-only > supabase/seed.sql",
+    "db:pull": "supabase db pull && pnpm types",
+    "db:reset": "supabase db reset --debug"
+  },
+  "dependencies": {
+    "auth": "workspace:*",
+    "dotenv": "^16.4.7",
+    "expo-server-sdk": "^4.0.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.3.3"
+  },
+  "private": true
+}

@@ -1,0 +1,42 @@
+{
+  "folders": [
+    {
+      "name": "Root",
+      "path": ".."
+    },
+    {
+      "name": "App",
+      "path": "../apps/expo-app"
+    },
+    {
+      "name": "API",
+      "path": "../apps/api"
+    },
+    {
+      "name": "Recipe Generator",
+      "path": "../packages/recipes"
+    },
+    {
+      "name": "Auth",
+      "path": "../packages/auth"
+    },
+    {
+      "name": "types",
+      "path": "../packages/types"
+    }
+  ],
+  "settings": {
+    "files.exclude": {
+      "node_modules/": true,
+      "packages/": true,
+      "apps/": true,
+      "expo-env.d.ts": true,
+      ".npmrc": true,
+      ".expo/": true,
+      ".gitignore": false,
+      "README.md": true,
+      "LICENSE": true,
+      "**/supabase/.*": true
+    }
+  }
+}

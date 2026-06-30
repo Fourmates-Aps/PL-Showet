@@ -1,0 +1,50 @@
+export const core = {
+  "purple-100": "#F6ECF9",
+  "purple-200": "#E5CBEC",
+  "purple-300": "#C58AD6",
+  "purple-400": "#B354CF",
+  "purple-500": "#900DB5",
+  "purple-600": "#6A0288",
+  "purple-700": "#56026F",
+  "purple-800": "#430057",
+  "purple-900": "#2D0539",
+
+  // "purple-500": "#33103d",
+  // "purple-900": "#19071e",
+
+  "neutral-100": "#FAF9FB",
+  "neutral-200": "#F3F0F4",
+  "neutral-300": "#E7E3E8",
+  "neutral-400": "#CCC5CE",
+  "neutral-500": "#978F99",
+  "neutral-600": "#655A68",
+  "neutral-700": "#483F4A",
+  "neutral-800": "#312834",
+  "neutral-900": "#211B22",
+
+  "orange-500": "#E05C15",
+  "orange-600": "#C44703",
+  "orange-700": "#9E3700",
+  "orange-800": "#7D2D03",
+  "orange-900": "#5E2508",
+
+  "gold-300": "#F2D973",
+  "gold-400": "#EECC44",
+  "gold-500": "#DFB50C",
+  "gold-600": "#BC9601",
+  "gold-700": "#927002",
+  "gold-800": "#624903",
+  "gold-900": "#3D2701",
+
+  "red-500": "#D50D35",
+  "red-700": "#AD0023",
+  "red-900": "#3A040E",
+
+  "green-500": "#2DD26F",
+  "green-600": "#03C450",
+  "green-700": "#00993D",
+  "green-800": "#026E2D",
+  "green-900": "#053919",
+
+  clear: "rgba(0,0,0,0)",
+} as const;

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "4851343176",
+    "project_id": "pl-showet-app",
+    "storage_bucket": "pl-showet-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:4851343176:android:b2139312164326decf1d7d",
+        "android_client_info": {
+          "package_name": "com.kaltoft.plshowet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCqTlDntiTkz_X-FapWUz0ZPBcpQ_HhCOE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

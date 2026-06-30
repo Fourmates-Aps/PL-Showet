@@ -1,0 +1,156 @@
+import { supabase } from "@/supabase/client";
+import { Collection, TimelineContentResponse } from "@/types/Content";
+import { useIsMember } from "@/utils/useUserProfile";
+import { useQuery } from "@tanstack/react-query";
+
+export const getAllContent = async () => {
+  const { data: content } = await supabase
+    .from("content")
+    .select("*")
+    .neq("type", "Highlight")
+    .eq("published", true)
+    .eq("hidden", false)
+    .order("created_at", { ascending: false })
+    .throwOnError();
+
+  // const { data: highlights } = shouldDisplayHighlights ? await supabase
+  //   .from("content")
+  //   .select("*")
+  //   .eq("type", "Highlight")
+  //   .eq("published", true)
+  //   .eq("hidden", false)
+  //   .order("created_at", { ascending: false })
+  //   .throwOnError()
+  // : { data: [] };
+
+  const { data: collections } = await supabase
+    .from("collections")
+    .select("*")
+    .throwOnError();
+
+  const { data: promotions } = await supabase
+    .from("promotions")
+    .select("*")
+    .throwOnError();
+
+  return {
+    data: {
+      content,
+      // highlights,
+      collections,
+      promotions
+    }
+  };
+};
+export const getCollection = async (id: string) => {
+  const { data } = await supabase
+    .from("collections")
+    .select("*")
+    .eq("id", id)
+    .single()
+    .throwOnError();
+
+  return data;
+}
+
+export const getEpisodesByCollection = async (collection: string, season: number) => {
+  const { data } = await supabase
+    .from("content")
+    .select("*")
+    .eq("collection", collection)
+    .eq("type", "Episode")
+    .eq("season", season)
+    .order("episode", { ascending: true })
+    .throwOnError();
+
+  return data;
+};
+
+export const useContent = () => {
+  const isMember = useIsMember();
+
+  return useQuery({
+    queryKey: ["content"],
+    queryFn: getAllContent,
+    staleTime: 1000 * 60 * 60 /* 1 hour */,
+    select: ({ data: rawData }) => {
+      if (!rawData) return [];
+
+      const { content, collections, promotions } = rawData;
+
+      const timelineContent = content.reduce((acc, item) => {
+        const { type, collection } = item;
+
+        if (type === "Episode" && collection) {
+          const index = acc.findIndex((item) => "data" in item && item.data.id === collection);
+
+          if (index >= 0 && "episodes" in acc[index]) {
+            acc[index].episodes.push(item);
+            return acc;
+          }
+
+          const data = collections.find(({ id }) => id === collection);
+          const episodes = [item];
+
+          if (!data) return acc;
+
+          const newItem: Collection = { data, episodes };
+
+          acc.push(newItem);
+          return acc;
+        }
+
+        acc.push(item);
+
+        return acc;
+      }, [] as TimelineContentResponse);
+
+      // const timelineHighlights: Collection | undefined =
+      //   highlights && highlights.length > 0
+      //     ? {
+      //         data: {
+      //           created_at: highlights[0]?.created_at ?? new Date().toISOString(),
+      //           featured: false,
+      //           id: "highlights",
+      //           message: null,
+      //           description: null,
+      //           image: null,
+      //           name: "Højdepunkter",
+      //           blurhash: null,
+      //         },
+      //         episodes: highlights ?? [],
+      //       }
+      //     : undefined;
+
+      if (!isMember) {
+        if (promotions.length > 0 && content.length >= 2) {
+          timelineContent.splice(2, 0, promotions[0]);
+        }
+
+        if (promotions.length > 1 && timelineContent.length >= 7) {
+          timelineContent.splice(7, 0, promotions[1]);
+        }
+      }
+
+      // const data = timelineHighlights ? [...timelineContent, timelineHighlights] : timelineContent;
+
+      return timelineContent;
+    },
+  });
+};
+
+export const useCollection = (id?: string | null) => {
+  return useQuery({
+    queryKey: ["collection", id],
+    queryFn: () => getCollection(id!),
+    enabled: !!id,
+  });
+};
+
+export const useEpisodesByCollection = (collection?: string, season?: number) => {
+  return useQuery({
+    queryKey: ["episodes", collection, season],
+    queryFn: () => getEpisodesByCollection(collection!, season!),
+    enabled: !!collection && !!season,
+  });
+};

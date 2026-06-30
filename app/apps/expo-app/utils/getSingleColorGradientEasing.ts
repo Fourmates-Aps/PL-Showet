@@ -1,0 +1,40 @@
+import { GradientProps } from "@/theme/color/gradient";
+
+export const getSingleColorGradientEasing = (color: string): Pick<GradientProps, "colors" | "locations"> => ({
+  colors: [
+    `${color}00`,
+    `${color}03`,
+    `${color}0D`,
+    `${color}1A`,
+    `${color}2D`,
+    `${color}42`,
+    `${color}5A`,
+    `${color}73`,
+    `${color}8C`,
+    `${color}A5`,
+    `${color}BD`,
+    `${color}D2`,
+    `${color}E4`,
+    `${color}F3`,
+    `${color}FC`,
+    `${color}FF`,
+  ],
+  locations: [
+    0,
+    0.081,
+    0.155,
+    0.225,
+    0.29,
+    0.353,
+    0.412,
+    0.471,
+    0.529,
+    0.588,
+    0.647,
+    0.71,
+    0.775,
+    0.845,
+    0.919,
+    1,
+  ]
+});

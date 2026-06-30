@@ -1,0 +1,90 @@
+import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { InfoContainer } from "./Info";
+import { Background } from "./Background";
+import { ScoreBackground } from "./ScoreBackground";
+import { Location } from "@/api/fixtures";
+import { Text } from "../text/Text";
+
+interface FixtureSkeletonProps {
+  shouldDisplayInfo?: boolean;
+}
+
+export const FixtureSkeleton = ({ shouldDisplayInfo = true }: FixtureSkeletonProps) => {
+  return (
+    <View style={styles.container}>
+      <View style={styles.row}>
+        <Team location={Location.HOME} />
+        <Team location={Location.AWAY} />
+      </View>
+      {shouldDisplayInfo && (
+        <InfoContainer style={styles.infoContainer}>
+          <Text variant="black" style={styles.info}>
+            Loading info..
+          </Text>
+        </InfoContainer>
+      )}
+    </View>
+  );
+};
+
+export const EmptyFixtures = ({ shouldDisplayInfo }: FixtureSkeletonProps) => {
+  return (
+    <View>
+      <View style={styles.skeletonHeading} />
+
+      <FixtureSkeleton shouldDisplayInfo={shouldDisplayInfo} />
+      <FixtureSkeleton shouldDisplayInfo={shouldDisplayInfo} />
+      <FixtureSkeleton shouldDisplayInfo={shouldDisplayInfo} />
+      <FixtureSkeleton shouldDisplayInfo={shouldDisplayInfo} />
+      <FixtureSkeleton shouldDisplayInfo={shouldDisplayInfo} />
+    </View>
+  );
+};
+
+const Team = ({ location }: { location: Location }) => {
+  return (
+    <View style={styles.team}>
+      <Background shortName={null} isHome={location === Location.AWAY}>
+        <ScoreBackground shortName="CRY" location={location} />
+      </Background>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create((theme) => ({
+  container: {
+    marginBottom: theme.dimension.fixtures.marginBottom,
+    flex: 1,
+    alignItems: "center",
+
+    _web: {
+      flex: "auto",
+    },
+  },
+  row: {
+    flexDirection: "row",
+    borderRadius: theme.dimension.borderRadius.small,
+    overflow: "hidden",
+    width: "100%",
+    height: theme.dimension.fixtures.height,
+  },
+  team: {
+    flex: 1,
+  },
+  infoContainer: {
+    backgroundColor: theme.color.gradient.emptyFixtures.colors[0],
+  },
+  info: {
+    visibility: "hidden",
+    opacity: 0,
+  },
+  skeletonHeading: {
+    marginBottom: theme.spacing.typography.headingMarginBottom,
+    width: 190,
+    height: theme.font.size[6] * theme.font.lineHeight.text,
+    alignSelf: "center",
+    backgroundColor: theme.color.gradient.emptyFixtures.colors[0],
+    borderRadius: theme.dimension.borderRadius.small,
+  },
+}));

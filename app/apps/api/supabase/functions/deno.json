@@ -1,0 +1,40 @@
+{
+  "nodeModulesDir": "auto",
+  "imports": {
+    "@supabase/functions-js": "jsr:@supabase/functions-js@2.86.0",
+    "@supabase/supabase-js": "jsr:@supabase/supabase-js@2.86.0",
+    "expo-server-sdk": "npm:expo-server-sdk@4.0.0",
+    "resend": "npm:resend@^6.7.0",
+    "zod": "npm:zod@4.1.12"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "allowJs": false,
+    "lib": ["deno.window"],
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "tasks": {
+    "dev": "deno run --watch --allow-net --allow-env --allow-read",
+    "test": "deno test --allow-net --allow-env --allow-read"
+  },
+  "lint": {
+    "rules": {
+      "tags": ["recommended"]
+    }
+  },
+  "fmt": {
+    "useTabs": false,
+    "lineWidth": 80,
+    "indentWidth": 2,
+    "semiColons": true,
+    "singleQuote": false,
+    "proseWrap": "preserve"
+  },
+  "permissions": {
+    "env": true,
+    "read": true,
+    "write": true,
+    "net": true
+  }
+}

@@ -1,0 +1,2 @@
+ALTER TABLE "public"."fixtures_stats" DROP CONSTRAINT "unique_season_round_user";
+ALTER TABLE "public"."fixtures_stats" ADD CONSTRAINT "fixtures_stats_pkey" PRIMARY KEY ("season_id", "round_number", "user_id");
