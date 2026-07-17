@@ -3,7 +3,7 @@ import { Device } from "react-native-google-cast";
 import { StyleSheet } from "react-native-unistyles";
 import { Icon } from "../icon/Icon";
 import { Link } from "../Link";
-import { Modal, ModalProps } from "../modal/Modal";
+import { Modal, ModalProps } from "../Modal/Modal";
 import { Pressable } from "../Pressable";
 import { SettingsItem, SettingsItemProps } from "../settings/SettingsItem";
 import { SettingsItemContainer } from "../settings/SettingsItemContainer";
