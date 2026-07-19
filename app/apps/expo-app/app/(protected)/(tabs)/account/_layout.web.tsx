@@ -1,21 +1,10 @@
 import { Slot } from "expo-router";
-import { View } from "react-native";
-import { StyleSheet } from "react-native-unistyles";
+import { SettingsSidebarLayout } from "@/components/settings/SettingsSidebarLayout";
 
 export default function AccountLayoutWeb() {
   return (
-    <View style={styles.container}>
+    <SettingsSidebarLayout>
       <Slot />
-    </View>
+    </SettingsSidebarLayout>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 32,
-    maxWidth: 1000,
-    marginHorizontal: "auto",
-    width: "100%",
-  },
-});
