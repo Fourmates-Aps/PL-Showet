@@ -389,7 +389,7 @@ CREATE TRIGGER trg_join_league_for_host AFTER INSERT ON public.fixtures_leagues 
 
 CREATE TRIGGER trg_update_submission_points AFTER UPDATE OF home_score, away_score, state ON public.fixtures_matches FOR EACH ROW EXECUTE FUNCTION public.trg_process_match_after_update();
 
-CREATE TRIGGER trigger_fixtures_new_round_notification AFTER UPDATE ON public.fixtures_rounds FOR EACH ROW EXECUTE FUNCTION supabase_functions.http_request('https://cbcjdibvxujfpdkqnpsz.supabase.co/functions/v1/notify-fixtures-new-round', 'POST', '{"Content-type":"application/json","Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiY2pkaWJ2eHVqZnBka3FucHN6Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0MTk0NjMxOCwiZXhwIjoyMDU3NTIyMzE4fQ.J53jpbAFhI5t22aegG3SfUnP3SSuIh30FAIr_vrd9xg","X-Cron-Secret":"cron_ad74bf81adcf1b19abdbff09ac8061ed1c2a053e1135b5ef0dcb22e338a7f794"}', '{}', '5000');
+-- CREATE TRIGGER trigger_fixtures_new_round_notification AFTER UPDATE ON public.fixtures_rounds FOR EACH ROW EXECUTE FUNCTION supabase_functions.http_request('https://cbcjdibvxujfpdkqnpsz.supabase.co/functions/v1/notify-fixtures-new-round', 'POST', '{"Content-type":"application/json","Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiY2pkaWJ2eHVqZnBka3FucHN6Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0MTk0NjMxOCwiZXhwIjoyMDU3NTIyMzE4fQ.J53jpbAFhI5t22aegG3SfUnP3SSuIh30FAIr_vrd9xg","X-Cron-Secret":"cron_ad74bf81adcf1b19abdbff09ac8061ed1c2a053e1135b5ef0dcb22e338a7f794"}', '{}', '5000');
 
 CREATE TRIGGER ignore_points_upsert_trigger BEFORE INSERT OR UPDATE ON public.fixtures_submissions FOR EACH ROW EXECUTE FUNCTION public.ignore_points_upsert();
 

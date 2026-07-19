@@ -145,7 +145,7 @@ $function$
 
 CREATE UNIQUE INDEX fixtures_lifetime_stats_user_id_idx ON public.fixtures_lifetime_stats USING btree (user_id);
 
-CREATE TRIGGER trigger_fixtures_new_round_notification AFTER UPDATE ON public.fixtures_rounds FOR EACH ROW EXECUTE FUNCTION supabase_functions.http_request('https://cbcjdibvxujfpdkqnpsz.supabase.co/functions/v1/notify-fixtures-new-round', 'POST', '{"Content-type":"application/json","Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiY2pkaWJ2eHVqZnBka3FucHN6Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0MTk0NjMxOCwiZXhwIjoyMDU3NTIyMzE4fQ.J53jpbAFhI5t22aegG3SfUnP3SSuIh30FAIr_vrd9xg","X-Cron-Secret":"cron_ad74bf81adcf1b19abdbff09ac8061ed1c2a053e1135b5ef0dcb22e338a7f794"}', '{}', '5000');
-ALTER TABLE "public"."fixtures_rounds" DISABLE TRIGGER "trigger_fixtures_new_round_notification";
+-- CREATE TRIGGER trigger_fixtures_new_round_notification AFTER UPDATE ON public.fixtures_rounds FOR EACH ROW EXECUTE FUNCTION supabase_functions.http_request('https://cbcjdibvxujfpdkqnpsz.supabase.co/functions/v1/notify-fixtures-new-round', 'POST', '{"Content-type":"application/json","Authorization":"Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiY2pkaWJ2eHVqZnBka3FucHN6Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0MTk0NjMxOCwiZXhwIjoyMDU3NTIyMzE4fQ.J53jpbAFhI5t22aegG3SfUnP3SSuIh30FAIr_vrd9xg","X-Cron-Secret":"cron_ad74bf81adcf1b19abdbff09ac8061ed1c2a053e1135b5ef0dcb22e338a7f794"}', '{}', '5000');
+-- ALTER TABLE "public"."fixtures_rounds" DISABLE TRIGGER "trigger_fixtures_new_round_notification";
 
 
