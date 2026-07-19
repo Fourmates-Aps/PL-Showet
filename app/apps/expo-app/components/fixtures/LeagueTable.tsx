@@ -116,6 +116,8 @@ export const LeagueTable = ({
         <LegendList
           data={data ?? []}
           initialScrollOffset={0}
+          // @ts-expect-error - LegendList doesn't expose showsVerticalScrollIndicator type
+          showsVerticalScrollIndicator={false}
           recycleItems={true}
           keyExtractor={(item) => `${type}-${item.user_id!}`}
           estimatedItemSize={estimatedItemSize}

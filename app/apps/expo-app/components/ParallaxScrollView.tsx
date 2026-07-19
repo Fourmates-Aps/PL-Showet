@@ -35,7 +35,7 @@ export function ParallaxScrollView({
   displayCloseButton = true,
 }: Props) {
   const { BottomOverlay, childrenWithoutBottomOverlay } = extractBottomOverlayFromChildren(children);
-  const scrollRef = useAnimatedRef<Animated.ScrollView>();
+  const scrollRef = useAnimatedRef<any>();
   const scrollOffset = useScrollViewOffset(scrollRef);
   const bottom = 0;
 

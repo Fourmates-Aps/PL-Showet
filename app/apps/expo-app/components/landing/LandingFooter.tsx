@@ -1,15 +1,25 @@
-import { Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+
+const open = (url: string) => () => {
+  Linking.openURL(url);
+};
 
 export const LandingFooter = () => (
   <View style={styles.container}>
     <Text style={styles.copy}>© 2026 PL Showet</Text>
     <View style={styles.links}>
-      <Pressable><Text style={styles.link}>Privatlivspolitik</Text></Pressable>
+      <Pressable onPress={open('https://plshowet.dk/privatlivspolitik/')}>
+        <Text style={styles.link}>Privatlivspolitik</Text>
+      </Pressable>
       <Text style={styles.sep}>·</Text>
-      <Pressable><Text style={styles.link}>Kontakt</Text></Pressable>
+      <Pressable onPress={open('mailto:info@plshowet.dk')}>
+        <Text style={styles.link}>Kontakt</Text>
+      </Pressable>
       <Text style={styles.sep}>·</Text>
-      <Pressable><Text style={styles.link}>Vilkår</Text></Pressable>
+      <Pressable onPress={open('https://plshowet.dk/betingelser/')}>
+        <Text style={styles.link}>Vilkår</Text>
+      </Pressable>
     </View>
   </View>
 );

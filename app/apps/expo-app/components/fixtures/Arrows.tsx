@@ -18,7 +18,7 @@ interface ArrowProps {
 }
 
 const Arrow = ({ onPress, name, disabled }: ArrowProps) => (
-  <Pressable onPress={onPress} style={styles.arrowContainer(disabled)} hitSlop={0} disabled={disabled}>
+  <Pressable onPress={onPress} style={styles.arrowContainer(disabled)} disabled={disabled}>
     <Entypo name={name} size={dimension.icon.xs} style={styles.arrow} />
   </Pressable>
 );

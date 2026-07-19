@@ -30,7 +30,7 @@ export const Screen: React.FC<ScreenProps> = ({
   children,
   center,
   variant = "screen",
-  webHasMaxWidth = true,
+  webHasMaxWidth = false,
   ref,
   ...props
 }) => {
@@ -55,8 +55,9 @@ export const Screen: React.FC<ScreenProps> = ({
   return (
     <View style={styles.container(webHasMaxWidth)}>
       <KeyboardAwareScrollView
-        ref={ref}
+        ref={ref as any}
         alwaysBounceVertical={false}
+        showsVerticalScrollIndicator={false}
         // keyboardOpeningTime={0}
         contentContainerStyle={[styles.contentContainer({ center }), contentContainerStyle]}
         style={style}

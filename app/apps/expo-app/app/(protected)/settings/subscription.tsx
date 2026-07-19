@@ -78,7 +78,7 @@ const ReepaySubscription = () => {
       {data.next_period_start_date && (
         <>
           <Text variant="bold" style={styles.label}>
-            {data.renewing ? "Næste fornyelse" : "Udløber den"}
+            {(data as any).renewing ? "Næste fornyelse" : "Udløber den"}
           </Text>
           <Text>{new Date(data.next_period_start_date).toLocaleDateString()}</Text>
         </>
@@ -87,7 +87,7 @@ const ReepaySubscription = () => {
       <Text variant="bold" style={styles.label}>
         Status
       </Text>
-      {data.renewing ? (
+      {(data as any).renewing ? (
         <Text>{subscriptionStateName[data.state as keyof typeof subscriptionStateName] ?? data.state}</Text>
       ) : (
         <Text>Aktivt medlemskab indtil udløb</Text>
@@ -98,13 +98,13 @@ const ReepaySubscription = () => {
           Opdater betalingsmetode
         </PressableText>
 
-        {data.state === "active" && data.renewing && (
+        {data.state === "active" && (data as any).renewing && (
           <PressableText align="center" variant="bold" onPress={handleCancel}>
             Opsig abonnement
           </PressableText>
         )}
 
-        {data.state === "active" && !data.renewing && (
+        {data.state === "active" && !(data as any).renewing && (
           <PressableText align="center" variant="bold" onPress={handleResume}>
             Genoptag abonnement
           </PressableText>

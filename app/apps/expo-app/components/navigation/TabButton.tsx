@@ -4,7 +4,7 @@ import Animated from "react-native-reanimated";
 import { Icon, IconFilledProps, IconOutlineProps } from "../icon/Icon";
 import { IconFilled, IconOutline } from "../icon/list";
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable as any);
 
 type TabButtonProps = {
   style: StyleProp<ViewStyle>;

@@ -5,5 +5,5 @@ export const focus = async (refs: React.RefObject<(InputRef | SelectRef)[]>, ind
   if (refs.current?.[index] === null) return;
 
   await wait(100);
-  refs.current?.[index]?.focus();
+  (refs.current?.[index] as any)?.focus();
 };

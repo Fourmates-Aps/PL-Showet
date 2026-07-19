@@ -104,11 +104,9 @@ export default function TabLayout() {
             </Animated.View>
           )}
 
-          {!isWeb && (
-            <TabTrigger name="index" href="/" asChild>
-              <TabButton style={tabs[0]} name="Cards" activeName="Cards" />
-            </TabTrigger>
-          )}
+          <TabTrigger name="index" href="/" asChild>
+            <TabButton style={tabs[0]} name="Cards" activeName="Cards" />
+          </TabTrigger>
 
           <TabTrigger name="fixtures" href="/fixtures" asChild>
             <TabButton style={tabs[1]} name="Trophy" activeName="Trophy" />

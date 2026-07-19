@@ -11,7 +11,7 @@ export const Pressable = ({
   ...props
 }: PressableProps) => {
   return (
-    <RNPressable onPress={onPress} style={[styles.pressable, style]} {...props}>
+    <RNPressable onPress={onPress as any} style={[styles.pressable, style as any]} {...props}>
       {children}
     </RNPressable>
   );

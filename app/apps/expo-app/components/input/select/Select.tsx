@@ -29,17 +29,6 @@ export const Select = ({ label, onChangeValue, style, data, defaultValue, ...pro
     setImmediate(() => onChangeValue(value));
   };
 
-  const selectSeason = (value) => {
-    if (!seasons || typeof value !== "string") return;
-
-    if (!seasons.find((season) => season.value === value)) {
-      setSelectedSeasonId(value);
-      return;
-    }
-
-    setSelectedSeasonId(value);
-  };
-
   const handlePress = () => {
     modalRef.current?.present();
   };
@@ -60,10 +49,10 @@ export const Select = ({ label, onChangeValue, style, data, defaultValue, ...pro
 
       <SelectModal
         ref={modalRef}
-        onSelect={}
+        onSelect={handleValueChange}
         // title={label}
         // onDismiss={hideSelectModal}
-        items={items}
+        items={data as any}
       />
     </>
   );

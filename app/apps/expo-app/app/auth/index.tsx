@@ -57,7 +57,7 @@ export default function SignInScreen() {
     const userAlreadyExists = await isEmailRegistered(form.field);
 
     if (userAlreadyExists) {
-      form.ref.current[1]?.focus();
+      (form.ref.current[1] as any)?.focus();
       showPassword();
       return;
     }

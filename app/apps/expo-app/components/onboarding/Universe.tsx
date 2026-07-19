@@ -5,6 +5,7 @@ import Animated, { useSharedValue, withDelay, withTiming } from "react-native-re
 import { StyleSheet } from "react-native-unistyles";
 import { Avatar, AvatarProps } from "../Avatar";
 import { useAssets } from "expo-asset";
+import { Image } from "../Image";
 
 const BRACKETS = 7;
 const BASE_DELAY = motion.core.duration[800];
@@ -48,10 +49,12 @@ const people: (Omit<PersonProps, "index" | "image"> & { image: number })[] = [
 
 const images = people.map((person) => person.image);
 
-interface PersonProps extends AvatarProps {
+interface PersonProps {
+  size: IconSize;
   x: number;
   y: number;
   index: number;
+  image: any;
 }
 
 const Person = ({ x, y, size, image, index }: PersonProps) => {
@@ -79,7 +82,7 @@ const Person = ({ x, y, size, image, index }: PersonProps) => {
 
   return (
     <Animated.View style={[styles.container((size = "m")), { opacity, transform: [{ scale }, { translateX: x }, { translateY: y }] }]}>
-      <Avatar image={image} size={size} />
+      <Image source={image} style={{ width: "100%", height: "100%" }} contentFit="cover" />
     </Animated.View>
   );
 };

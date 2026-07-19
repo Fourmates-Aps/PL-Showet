@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native-unistyles";
-import { Modal, ModalProps } from "../Modal/Modal";
+import { Modal, ModalProps } from "../modal/Modal";
 import { Row } from "../Row";
 import { Slider } from "../Slider";
 import { Text } from "../text/Text";
@@ -13,7 +13,9 @@ export const SleepTimer = ({ ref }: SleepTimerProps) => {
   const array = Array.from({ length: 120 / 10 + 1 }, (_, i) => i * 10);
 
   const handlePress = () => {
-    ref?.current?.dismiss();
+    if (ref && typeof ref !== "function") {
+      ref.current?.dismiss();
+    }
   };
 
   return (

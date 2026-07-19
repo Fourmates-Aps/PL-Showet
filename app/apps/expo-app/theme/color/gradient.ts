@@ -46,6 +46,9 @@ const dark: GradientTokenVariant<typeof light> = {
   buttonDisabled: {
     colors: [background.dark.buttonDisabledTop, background.dark.buttonDisabledBottom],
   },
+  emptyFixtures: {
+    colors: [color.core["purple-700"], color.core["purple-800"]],
+  },
   card: {
     colors: [`${background.dark.episode}00`, `${background.dark.episode}ff`],
     locations: [0.4, 1],

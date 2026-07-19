@@ -9,12 +9,10 @@ import { Message } from "@/components/Message";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/text/Text";
 import { spacing } from "@/theme/spacing";
-import { isWeb } from "@/utils/isIOS";
 import { openStoreUrl } from "@/utils/openStoreUrl";
 import { useConfig } from "@/utils/useConfig";
 import { LegendList } from "@legendapp/list";
 import Constants from "expo-constants";
-import { Redirect } from "expo-router";
 import { useUpdates } from "expo-updates";
 import throttle from "lodash.throttle";
 import { useCallback, useEffect, useState } from "react";
@@ -55,10 +53,6 @@ export default function HomeScreen() {
 
   const throttledRefresh = useCallback(throttle(handleRefresh, REFRESH_INTERVAL), [REFRESH_INTERVAL]);
 
-  if (isWeb) {
-    return <Redirect href="/fixtures" />;
-  }
-
   return (
     <Screen variant="bare" scrollEnabled={false}>
       {/* {shouldDisplayFixtures && (
@@ -88,6 +82,8 @@ export default function HomeScreen() {
             data={data}
             keyExtractor={keyExtractor}
             renderItem={renderContent}
+            // @ts-expect-error - LegendList doesn't expose showsVerticalScrollIndicator type
+            showsVerticalScrollIndicator={false}
             recycleItems
             ItemSeparatorComponent={ItemSeparatorComponent}
             ListHeaderComponent={ListHeaderComponent}
