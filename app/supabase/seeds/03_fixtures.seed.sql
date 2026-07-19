@@ -222,9 +222,9 @@ select
     || ' ' ||
   (array['A','B','2026','Elite','Old Boys'])[1 + (((n - 1) / 10) % 5)],
   'hemmelig' || n,
-  ('00000000-0000-4000-8000-' || lpad(to_hex(1 + ((n * 7) % 500)), 12, '0'))::uuid,
+  ('00000000-0000-4000-8000-' || lpad(to_hex(1 + ((n * 7) % 50)), 12, '0'))::uuid,
   now() - ((100 - n) * interval '1 day')
-from generate_series(1, 50) as n;
+from generate_series(1, 10) as n;
 
 -- Host membership (what the disabled trigger would have done).
 insert into private.fixtures_leagues_members (league_id, user_id, created_at)
@@ -239,10 +239,10 @@ alter table public.fixtures_leagues enable trigger trg_join_league_for_host;
 insert into private.fixtures_leagues_members (league_id, user_id, created_at)
 select
   ('50000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid,
-  ('00000000-0000-4000-8000-' || lpad(to_hex(1 + (((n * 7) + (k * 13)) % 500)), 12, '0'))::uuid,
+  ('00000000-0000-4000-8000-' || lpad(to_hex(1 + (((n * 7) + (k * 13)) % 50)), 12, '0'))::uuid,
   now() - ((90 - n) * interval '1 day')
-from generate_series(1, 50) as n
-cross join lateral generate_series(1, 2 + (n % 14)) as k
+from generate_series(1, 10) as n
+cross join lateral generate_series(1, 2 + (n % 8)) as k
 on conflict (user_id, league_id) do nothing;
 
 -- Fills fixtures_leagues.defending_champion_pl from the season's stats.

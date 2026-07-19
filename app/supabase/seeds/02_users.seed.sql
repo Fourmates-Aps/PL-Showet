@@ -44,8 +44,8 @@ people as (
     (array['Nielsen','Jensen','Hansen','Pedersen','Andersen','Christensen','Larsen','Sørensen',
            'Rasmussen','Jørgensen','Petersen','Madsen','Kristensen','Olsen','Thomsen',
            'Christiansen','Poulsen','Johansen','Møller','Mortensen'
-          ])[1 + ((n / 40) % 20)] as last_name
-  from generate_series(1, 500) as n
+          ])[1 + ((n * 7) % 20)] as last_name
+  from generate_series(1, 50) as n
 )
 insert into auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -61,9 +61,9 @@ select
   'authenticated',
   p.email,
   params.pw,
-  now() - ((500 - p.n) * interval '3 hours'),
-  now() - ((500 - p.n) * interval '3 hours'),
-  now() - ((500 - p.n) * interval '3 hours'),
+  now() - ((50 - p.n) * interval '12 hours'),
+  now() - ((50 - p.n) * interval '12 hours'),
+  now() - ((50 - p.n) * interval '12 hours'),
   now() - (((p.n * 17) % 240) * interval '1 hour'),
   '{"provider": "email", "providers": ["email"]}'::jsonb,
   jsonb_build_object(
@@ -220,11 +220,11 @@ on conflict (user_id) do nothing;
 insert into public.follows (follower_id, following_id, created_at)
 select distinct
   ('00000000-0000-4000-8000-' || lpad(to_hex(n), 12, '0'))::uuid,
-  ('00000000-0000-4000-8000-' || lpad(to_hex(1 + ((n + off) % 500)), 12, '0'))::uuid,
+  ('00000000-0000-4000-8000-' || lpad(to_hex(1 + ((n + off) % 50)), 12, '0'))::uuid,
   now() - ((n % 90) * interval '1 day')
-from generate_series(1, 500) as n
+from generate_series(1, 50) as n
 cross join unnest(array[1, 7, 13, 29]) as off
-where 1 + ((n + off) % 500) <> n
+where 1 + ((n + off) % 50) <> n
 on conflict (follower_id, following_id) do nothing;
 
 select public.recalculate_follow_counts();
