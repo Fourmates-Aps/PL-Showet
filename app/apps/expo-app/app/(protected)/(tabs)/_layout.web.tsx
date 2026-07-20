@@ -8,6 +8,7 @@ import { StyleSheet } from "react-native-unistyles";
 const GLOBAL_ROUTES = [
   { name: "index", path: "/", label: "Cards", icon: "Cards" as IconOutline },
   { name: "fixtures", path: "/fixtures", label: "Trophy", icon: "Trophy" as IconOutline },
+  { name: "rejser", path: "/rejser", label: "Rejser", icon: "Plane" as IconOutline },
   { name: "account", path: "/account", label: "User", icon: "User" as IconOutline },
 ];
 

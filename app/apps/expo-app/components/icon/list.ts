@@ -121,9 +121,11 @@ import {
   IconCreditCard,
   IconLogout,
   IconUserCircle,
+  IconPlane,
 } from "@tabler/icons-react-native";
 
 export const outline = {
+  Plane: IconPlane,
   // "123": Icon123,
   // "360": Icon360,
   // CodeAsterisk: IconCodeAsterisk,
@@ -6003,6 +6005,7 @@ export const filled = {
   // Stack3: IconStack3Filled,
   // Stack: IconStackFilled,
   // StarHalf: IconStarHalfFilled,
+  Plane: IconPlane,
   Star: IconStarFilled,
   Stars: IconStarsFilled,
   // SteeringWheel: IconSteeringWheelFilled,

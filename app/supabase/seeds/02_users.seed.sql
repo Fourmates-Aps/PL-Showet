@@ -23,6 +23,20 @@ begin;
 delete from private.emails where address like '%@seed.plshowet.test';
 delete from auth.users where email like '%@seed.plshowet.test';
 
+-- Orphaned seeded profiles: rows whose auth.users parent no longer exists.
+-- This happens when a database is migrated public/private-schema-only (the
+-- auth schema is left behind), which leaves profiles with nothing to cascade
+-- from. Without this, handle_new_user() collides on profiles_pkey when the
+-- inserts below recreate the same deterministic ids.
+--
+-- Scoped to seed markers only, so genuine accounts are never touched.
+delete from public.profiles p
+where (
+        p.email like '%@seed.plshowet.test'
+        or p.id::text like '00000000-0000-4000-8000-%'
+      )
+  and not exists (select 1 from auth.users u where u.id = p.id);
+
 -- ---------------------------------------------------------------------------
 -- auth.users + auth.identities
 -- ---------------------------------------------------------------------------

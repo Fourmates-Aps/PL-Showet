@@ -50,18 +50,18 @@ export function useAnimatedTabs() {
     };
   });
 
-  // const animatedItem4Style = useAnimatedStyle(() => {
-  //   return {
-  //     ...staticStyles.item,
-  //     transform: [{ translateX: (offset.value / offsetScale) * 0.5 }],
-  //   };
-  // });
+  const animatedItem4Style = useAnimatedStyle(() => {
+    return {
+      ...staticStyles.item,
+      transform: [{ translateX: isWeb ? 0 : (offset.value / offsetScale) * 0.5 }],
+    };
+  });
 
   const expand = useCallback(() => (offset.value = finalOffset), [offset]);
   const collapse = useCallback(() => (offset.value = initialOffset), [offset]);
 
   return {
-    tabs: [animatedItem1Style, animatedItem2Style, animatedItem3Style],
+    tabs: [animatedItem1Style, animatedItem2Style, animatedItem3Style, animatedItem4Style],
     playButton: {
       animate: animatePlayButton,
       expand,

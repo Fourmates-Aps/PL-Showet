@@ -111,8 +111,13 @@ export default function TabLayout() {
           <TabTrigger name="fixtures" href="/fixtures" asChild>
             <TabButton style={tabs[1]} name="Trophy" activeName="Trophy" />
           </TabTrigger>
+
+          <TabTrigger name="rejser" href="/(protected)/(tabs)/rejser/index" asChild>
+            <TabButton style={tabs[2]} name="Plane" activeName="Plane" />
+          </TabTrigger>
+
           <TabTrigger name="account" href="/account" asChild>
-            <TabButton style={tabs[2]} name="User" activeName="User" />
+            <TabButton style={tabs[3]} name="User" activeName="User" />
           </TabTrigger>
         </Animated.View>
       </TabList>
