@@ -54,9 +54,7 @@ export default function TabLayoutWeb() {
 
       {/* Main Content Area */}
       <View style={styles.content}>
-        <View style={styles.contentInner}>
-          <Slot />
-        </View>
+        <Slot />
       </View>
     </View>
   );
@@ -122,11 +120,5 @@ const styles = StyleSheet.create((theme) => ({
   content: {
     flex: 1,
     backgroundColor: theme.color.background.primary,
-  },
-  contentInner: {
-    flex: 1,
-    maxWidth: 1000,
-    marginHorizontal: "auto",
-    width: "100%",
   },
 }));
