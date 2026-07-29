@@ -1,127 +1,78 @@
-import { useEffect, useRef, useState } from 'react';
-import { Image, Linking, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { useRef } from 'react';
+import { Image, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import { useMountAnim } from '@/components/landing/useMountAnim';
 
-const HERO_IMAGE = require('@/assets/images/welcome.jpg');
-
-const PHRASES = ['er bedre her.', 'er dit fællesskab.', 'er din passion.'];
-
-const useTypewriter = () => {
-  const [text, setText] = useState('');
-  const [phraseIdx, setPhraseIdx] = useState(0);
-  const [deleting, setDeleting] = useState(false);
-  const [cursor, setCursor] = useState(true);
-  const [started, setStarted] = useState(false);
-
-  // Cursor blink — always active
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const id = setInterval(() => setCursor((v) => !v), 530);
-    return () => clearInterval(id);
-  }, []);
-
-  // Delay start until mount animation settles
-  useEffect(() => {
-    if (Platform.OS !== 'web') {
-      setText(PHRASES[0]);
-      return;
-    }
-    const t = setTimeout(() => setStarted(true), 1050);
-    return () => clearTimeout(t);
-  }, []);
-
-  // Typewriter loop
-  useEffect(() => {
-    if (!started) return;
-    const phrase = PHRASES[phraseIdx];
-    let t: ReturnType<typeof setTimeout>;
-
-    if (!deleting) {
-      if (text.length < phrase.length) {
-        t = setTimeout(() => setText(phrase.slice(0, text.length + 1)), 72);
-      } else {
-        t = setTimeout(() => setDeleting(true), 2400);
-      }
-    } else {
-      if (text.length > 0) {
-        t = setTimeout(() => setText(text.slice(0, -1)), 36);
-      } else {
-        setDeleting(false);
-        setPhraseIdx((i) => (i + 1) % PHRASES.length);
-      }
-    }
-
-    return () => clearTimeout(t);
-  }, [started, text, deleting, phraseIdx]);
-
-  return { text, cursor, started };
-};
+const HERO_BG = require('@/assets/images/welcome.jpg');
 
 export const Hero = () => {
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 768;
+  const isDesktop = width >= 900;
 
-  const { text, cursor, started } = useTypewriter();
-
-  const ruleRef = useRef<any>(null);
-  const headlineRef = useRef<any>(null);
-  const subheadRef = useRef<any>(null);
+  const titleRef = useRef<any>(null);
+  const subRef = useRef<any>(null);
   const ctaRef = useRef<any>(null);
 
-  useMountAnim([ruleRef, headlineRef, subheadRef, ctaRef]);
+  useMountAnim([titleRef, subRef, ctaRef], { y: 20, stagger: 0.12 });
 
   return (
     <View style={styles.container}>
-      <Image source={HERO_IMAGE} style={styles.image} resizeMode="cover" />
-      <View style={styles.overlay} />
-      <View style={styles.content}>
-        <View ref={ruleRef} style={styles.rule} />
+      {/* Dark purple background */}
+      <View style={styles.bgColor} />
+      {/* Subtle background texture */}
+      <Image source={HERO_BG} style={styles.bgTexture} resizeMode="cover" />
+      <View style={styles.bgOverlay} />
 
-        {/* Headline block: static first line + animated second line */}
-        <View ref={headlineRef} style={styles.headlineBlock}>
-          <Text style={[styles.headline, isDesktop && styles.headlineDesktop]}>
-            Premier League
-          </Text>
-          <View style={styles.typewriterRow}>
-            <Text style={[styles.headline, styles.headlineLine2, isDesktop && styles.headlineDesktop]}>
-              {text}
+      {/* Two-column layout */}
+      <View style={[styles.layout, isDesktop && styles.layoutDesktop]}>
+        {/* LEFT: text */}
+        <View style={[styles.leftCol, isDesktop && styles.leftColDesktop]}>
+          <View ref={titleRef}>
+            <Text style={[styles.headline, isDesktop && styles.headlineDesktop]}>
+              FANPERSPEKTIVET
             </Text>
-            {Platform.OS === 'web' && (
+            <View style={styles.h2Row}>
+              <Text style={[styles.headline, isDesktop && styles.headlineDesktop]}>PÅ </Text>
               <Text
                 style={[
                   styles.headline,
-                  styles.cursorChar,
+                  styles.headlineGold,
                   isDesktop && styles.headlineDesktop,
-                  { opacity: cursor ? 1 : 0 },
                 ]}
               >
-                |
+                PREMIER LEAGUE
               </Text>
-            )}
+            </View>
+          </View>
+
+          <Text ref={subRef} style={[styles.sub, isDesktop && styles.subDesktop]}>
+            PL Showet er for dig, der lever og ånder for engelsk fodbold. Dybe analyser, skarpe
+            meninger og masser af passion – hver uge.
+          </Text>
+
+          <View ref={ctaRef} style={[styles.ctaRow, isDesktop && styles.ctaRowDesktop]}>
+            <Pressable style={styles.primaryBtn} onPress={() => router.push('/auth')}>
+              <Text style={styles.primaryBtnText}>BLIV MEDLEM</Text>
+            </Pressable>
+            <Pressable style={styles.ghostBtn} onPress={() => router.push('/auth')}>
+              <Text style={styles.ghostBtnText}>HØR SENESTE AFSNIT</Text>
+            </Pressable>
           </View>
         </View>
 
-        <Text ref={subheadRef} style={[styles.subheadline, isDesktop && styles.subheadlineDesktop]}>
-          Podcast, tipspil og præmier — uge for uge.
-        </Text>
-
-        <View ref={ctaRef} style={[styles.ctaRow, isDesktop && styles.ctaRowDesktop]}>
-          <Pressable
-            style={styles.primaryButton}
-            onPress={() => Linking.openURL('https://apps.apple.com/dk/app/pl-showet/id6736819030')}
-          >
-            <Text style={styles.primaryButtonText}>Download appen</Text>
-          </Pressable>
-          <Pressable style={styles.ghostButton} onPress={() => router.push('/auth')}>
-            <Text style={styles.ghostButtonText}>Bliv medlem på web</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      <View style={styles.scrollHint}>
-        <View style={styles.scrollLine} />
+        {/* RIGHT: photo — only on desktop, fills full height */}
+        {isDesktop && (
+          <View style={styles.rightCol}>
+            <Image
+              source={{ uri: '/images/app/become-member-3.jpg' }}
+              style={styles.rightImg}
+              resizeMode="cover"
+            />
+            {/* Gradient fade: image blends into the dark left side */}
+            {Platform.OS === 'web' && <View style={styles.rightFade} />}
+          </View>
+        )}
       </View>
     </View>
   );
@@ -130,10 +81,21 @@ export const Hero = () => {
 const styles = StyleSheet.create({
   container: {
     position: 'relative',
-    justifyContent: 'flex-end',
-    _web: { height: '100vh' as any },
+    overflow: 'hidden',
+    backgroundColor: '#0D0013',
+    // On web: fill exactly the remaining viewport after announcement (40px) + nav (68px)
+    _web: { minHeight: 'calc(100vh - 108px)' as any },
+    minHeight: 560,
   },
-  image: {
+  bgColor: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: '#0D0013',
+  },
+  bgTexture: {
     position: 'absolute',
     top: 0,
     left: 0,
@@ -141,76 +103,95 @@ const styles = StyleSheet.create({
     bottom: 0,
     width: '100%',
     height: '100%',
+    opacity: 0.08,
   },
-  overlay: {
+  bgOverlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(13,0,19,0.82)',
+    // Radial-ish gradient effect via a semi-transparent purple
+    backgroundColor: 'rgba(13,0,19,0.6)',
   },
-  content: {
+
+  // ── Layout ──────────────────────────────────────────
+  layout: {
     position: 'relative',
     zIndex: 2,
+    flex: 1,
+    flexDirection: 'column',
     paddingHorizontal: 28,
-    paddingBottom: 88,
-    paddingTop: 140,
+    paddingTop: 60,
+    paddingBottom: 60,
+    justifyContent: 'center',
+  },
+  layoutDesktop: {
     _web: {
-      maxWidth: 1100,
-      marginHorizontal: 'auto' as any,
-      paddingHorizontal: 60,
-      paddingBottom: 128,
-      width: '100%',
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      paddingHorizontal: 0,
+      paddingTop: 0,
+      paddingBottom: 0,
+      height: '100%' as any,
+      minHeight: 'inherit' as any,
+    },
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+
+  // ── Left column ──────────────────────────────────────
+  leftCol: {
+    justifyContent: 'center',
+  },
+  leftColDesktop: {
+    _web: {
+      width: '52%' as any,
+      flexShrink: 0,
+      paddingLeft: '7%' as any,
+      paddingRight: 48,
+      paddingTop: 80,
+      paddingBottom: 80,
     },
   },
-  rule: {
-    width: 36,
-    height: 2,
-    backgroundColor: '#DFB50C',
-    marginBottom: 32,
-  },
-  headlineBlock: {
-    marginBottom: 28,
-  },
-  typewriterRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-  },
+
+  // ── Headline ─────────────────────────────────────────
   headline: {
     fontFamily: 'GoboldBold',
-    fontSize: 48,
+    fontSize: 38,
     color: '#FAF9FB',
-    lineHeight: 54,
+    lineHeight: 44,
     letterSpacing: -0.5,
   },
-  headlineLine2: {
-    // keeps inline so cursor sits flush after last char
-  },
-  cursorChar: {
-    color: '#DFB50C',
-    marginLeft: 2,
-  },
   headlineDesktop: {
-    fontSize: 100,
-    lineHeight: 104,
-    letterSpacing: -2,
-    maxWidth: 820,
+    fontSize: 72,
+    lineHeight: 78,
+    letterSpacing: -1.5,
   },
-  subheadline: {
+  h2Row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  headlineGold: {
+    color: '#DFB50C',
+  },
+
+  // ── Sub ──────────────────────────────────────────────
+  sub: {
     fontFamily: 'Lato',
     fontSize: 15,
-    color: 'rgba(250,249,251,0.45)',
-    marginBottom: 52,
-    maxWidth: 360,
-    lineHeight: 24,
-    letterSpacing: 0.2,
+    color: 'rgba(250,249,251,0.55)',
+    lineHeight: 26,
+    marginTop: 22,
+    marginBottom: 36,
+    maxWidth: 400,
   },
-  subheadlineDesktop: {
-    fontSize: 17,
+  subDesktop: {
+    fontSize: 16,
     lineHeight: 28,
-    maxWidth: 420,
   },
+
+  // ── CTA ──────────────────────────────────────────────
   ctaRow: {
     flexDirection: 'column',
     gap: 12,
@@ -221,45 +202,63 @@ const styles = StyleSheet.create({
     gap: 14,
     alignItems: 'center',
   },
-  primaryButton: {
+  primaryBtn: {
     backgroundColor: '#DFB50C',
     borderRadius: 3,
     paddingVertical: 14,
     paddingHorizontal: 28,
     alignItems: 'center',
   },
-  primaryButtonText: {
+  primaryBtnText: {
     fontFamily: 'LatoBold',
+    fontSize: 13,
     color: '#0D0013',
-    fontSize: 14,
-    letterSpacing: 0.8,
+    letterSpacing: 1,
   },
-  ghostButton: {
+  ghostBtn: {
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.28)',
+    borderRadius: 3,
     paddingVertical: 14,
     paddingHorizontal: 28,
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 3,
   },
-  ghostButtonText: {
-    fontFamily: 'Lato',
-    color: 'rgba(250,249,251,0.55)',
-    fontSize: 14,
-    letterSpacing: 0.3,
+  ghostBtnText: {
+    fontFamily: 'LatoBold',
+    fontSize: 13,
+    color: 'rgba(250,249,251,0.65)',
+    letterSpacing: 0.5,
   },
-  scrollHint: {
+
+  // ── Right column: full-height photo ──────────────────
+  rightCol: {
+    _web: {
+      position: 'relative' as any,
+      flex: 1,
+      overflow: 'hidden' as any,
+    },
+    flex: 1,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  rightImg: {
     position: 'absolute',
-    bottom: 36,
-    right: 60,
-    zIndex: 2,
-    alignItems: 'center',
-    gap: 8,
-    _web: { display: 'flex' as any },
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
   },
-  scrollLine: {
-    width: 1,
-    height: 56,
-    backgroundColor: 'rgba(255,255,255,0.15)',
+  // Left-to-right gradient fade so photo bleeds into the dark bg
+  rightFade: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    bottom: 0,
+    _web: {
+      width: '45%' as any,
+      background: 'linear-gradient(to right, #0D0013 0%, rgba(13,0,19,0.5) 60%, transparent 100%)' as any,
+    },
   },
 });

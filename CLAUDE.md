@@ -43,6 +43,14 @@ pnpm supabase:stop
 pnpm types                  # regenerate Supabase TypeScript types for both apps
 ```
 
+### Supabase CLI (run from `app/`)
+```bash
+npx supabase link --project-ref <ref>   # link to hosted project
+npx supabase db push                    # apply migrations to linked project
+npx supabase db pull                    # pull remote schema as new migration
+npx supabase functions deploy <name>    # deploy edge function
+```
+
 ### EAS (cloud builds)
 ```bash
 pnpm app build:dev          # development build (iOS)
@@ -100,6 +108,9 @@ Restart the dev server after changing env vars — Expo reads them at startup, n
 ### Platform-specific files
 Files with `.web.ts` / `.web.tsx` suffix override the native implementation on web. Affected areas: subscription services (`services/subscription/`), notification handlers (`utils/useNotificationObserver`), Chromecast utilities. When editing one, check whether a `.web.` counterpart exists.
 
+### Web landing page
+`app/welcome.web.tsx` overrides `welcome.tsx` on web and renders the marketing landing page. Components live in `components/landing/`. Scroll animations use GSAP via `IntersectionObserver` — logic isolated in `components/landing/useScrollFade.web.ts` and `useMountAnim.web.ts`, with native no-op stubs at the same paths without `.web`. Never import `gsap` outside `.web.ts` files — it relies on browser globals.
+
 ### Import case sensitivity
 Metro bundler is case-sensitive even on macOS. Directory `components/Modal/` must be imported as `@/components/Modal/Modal` — lowercase `modal/Modal` will fail at bundle time despite macOS being case-insensitive on disk. Apply this to all imports.
 
@@ -126,6 +137,13 @@ Key sections under `src/app/dashboard/`:
 UI: shadcn/ui components (Radix UI primitives + Tailwind CSS v4). Components in `src/components/ui/` are auto-generated shadcn — prefer editing feature components over modifying these.
 
 API routes in `src/app/api/` proxy to Supabase or Mux so secrets stay server-side.
+
+## Supabase migration notes
+
+When pushing migrations to a fresh hosted project:
+- Triggers using `supabase_functions.http_request` will fail — this Supabase-internal function requires `pg_net` + internal bootstrap. Comment those triggers out in the migration files and recreate them via dashboard after push.
+- `storage.prefixes` may not exist on older project versions — `DROP TRIGGER IF EXISTS` statements referencing it will fail. Comment them out.
+- Triggers that hardcode the old project URL/service role JWT must be updated to the new project's values after migration.
 
 ## Shared `packages/auth`
 

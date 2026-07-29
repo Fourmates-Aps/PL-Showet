@@ -1,50 +1,126 @@
-import { Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 
-export const NavBar = () => (
-  <View style={styles.container}>
-    <Image
-      source={{ uri: '/images/plshowetTopLogo.png' }}
-      style={styles.logo}
-      resizeMode="contain"
-    />
-    <Pressable onPress={() => router.push('/auth')} style={styles.loginButton}>
-      <Text style={styles.loginText}>Log ind</Text>
-    </Pressable>
-  </View>
-);
+const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'NYHEDER', 'VIDEO', 'OM PL SHOWET'];
+
+export const NavBar = () => {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 1024;
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.inner}>
+        <Image
+          source={{ uri: '/images/plshowetTopLogo.png' }}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+
+        {isDesktop && (
+          <View style={styles.navLinks}>
+            {NAV_LINKS.map((link) => (
+              <Pressable key={link} onPress={() => router.push('/auth')} style={styles.navItem}>
+                <Text style={styles.navText}>{link}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+
+        <View style={styles.actions}>
+          {isDesktop && (
+            <Pressable style={styles.searchBtn} onPress={() => router.push('/auth')}>
+              <Text style={styles.searchIcon}>⌕</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => router.push('/auth')} style={styles.loginBtn}>
+            <Text style={styles.loginText}>LOG IND</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push('/auth')} style={styles.memberBtn}>
+            <Text style={styles.memberText}>BLIV MEDLEM</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: 10,
+    backgroundColor: '#0D0013',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.07)',
+    zIndex: 100,
+    _web: { position: 'sticky' as any, top: 0 },
+  },
+  inner: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingVertical: 20,
+    height: 68,
     _web: {
-      paddingHorizontal: 48,
+      maxWidth: 1280,
+      marginHorizontal: 'auto' as any,
+      width: '100%',
+      paddingHorizontal: 40,
     },
   },
   logo: {
-    width: 140,
-    height: 40,
+    width: 110,
+    height: 44,
   },
-  loginButton: {
+  navLinks: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 'auto' as any,
+  },
+  navItem: {
+    paddingHorizontal: 13,
+    paddingVertical: 6,
+  },
+  navText: {
+    fontFamily: 'LatoBold',
+    fontSize: 11,
+    color: 'rgba(250,249,251,0.65)',
+    letterSpacing: 0.7,
+  },
+  actions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginLeft: 'auto' as any,
+  },
+  searchBtn: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  searchIcon: {
+    fontSize: 20,
+    color: 'rgba(250,249,251,0.6)',
+  },
+  loginBtn: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.4)',
-    borderRadius: 6,
+    borderColor: 'rgba(255,255,255,0.22)',
+    borderRadius: 3,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
   loginText: {
-    fontFamily: 'Lato',
+    fontFamily: 'LatoBold',
+    fontSize: 11,
     color: '#FAF9FB',
-    fontSize: 14,
+    letterSpacing: 0.8,
+  },
+  memberBtn: {
+    backgroundColor: '#DFB50C',
+    borderRadius: 3,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  memberText: {
+    fontFamily: 'LatoBold',
+    fontSize: 11,
+    color: '#0D0013',
+    letterSpacing: 0.8,
   },
 });

@@ -1,12 +1,14 @@
 import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import Head from 'expo-router/head';
+import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
 import { NavBar } from '@/components/landing/NavBar';
 import { Hero } from '@/components/landing/Hero';
-import { FeatureRow } from '@/components/landing/FeatureRow';
-import { Faq } from '@/components/landing/Faq';
-import { FinalCta } from '@/components/landing/FinalCta';
-import { LandingFooter } from '@/components/landing/LandingFooter';
+import { MemberBenefits } from '@/components/landing/MemberBenefits';
+import { PodcastSection } from '@/components/landing/PodcastSection';
+import { FixturesSection } from '@/components/landing/FixturesSection';
+import { TravelSection } from '@/components/landing/TravelSection';
+import { CompetitionBar } from '@/components/landing/CompetitionBar';
 
 const TITLE = 'PL Showet — Danmarks hyggeligste PL-klubhus';
 const DESCRIPTION =
@@ -19,7 +21,7 @@ export default function LandingPage() {
       <Head>
         <title>{TITLE}</title>
         <meta name="description" content={DESCRIPTION} />
-        <meta name="theme-color" content="#130019" />
+        <meta name="theme-color" content="#0D0013" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="PL Showet" />
         <meta property="og:title" content={TITLE} />
@@ -27,34 +29,14 @@ export default function LandingPage() {
         <meta property="og:image" content={OG_IMAGE} />
         <meta name="twitter:card" content="summary_large_image" />
       </Head>
+      <AnnouncementBar />
       <NavBar />
       <Hero />
-      <FeatureRow
-        imageUri="/images/app/episode-1.webp"
-        label="Podcast"
-        headline="Ugentlig analyse du rent faktisk gider høre."
-        body="Ingen klichéer. Bare Premier League, grundigt dækket — hver uge hele sæsonen."
-        ctaText="Lyt nu"
-      />
-      <FeatureRow
-        imageUri="/images/app/fixtures-1.png"
-        label="Tipkonkurrence"
-        headline="Bevis at du kender PL bedst."
-        body="Privat liga, ugeresultater og et leaderboard der skaber diskussion i vennekredsen."
-        ctaText="Prøv nu"
-        reverse
-        dark
-      />
-      <FeatureRow
-        imageUri="/images/app/prize1.png"
-        label="Præmier"
-        headline="Medlemsfordele der rykker."
-        body="Trøjer, billetter og oplevelser du ikke finder andre steder — eksklusive trækninger for medlemmer."
-        ctaText="Bliv medlem"
-      />
-      <Faq />
-      <FinalCta />
-      <LandingFooter />
+      <MemberBenefits />
+      <PodcastSection />
+      <FixturesSection />
+      <TravelSection />
+      <CompetitionBar />
     </ScrollView>
   );
 }
@@ -62,7 +44,7 @@ export default function LandingPage() {
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: '#130019',
+    backgroundColor: '#0D0013',
   },
   content: {
     flexGrow: 1,
