@@ -3,6 +3,7 @@ import { Pressable, StyleProp, ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import { Icon, IconFilledProps, IconOutlineProps } from "../icon/Icon";
 import { IconFilled, IconOutline } from "../icon/list";
+import { ReactNode } from "react";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable as any);
 
@@ -11,6 +12,8 @@ type TabButtonProps = {
   name: IconOutline;
   activeName: IconFilled;
   isFocused?: boolean;
+  children?: ReactNode;
+  onPressIn?: () => void;
 };
 
 export const TabButton = ({ style, name, activeName, isFocused, ...props }: TabButtonProps) => {
@@ -30,7 +33,7 @@ export const TabButton = ({ style, name, activeName, isFocused, ...props }: TabB
   };
 
   return (
-    <AnimatedPressable onPressIn={handlePressIn} style={style} {...props}>
+    <AnimatedPressable onPressIn={handlePressIn} style={style} {...(props as any)}>
       <Icon {...componentProps[isFocused ? "active" : "inactive"]} />
     </AnimatedPressable>
   );

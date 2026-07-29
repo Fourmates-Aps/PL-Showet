@@ -112,7 +112,7 @@ export default function TabLayout() {
             <TabButton style={tabs[1]} name="Trophy" activeName="Trophy" />
           </TabTrigger>
 
-          <TabTrigger name="rejser" href="/(protected)/(tabs)/rejser/index" asChild>
+          <TabTrigger name="rejser" href="/(protected)/(tabs)/rejser" asChild>
             <TabButton style={tabs[2]} name="Plane" activeName="Plane" />
           </TabTrigger>
 
