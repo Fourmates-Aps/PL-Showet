@@ -1,6 +1,6 @@
 import { useFixturesLeagueRound, useFixturesLeagues, useLeaveFixturesLeague } from "@/api/fixtures";
 import { LeaderboardType, LeagueTable } from "@/components/fixtures/LeagueTable";
-import { Modal } from "@/components/modal/Modal";
+import { Modal } from "@/components/Modal/Modal";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/text/Text";
 import { showToast } from "@/components/Toast";
