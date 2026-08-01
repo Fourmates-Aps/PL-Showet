@@ -9,6 +9,17 @@ import { res } from "../_utils/res.ts";
 const ENTITLEMENT = "pl_klubben";
 const RC_BASE = "https://api.revenuecat.com/v1";
 
+/** Constant-time string comparison to avoid timing side-channels on the secret. */
+function timingSafeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
+  return diff === 0;
+}
+
 async function hasActiveEntitlement(appUserId: string, apiKey: string): Promise<boolean> {
   const r = await fetch(`${RC_BASE}/subscribers/${encodeURIComponent(appUserId)}`, {
     headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
@@ -26,7 +37,7 @@ Deno.serve(async (req) => {
   try {
     const secret = Deno.env.get("REVENUECAT_WEBHOOK_SECRET");
     if (!secret) return res.error(new Error("Missing REVENUECAT_WEBHOOK_SECRET"), 500);
-    if ((req.headers.get("Authorization") ?? "") !== secret) {
+    if (!timingSafeEqual(req.headers.get("Authorization") ?? "", secret)) {
       return res.error(new Error("Unauthorized"), 401);
     }
 

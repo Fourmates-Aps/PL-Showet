@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { IconSearch } from '@tabler/icons-react-native';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
 import { ContentGridSection } from '@/components/landing/ContentGrid';
-import { PodcastPlayer } from '@/components/landing/PodcastPlayer';
+import { usePublicPlayer } from '@/components/landing/PublicPlayerProvider';
 import { usePublicPodcasts } from '@/api/content';
 import { Episode } from '@/types/Content';
 
@@ -23,7 +23,7 @@ const matchesQuery = (e: Episode, q: string) =>
 
 export default function PodcastsPage() {
   const { data, isLoading } = usePublicPodcasts();
-  const [playing, setPlaying] = useState<Episode | null>(null);
+  const { playing, playEpisode } = usePublicPlayer();
   const [query, setQuery] = useState('');
 
   const episodes = useMemo(() => data ?? [], [data]);
@@ -37,9 +37,8 @@ export default function PodcastsPage() {
   const rest = useMemo(() => episodes.filter((e) => !isFeatured(e)), [episodes]);
 
   return (
-    <>
-      <PageShell
-        metaTitle="Podcasts — PL Showet"
+    <PageShell
+      metaTitle="Podcasts — PL Showet"
         metaDescription="Ugentlige Premier League-podcasts fra PL Showet: dybe analyser, skarpe meninger og masser af passion."
       >
         <PageHero
@@ -72,7 +71,7 @@ export default function PodcastsPage() {
             isLoading={false}
             heading={`SØGERESULTATER (${results.length})`}
             emptyText="Ingen afsnit matcher din søgning."
-            onItemPress={setPlaying}
+            onItemPress={playEpisode}
           />
         ) : (
           <>
@@ -82,7 +81,7 @@ export default function PodcastsPage() {
                 isLoading={false}
                 heading="FREMHÆVET"
                 emptyText=""
-                onItemPress={setPlaying}
+                onItemPress={playEpisode}
               />
             )}
             {rest.length > 0 && (
@@ -91,7 +90,7 @@ export default function PodcastsPage() {
                 isLoading={false}
                 heading="ALLE AFSNIT"
                 emptyText="Der er ingen afsnit at vise lige nu."
-                onItemPress={setPlaying}
+                onItemPress={playEpisode}
               />
             )}
           </>
@@ -99,10 +98,7 @@ export default function PodcastsPage() {
 
         {/* Keep the last row clear of the docked player. */}
         {!!playing && <View style={{ height: 150 }} />}
-      </PageShell>
-
-      {!!playing && <PodcastPlayer episode={playing} onClose={() => setPlaying(null)} />}
-    </>
+    </PageShell>
   );
 }
 

@@ -365,7 +365,7 @@ const WebPlayerBar = ({
   /* Apply the playback rate (resets on each new source, so re-apply per track). */
   useEffect(() => {
     const el = mediaElementRef.current;
-    if (el) el.playbackRate = speed;
+    if (el && Number.isFinite(speed) && speed > 0) el.playbackRate = speed;
   }, [speed, media?.id, mediaElementRef]);
 
   const skip = (delta: number) => {

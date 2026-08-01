@@ -4,7 +4,8 @@ import { useUserProfileId } from "@/api/profile";
 import { Text } from "@/components/text/Text";
 import { useDispatch, useSelector } from "@/redux";
 import { userActions, userSelectors } from "@/redux/user.slice";
-import { ClubName, clubs } from "@/types/club";
+import { ClubName } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { FixturesMatch } from "@/types/Fixtures";
 import { didMatchStart as checkDidMatchStart } from "@/utils/didMatchStart";
 import { didRoundStart } from "@/utils/didRoundStart";
@@ -47,10 +48,8 @@ export const Team = ({ location, children, match, index, guess, userId }: TeamPr
 
   const currentValue = useRef(guess);
 
-  if (!shortName || !(shortName in clubs)) {
-    throw new Error(`[Team]: Invalid id: ${shortName}`);
-  }
-
+  // Unknown/missing codes degrade to a neutral placeholder (see getClub) rather
+  // than crashing the whole fixtures render — important on the public web page.
   const setFocusTo = (direction: Direction) => {
     if (isWeb) setFixturesFocusWeb(index, location, direction);
     else setFixturesFocus(direction);
@@ -240,7 +239,7 @@ export const styles = StyleSheet.create((theme) => ({
     height: theme.dimension.fixtures.height,
   },
   text: (id: string) => ({
-    color: clubs[id as ClubName].colors.foreground,
+    color: getClub(id).colors.foreground,
     lineHeight: theme.dimension.fixtures.height,
     paddingHorizontal: theme.dimension.fixtures.paddingHorizontal,
     fontSize: {

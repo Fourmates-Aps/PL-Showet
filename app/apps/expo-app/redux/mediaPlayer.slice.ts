@@ -59,11 +59,14 @@ const mediaPlayerSlice = createSlice({
     selectCurrentlyPlayingTitle: (state) => state.media?.title,
     selectCurrentlyPlayingCollection: (state) => state.media?.collection,
     selectCurrentTime: (state) => (state.media?.id ? state.currentTime[state.media.id] : null),
-    selectSpeed: (state) => state.speed,
-    selectQueue: (state) => state.queue,
-    selectQueueIndex: (state) => state.queueIndex,
+    // Defaults guard against redux-persist rehydrating state saved before these
+    // fields existed (undefined speed → HTMLMediaElement.playbackRate throws;
+    // undefined queue → index access throws).
+    selectSpeed: (state) => state.speed ?? 1,
+    selectQueue: (state) => state.queue ?? [],
+    selectQueueIndex: (state) => state.queueIndex ?? 0,
     /** The episode that should autoplay after the current one (or null). */
-    selectNextInQueue: (state) => state.queue[state.queueIndex + 1] ?? null,
+    selectNextInQueue: (state) => (state.queue ?? [])[(state.queueIndex ?? 0) + 1] ?? null,
   },
   extraReducers: (builder) => {
     builder.addCase(PURGE, () => {

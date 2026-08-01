@@ -8,7 +8,8 @@ import Svg, { ClipPath, Defs, G, LinearGradient, Path, Stop } from "react-native
 import { StyleSheet } from "react-native-unistyles";
 import { Location } from "@/api/fixtures";
 import { AnimatedHeading, AnimatedHeadingProps } from "../Heading";
-import { ClubName, clubs } from "../../types/club";
+import { ClubName } from "../../types/club";
+import { getClub } from "@/utils/getClub";
 
 const distance_y = 20;
 const distance_x = 25;
@@ -40,8 +41,8 @@ const homeTextDelay = motion.duration.mediaPlayer.matchViewBackground + motion.d
 const awayTextDelay = motion.duration.mediaPlayer.matchViewBackground + motion.duration.mediaPlayer.matchViewTextDelay * 2;
 
 export const MatchView = ({ style, home: homeId, away: awayId }: MatchViewProps) => {
-  const home = clubs[homeId];
-  const away = clubs[awayId];
+  const home = getClub(homeId);
+  const away = getClub(awayId);
 
   const imageOpacity = useSharedValue(0);
 

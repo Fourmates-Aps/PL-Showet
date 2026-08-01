@@ -2,6 +2,7 @@ import { Location } from "@/api/fixtures";
 import * as color from "@/theme/color/core";
 import { dimension } from "@/theme/dimension";
 import { clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { cot } from "@/utils/trigonometry";
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
 
@@ -32,7 +33,7 @@ type ScoreBackgroundProps = {
 };
 
 export const ScoreBackground = ({ shortName, location }: ScoreBackgroundProps) => {
-  const backgroundOpacity = clubs[shortName].colors.backgroundOpacity ?? 0.1;
+  const backgroundOpacity = getClub(shortName).colors.backgroundOpacity ?? 0.1;
 
   const path = shape[location];
   const isHome = location === Location.HOME;

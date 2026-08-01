@@ -2,7 +2,8 @@ import { Location } from "@/api/fixtures";
 import { Text } from "@/components/text/Text";
 import { core } from "@/theme/color/core";
 import { duration } from "@/theme/motion/duration";
-import { ClubName, clubs } from "@/types/club";
+import { ClubName } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { useEffect } from "react";
 import { View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
@@ -96,12 +97,12 @@ export const styles = StyleSheet.create((theme) => ({
     alignSelf: "center",
   },
   value: (shortName: ClubName) => ({
-    color: clubs[shortName].colors.foreground,
+    color: getClub(shortName).colors.foreground,
     lineHeight: theme.dimension.fixtures.guessWidth,
     paddingHorizontal: theme.dimension.fixtures.paddingHorizontal,
   }),
   background: (shortName: ClubName) => ({
-    backgroundColor: clubs[shortName].colors.submission ?? `${core["neutral-900"]}bb`,
+    backgroundColor: getClub(shortName).colors.submission ?? `${core["neutral-900"]}bb`,
     mixBlendMode: "multiply",
     overflow: "hidden",
     opacity: 0.4,
@@ -109,7 +110,7 @@ export const styles = StyleSheet.create((theme) => ({
   }),
   border: (shortName: ClubName) => ({
     borderWidth: 2,
-    borderColor: clubs[shortName].colors.foreground,
+    borderColor: getClub(shortName).colors.foreground,
     boxSizing: "content-box",
     borderRadius: theme.dimension.borderRadius.medium + 2,
   }),

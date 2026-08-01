@@ -16,6 +16,7 @@ import "react-native-reanimated";
 import * as Sentry from "@sentry/react-native";
 import { useNotificationObserver } from "@/utils/useNotificationObserver";
 import { isWeb } from "@/utils/isIOS";
+import { PublicPlayerProvider } from "@/components/landing/PublicPlayerProvider";
 
 Sentry.init({
   dsn: "https://5659c8a52328b76e04a2f0d21ee65766@o4509742564704256.ingest.de.sentry.io/4509742565752912",
@@ -65,7 +66,7 @@ const Layout = () => {
   }
 
   return (
-    <>
+    <PublicPlayerProvider>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={shouldDisplayProtectedRoutes}>
           <Stack.Screen name="(protected)" options={{ headerShown: false }} />
@@ -83,6 +84,6 @@ const Layout = () => {
         {/* <Stack.Screen name="(tabs)" options={{ headerShown: false }} /> */}
         {/* <Stack.Screen name="podcast" options={{ presentation: "modal", headerShown: false }} /> */}
       </Stack>
-    </>
+    </PublicPlayerProvider>
   );
 };

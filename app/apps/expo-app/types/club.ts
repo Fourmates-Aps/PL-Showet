@@ -387,6 +387,37 @@ export const clubs: Record<ClubName, Club> = {
       foreground: "#231F20",
       submission: "#ad7c00",
     },
-  }
+  },
+  // COV/HUL use placeholder badges (app icon) + best-effort brand colours until
+  // real club assets are added. They exist in the DB `Club` enum, so the
+  // `Record<ClubName, Club>` type requires them here.
+  "COV": {
+    name: "Coventry",
+    longName: "Coventry City",
+    logo: require("@/assets/images/icon.png"),
+    id: 24,
+    databaseId: "XXXXXXX",
+    colors: {
+      backgroundOpacity: 0.3,
+      background: ["#3BA0DB", "#6FBCE8"],
+      stops: [0, 1],
+      foreground: colors.core["neutral-100"],
+      submission: "#1f6f9e",
+    },
+  },
+  "HUL": {
+    name: "Hull",
+    longName: "Hull City",
+    logo: require("@/assets/images/icon.png"),
+    id: 88,
+    databaseId: "XXXXXXX",
+    colors: {
+      backgroundOpacity: 0.3,
+      background: ["#F5A216", "#F7B547"],
+      stops: [0, 1],
+      foreground: "#000000",
+      submission: "#b9770a",
+    },
+  },
 } as const;
 
