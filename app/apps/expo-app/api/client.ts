@@ -5,6 +5,7 @@ export const queryClient = new QueryClient();
 
 type FixturesQueryKey =
   'fixtures_matches' |
+  'fixtures_public_matches' |
   'fixtures_submissions' |
   'fixtures_season' |
   'fixtures_seasons' |

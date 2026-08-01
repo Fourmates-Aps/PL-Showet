@@ -211,6 +211,24 @@ const getFixturesRounds = async (season_id: string) => {
   return data;
 }
 
+export const getPublicRoundMatches = async ({
+  roundNumber,
+  seasonId,
+}: {
+  roundNumber: number;
+  seasonId: string;
+}) => {
+  const { data } = await supabase
+    .from("fixtures_matches")
+    .select("*")
+    .eq("round_number", roundNumber)
+    .eq("season_id", seasonId)
+    .order("starts_at,sportmonks_id", { ascending: true })
+    .throwOnError();
+
+  return data;
+};
+
 export const useFixturesActiveSeasonRounds = () => {
   const { data: season_id } = useFixturesActiveSeasonId();
 
@@ -304,6 +322,30 @@ export const useFixturesLatestRound = () => {
     },
   });
 }
+
+export const usePublicNextRound = () => {
+  const { data: seasonId, isLoading: seasonLoading } = useFixturesActiveSeasonId();
+  const { data: round, isLoading: roundLoading } = useFixturesLatestRound();
+
+  const roundNumber = round?.number;
+
+  const matchesQuery = useQuery({
+    queryKey: ["fixtures_public_matches", roundNumber, seasonId],
+    enabled: !!roundNumber && !!seasonId,
+    queryFn: () => getPublicRoundMatches({ roundNumber: roundNumber!, seasonId: seasonId! }),
+  });
+
+  const isLoading =
+    seasonLoading ||
+    (!!seasonId && roundLoading) ||
+    (!!roundNumber && !!seasonId && matchesQuery.isLoading);
+
+  return {
+    round,
+    matches: matchesQuery.data ?? [],
+    isLoading,
+  };
+};
 
 export const useFixturesLatestRoundId = () => {
   const { data: season_id } = useFixturesActiveSeasonId();

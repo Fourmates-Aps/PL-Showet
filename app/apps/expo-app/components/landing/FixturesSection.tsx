@@ -2,32 +2,77 @@ import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import { useScrollFade } from '@/components/landing/useScrollFade';
+import { usePublicNextRound } from '@/api/fixtures';
+import { Background } from '@/components/fixtures/Background';
+import { Time } from '@/components/fixtures/Time';
+import { getWeekdayTitle } from '@/components/fixtures/getWeekdayTitle';
+import { Club, ClubName, clubs } from '@/types/club';
+import { FixturesMatch } from '@/types/Fixtures';
 
-const MATCHES = [
-  { home: 'Man Utd', away: 'Newcastle', homeColor: '#DA291C', awayColor: '#241F20' },
-  { home: 'Arsenal', away: 'Everton', homeColor: '#EF0107', awayColor: '#003399' },
-  { home: 'Aston Villa', away: 'Liverpool', homeColor: '#670E36', awayColor: '#C8102E' },
-];
+const goToAuth = () => router.push('/auth');
 
-const TeamBadge = ({ name, color }: { name: string; color: string }) => (
-  <View style={[styles.teamBadge, { backgroundColor: color }]}>
-    <Text style={styles.teamInitial}>
-      {name
-        .split(' ')
-        .map((w) => w[0])
-        .join('')
-        .slice(0, 3)}
-    </Text>
-  </View>
+type Matchday = [string, FixturesMatch[]];
+
+// Group matches into matchday sections by calendar day. `matches` already
+// arrives ordered by `starts_at`, so the resulting sections are chronological.
+const groupByMatchday = (matches: FixturesMatch[]): Matchday[] => {
+  const groups: Record<string, FixturesMatch[]> = {};
+  const order: string[] = [];
+
+  for (const match of matches) {
+    const slot = new Date(match.starts_at).toDateString();
+    if (!groups[slot]) {
+      groups[slot] = [];
+      order.push(slot);
+    }
+    groups[slot].push(match);
+  }
+
+  return order.map((slot) => [slot, groups[slot]]);
+};
+
+// One team half of a bar: the real club-gradient `Background` with the big
+// Gobold team code coloured by the club's foreground. Unknown codes fall back
+// to `Background`'s empty gradient without crashing.
+const TeamHalf = ({ code, isHome }: { code: string; isHome: boolean }) => {
+  const club = clubs[code as ClubName] as Club | undefined;
+  const color = club?.colors.foreground ?? '#FAF9FB';
+
+  return (
+    <Background shortName={code as ClubName} isHome={isHome}>
+      <Text style={[styles.code, { color }]} numberOfLines={1}>
+        {code}
+      </Text>
+    </Background>
+  );
+};
+
+const MatchBar = ({ match }: { match: FixturesMatch }) => (
+  <Pressable style={styles.bar} onPress={goToAuth}>
+    <TeamHalf code={match.home} isHome />
+    <TeamHalf code={match.away} isHome={false} />
+    <Time timestamp={match.starts_at} />
+  </Pressable>
 );
+
+const SkeletonBar = () => <View style={[styles.bar, styles.skeletonBar]} />;
 
 export const FixturesSection = () => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
+  const { round, matches, isLoading } = usePublicNextRound();
+
   const leftRef = useScrollFade({ y: 32 });
   const midRef = useScrollFade({ y: 32, delay: 0.1 });
   const rightRef = useScrollFade({ y: 32, delay: 0.2 });
+
+  // Hide the whole section when there is no live round data (off-season / empty).
+  if (!isLoading && matches.length === 0) {
+    return null;
+  }
+
+  const matchdays = groupByMatchday(matches);
 
   return (
     <View style={styles.container}>
@@ -40,30 +85,31 @@ export const FixturesSection = () => {
           <Text style={styles.sub}>
             Gæt de rigtige resultater og vind fede præmier. Konkurrer mod andre fans hver uge!
           </Text>
-          <Pressable style={styles.cta} onPress={() => router.push('/auth')}>
+          <Pressable style={styles.cta} onPress={goToAuth}>
             <Text style={styles.ctaText}>SPIL FIXTURES</Text>
           </Pressable>
         </View>
 
-        {/* Middle: fixtures */}
+        {/* Middle: fixtures card (mini fixtures tab) */}
         <View ref={midRef} style={[styles.midCol, isDesktop && styles.midColDesktop]}>
-          <Text style={styles.roundLabel}>NÆSTE RUNDE</Text>
-          {MATCHES.map((m) => (
-            <View key={m.home} style={styles.matchRow}>
-              <View style={styles.teamSide}>
-                <TeamBadge name={m.home} color={m.homeColor} />
-                <Text style={styles.teamName}>{m.home}</Text>
-              </View>
-              <Text style={styles.vs}>–:–</Text>
-              <View style={[styles.teamSide, styles.teamSideRight]}>
-                <Text style={styles.teamName}>{m.away}</Text>
-                <TeamBadge name={m.away} color={m.awayColor} />
-              </View>
+          <Text style={styles.roundLabel}>{round ? `Runde ${round.number}` : 'NÆSTE RUNDE'}</Text>
+
+          {isLoading ? (
+            <View style={styles.matchdayGroup}>
+              {[0, 1, 2].map((i) => (
+                <SkeletonBar key={`skeleton-${i}`} />
+              ))}
             </View>
-          ))}
-          <Pressable style={styles.moreBtn} onPress={() => router.push('/auth')}>
-            <Text style={styles.moreBtnText}>Flere kampe ∨</Text>
-          </Pressable>
+          ) : (
+            matchdays.map(([slot, dayMatches]) => (
+              <View key={slot} style={styles.matchdayGroup}>
+                <Text style={styles.matchdayTitle}>{getWeekdayTitle(new Date(slot), dayMatches.length)}</Text>
+                {dayMatches.map((match) => (
+                  <MatchBar key={match.id} match={match} />
+                ))}
+              </View>
+            ))
+          )}
         </View>
 
         {/* Right: app screenshot */}
@@ -100,15 +146,15 @@ const styles = StyleSheet.create({
       width: '100%',
       paddingHorizontal: 40,
       flexDirection: 'row',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       gap: 48,
     },
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
   },
   leftCol: {},
   leftColDesktop: {
-    _web: { width: 280, flexShrink: 0 },
+    _web: { width: 280, flexShrink: 0, paddingTop: 24 },
   },
   heading: {
     fontFamily: 'GoboldBold',
@@ -145,8 +191,8 @@ const styles = StyleSheet.create({
   midCol: {
     flex: 1,
     backgroundColor: '#130019',
-    borderRadius: 4,
-    padding: 24,
+    borderRadius: 8,
+    padding: 20,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
   },
@@ -155,64 +201,45 @@ const styles = StyleSheet.create({
   },
   roundLabel: {
     fontFamily: 'LatoBold',
-    fontSize: 9,
-    color: 'rgba(250,249,251,0.3)',
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    marginBottom: 18,
+    fontSize: 13,
+    color: 'rgba(250,249,251,0.6)',
+    textAlign: 'center',
+    letterSpacing: 0.5,
+    marginBottom: 20,
   },
-  matchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 13,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.05)',
+  matchdayGroup: {
+    marginBottom: 12,
   },
-  teamSide: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  teamSideRight: {
-    justifyContent: 'flex-end',
-  },
-  teamBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  teamInitial: {
-    fontFamily: 'LatoBold',
-    fontSize: 7,
-    color: '#FAF9FB',
-    letterSpacing: 0.2,
-  },
-  teamName: {
-    fontFamily: 'Lato',
+  matchdayTitle: {
+    fontFamily: 'GoboldBold',
     fontSize: 14,
     color: '#FAF9FB',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginTop: 8,
+    marginBottom: 12,
   },
-  vs: {
-    fontFamily: 'LatoBold',
-    fontSize: 12,
-    color: 'rgba(250,249,251,0.28)',
-    marginHorizontal: 14,
+  bar: {
+    flexDirection: 'row',
+    height: 50,
+    width: '100%',
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginBottom: 8,
+    position: 'relative',
   },
-  moreBtn: {
-    marginTop: 16,
-    alignItems: 'center',
-    paddingVertical: 8,
+  code: {
+    fontFamily: 'GoboldBold',
+    fontSize: 22,
+    paddingHorizontal: 16,
+    letterSpacing: 0.5,
   },
-  moreBtnText: {
-    fontFamily: 'Lato',
-    fontSize: 13,
-    color: 'rgba(250,249,251,0.35)',
+  skeletonBar: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
   },
   rightCol: {
-    _web: { width: 280, flexShrink: 0 },
+    _web: { width: 280, flexShrink: 0, paddingTop: 24 },
     alignItems: 'center',
   },
   appImg: {
