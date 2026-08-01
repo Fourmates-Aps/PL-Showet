@@ -1,7 +1,9 @@
 import Hls from 'hls.js';
 import { CSSProperties, useEffect, useRef, useState } from 'react';
 import { router } from 'expo-router';
+import { IconRewindBackward15, IconRewindForward15 } from '@tabler/icons-react-native';
 import { Episode } from '@/types/Content';
+import { PLAYBACK_SPEEDS } from '@/redux/mediaPlayer.slice';
 
 /** Free preview length (seconds) for premium episodes on the public route. */
 const PREVIEW_SECONDS = 30;
@@ -35,6 +37,7 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [previewEnded, setPreviewEnded] = useState(false);
+  const [speed, setSpeed] = useState(1);
 
   const isPreview = !!episode.premium;
   const src = `https://stream.mux.com/${episode.playback_id}.m3u8`;
@@ -69,6 +72,11 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episode.id, src]);
 
+  // Apply the playback rate (resets to 1 on each new source, so re-apply per episode).
+  useEffect(() => {
+    if (audioRef.current) audioRef.current.playbackRate = speed;
+  }, [speed, episode.id]);
+
   const togglePlay = () => {
     const el = audioRef.current;
     if (!el) return;
@@ -78,6 +86,17 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
     }
     if (el.paused) void el.play().catch(() => {});
     else el.pause();
+  };
+
+  const skip = (delta: number) => {
+    const el = audioRef.current;
+    if (!el) return;
+    onSeek((el.currentTime || 0) + delta);
+  };
+
+  const cycleSpeed = () => {
+    const i = PLAYBACK_SPEEDS.indexOf(speed as (typeof PLAYBACK_SPEEDS)[number]);
+    setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
   };
 
   const handleTimeUpdate = () => {
@@ -143,6 +162,10 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
           <div style={styles.sub}>{isPreview ? 'FORHÅNDSVISNING · 30 SEK' : (episode.tag ?? 'PODCAST')}</div>
         </div>
 
+        <button type="button" onClick={() => skip(-15)} aria-label="15 sekunder tilbage" style={styles.skipBtn}>
+          <IconRewindBackward15 size={22} color="#FAF9FB" />
+        </button>
+
         <button
           type="button"
           onClick={togglePlay}
@@ -150,6 +173,14 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
           style={styles.playBtn}
         >
           {isLoading ? '…' : previewEnded ? '🔒' : isPlaying ? '❚❚' : '►'}
+        </button>
+
+        <button type="button" onClick={() => skip(15)} aria-label="15 sekunder frem" style={styles.skipBtn}>
+          <IconRewindForward15 size={22} color="#FAF9FB" />
+        </button>
+
+        <button type="button" onClick={cycleSpeed} aria-label="Afspilningshastighed" style={styles.speedBtn}>
+          {`${speed}×`}
         </button>
 
         <div style={styles.seekRow}>
@@ -246,6 +277,31 @@ const styles: Record<string, CSSProperties> = {
     cursor: 'pointer',
     fontSize: 18,
     flexShrink: 0,
+  },
+  skipBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 36,
+    height: 36,
+    border: 'none',
+    background: 'transparent',
+    color: '#FAF9FB',
+    cursor: 'pointer',
+    flexShrink: 0,
+  },
+  speedBtn: {
+    minWidth: 40,
+    height: 30,
+    border: '1px solid rgba(255,255,255,0.22)',
+    borderRadius: 15,
+    background: 'transparent',
+    color: '#FAF9FB',
+    cursor: 'pointer',
+    fontSize: 12,
+    fontWeight: 700,
+    flexShrink: 0,
+    fontVariantNumeric: 'tabular-nums',
   },
   seekRow: { display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 120 },
   time: { fontSize: 12, opacity: 0.7, fontVariantNumeric: 'tabular-nums' },

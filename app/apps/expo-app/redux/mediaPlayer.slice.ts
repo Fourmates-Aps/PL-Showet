@@ -2,14 +2,25 @@ import { Content } from "@/components/content/types";
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { PURGE } from "redux-persist";
 
+/** Selectable playback rates (Spotify/Apple-Podcasts parity). */
+export const PLAYBACK_SPEEDS = [0.8, 1, 1.2, 1.5, 1.75, 2] as const;
+
 export interface MediaPlayerState {
   media: Content | null;
   currentTime: Record<number, number>;
+  /** Playback rate, persisted as a user preference. */
+  speed: number;
+  /** Autoplay queue (e.g. the rest of a show's episodes). */
+  queue: Content[];
+  queueIndex: number;
 }
 
 const initialState: MediaPlayerState = {
   media: null,
   currentTime: {},
+  speed: 1,
+  queue: [],
+  queueIndex: 0,
 };
 
 const mediaPlayerSlice = createSlice({
@@ -20,14 +31,26 @@ const mediaPlayerSlice = createSlice({
       state.media = data;
     },
     stop(state) {
-      if (!state.media?.id) return;
-      Object.assign(state.currentTime, { [state.media.id]: -1 });
-
+      if (state.media?.id) {
+        Object.assign(state.currentTime, { [state.media.id]: -1 });
+      }
       state.media = null;
+      state.queue = [];
+      state.queueIndex = 0;
     },
     setCurrentTime(state, { payload }: PayloadAction<number>) {
       if (!state.media?.id) return;
       state.currentTime[state.media.id] = payload;
+    },
+    setSpeed(state, { payload }: PayloadAction<number>) {
+      state.speed = payload;
+    },
+    setQueue(state, { payload }: PayloadAction<{ queue: Content[]; index: number }>) {
+      state.queue = payload.queue;
+      state.queueIndex = payload.index;
+    },
+    setQueueIndex(state, { payload }: PayloadAction<number>) {
+      state.queueIndex = payload;
     },
   },
   selectors: {
@@ -36,6 +59,11 @@ const mediaPlayerSlice = createSlice({
     selectCurrentlyPlayingTitle: (state) => state.media?.title,
     selectCurrentlyPlayingCollection: (state) => state.media?.collection,
     selectCurrentTime: (state) => (state.media?.id ? state.currentTime[state.media.id] : null),
+    selectSpeed: (state) => state.speed,
+    selectQueue: (state) => state.queue,
+    selectQueueIndex: (state) => state.queueIndex,
+    /** The episode that should autoplay after the current one (or null). */
+    selectNextInQueue: (state) => state.queue[state.queueIndex + 1] ?? null,
   },
   extraReducers: (builder) => {
     builder.addCase(PURGE, () => {
