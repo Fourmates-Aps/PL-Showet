@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import { IconMenu2, IconSearch, IconX } from '@tabler/icons-react-native';
 
-const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'OM PL SHOWET'];
+const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'PRISER', 'OM PL SHOWET'];
 
 // Each nav link points at its public marketing page. Auth is only reached at the
 // real member content behind those pages, not from the nav itself.
@@ -12,6 +12,7 @@ const NAV_ROUTES: Record<string, string> = {
   PODCASTS: '/podcasts',
   FIXTURES: '/oplev-fixtures',
   REJSER: '/oplev-rejser',
+  PRISER: '/priser',
   'OM PL SHOWET': '/om-pl-showet',
 };
 

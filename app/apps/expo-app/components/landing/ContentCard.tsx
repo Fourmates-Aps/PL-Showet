@@ -21,11 +21,11 @@ const dateLabel = (iso: string) => {
 const seriesLabel = (item: Episode) =>
   item.tag ?? (item.content_type === 'Video' ? 'VIDEO' : 'PODCAST');
 
-export const ContentCard = ({ item }: { item: Episode }) => {
+export const ContentCard = ({ item, onPress }: { item: Episode; onPress?: (item: Episode) => void }) => {
   const artwork = artworkFor(item);
 
   return (
-    <Pressable style={styles.card} onPress={goToAuth}>
+    <Pressable style={styles.card} onPress={() => (onPress ? onPress(item) : goToAuth())}>
       <View style={styles.imgWrap}>
         {artwork ? (
           <Image source={{ uri: artwork }} style={styles.img} resizeMode="cover" />

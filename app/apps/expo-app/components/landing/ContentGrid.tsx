@@ -19,10 +19,11 @@ interface ContentGridSectionProps {
   isLoading: boolean;
   heading?: string;
   emptyText: string;
+  onItemPress?: (item: Episode) => void;
 }
 
 /** Responsive grid of content cards with loading + empty states. */
-export const ContentGridSection = ({ items, isLoading, heading, emptyText }: ContentGridSectionProps) => (
+export const ContentGridSection = ({ items, isLoading, heading, emptyText, onItemPress }: ContentGridSectionProps) => (
   <View style={styles.section}>
     <View style={styles.inner}>
       {!!heading && <Text style={styles.heading}>{heading}</Text>}
@@ -36,7 +37,7 @@ export const ContentGridSection = ({ items, isLoading, heading, emptyText }: Con
       ) : items && items.length > 0 ? (
         <View style={styles.grid}>
           {items.map((item) => (
-            <ContentCard key={item.id} item={item} />
+            <ContentCard key={item.id} item={item} onPress={onItemPress} />
           ))}
         </View>
       ) : (
