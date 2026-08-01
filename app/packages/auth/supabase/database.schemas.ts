@@ -35,6 +35,8 @@ export const publicClubSchema = z.union([
   z.literal("WAT"),
   z.literal("WHU"),
   z.literal("WOL"),
+  z.literal("COV"),
+  z.literal("HUL"),
 ]);
 
 export const publicContenttypeSchema = z.union([
@@ -174,10 +176,13 @@ export const publicContentRowSchema = z.object({
   premium: z.boolean(),
   published: z.boolean(),
   season: z.number().nullable(),
+  signed_playback_id: z.string().nullable(),
   tag: z.string().nullable(),
   title: z.string(),
   type: publicDisplaytypeSchema,
   video_playback_id: z.string().nullable(),
+  video_premium: z.boolean(),
+  video_signed_playback_id: z.string().nullable(),
 });
 
 export const publicContentInsertSchema = z.object({
@@ -197,10 +202,13 @@ export const publicContentInsertSchema = z.object({
   premium: z.boolean().optional(),
   published: z.boolean().optional(),
   season: z.number().optional().nullable(),
+  signed_playback_id: z.string().optional().nullable(),
   tag: z.string().optional().nullable(),
   title: z.string(),
   type: publicDisplaytypeSchema,
   video_playback_id: z.string().optional().nullable(),
+  video_premium: z.boolean().optional(),
+  video_signed_playback_id: z.string().optional().nullable(),
 });
 
 export const publicContentUpdateSchema = z.object({
@@ -220,10 +228,13 @@ export const publicContentUpdateSchema = z.object({
   premium: z.boolean().optional(),
   published: z.boolean().optional(),
   season: z.number().optional().nullable(),
+  signed_playback_id: z.string().optional().nullable(),
   tag: z.string().optional().nullable(),
   title: z.string().optional(),
   type: publicDisplaytypeSchema.optional(),
   video_playback_id: z.string().optional().nullable(),
+  video_premium: z.boolean().optional(),
+  video_signed_playback_id: z.string().optional().nullable(),
 });
 
 export const publicContentRelationshipsSchema = z.tuple([
@@ -513,9 +524,9 @@ export const publicFixturesSeasonsRowSchema = z.object({
   ends_at: z.string(),
   id: z.string(),
   name: z.string(),
-  next_round_starts_at: z.string(),
   published: z.boolean(),
   sportmonks_id: z.number(),
+  starts_at: z.string(),
   tournament_id: z.string(),
 });
 
@@ -525,9 +536,9 @@ export const publicFixturesSeasonsInsertSchema = z.object({
   ends_at: z.string(),
   id: z.string().optional(),
   name: z.string(),
-  next_round_starts_at: z.string(),
   published: z.boolean().optional(),
   sportmonks_id: z.number(),
+  starts_at: z.string(),
   tournament_id: z.string(),
 });
 
@@ -537,9 +548,9 @@ export const publicFixturesSeasonsUpdateSchema = z.object({
   ends_at: z.string().optional(),
   id: z.string().optional(),
   name: z.string().optional(),
-  next_round_starts_at: z.string().optional(),
   published: z.boolean().optional(),
   sportmonks_id: z.number().optional(),
+  starts_at: z.string().optional(),
   tournament_id: z.string().optional(),
 });
 
@@ -743,6 +754,7 @@ export const publicLegacySubscriptionsRowSchema = z.object({
   payment_id: z.string(),
   payment_method: z.string(),
   renewals: z.number(),
+  renewing: z.boolean(),
   start_date: z.string().nullable(),
   state: z.string().nullable(),
   subscription_id: z.string(),
@@ -757,6 +769,7 @@ export const publicLegacySubscriptionsInsertSchema = z.object({
   payment_id: z.string(),
   payment_method: z.string(),
   renewals: z.number().optional(),
+  renewing: z.boolean().optional(),
   start_date: z.string().optional().nullable(),
   state: z.string().optional().nullable(),
   subscription_id: z.string(),
@@ -771,6 +784,7 @@ export const publicLegacySubscriptionsUpdateSchema = z.object({
   payment_id: z.string().optional(),
   payment_method: z.string().optional(),
   renewals: z.number().optional(),
+  renewing: z.boolean().optional(),
   start_date: z.string().optional().nullable(),
   state: z.string().optional().nullable(),
   subscription_id: z.string().optional(),

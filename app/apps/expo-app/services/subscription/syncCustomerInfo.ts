@@ -1,6 +1,4 @@
 import { queryClient } from "@/api/client";
-import { supabase } from "@/supabase/client";
-import Purchases from "react-native-purchases";
 import { hasActiveSubscription } from "./hasActiveSubscription";
 import { getCustomerInfo } from "./getCustomerInfo";
 import { log } from "@/logging";
@@ -12,13 +10,10 @@ export async function syncCustomerInfo() {
     const { entitlements, originalAppUserId } = customerInfo;
 
     const is_member = hasActiveSubscription(entitlements);
-    
-    await supabase
-      .from("profiles")
-      .update({ is_member })
-      .eq("id", originalAppUserId)
-      .throwOnError();
-    
+
+    // NOTE: profiles.is_member is written SERVER-SIDE by the `revenuecat-webhook`
+    // edge function (the source of truth, enforced by RLS). The client no longer
+    // writes it — it only refreshes the profile query to pick up the webhook's value.
     await queryClient.invalidateQueries({ queryKey: ["subscription_entitlements"] });
     await queryClient.invalidateQueries({ queryKey: ["subscription_management_url"] });
     await queryClient.invalidateQueries({ queryKey: ["profile", originalAppUserId] });

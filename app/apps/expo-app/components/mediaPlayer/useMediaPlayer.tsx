@@ -38,7 +38,8 @@ import {
   useDevices,
   useRemoteMediaClient,
 } from "./ChromecastClient";
-import { getPlaybackUrl } from "@/utils/getPlaybackUri";
+import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
+import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { getChromecastMediaInfo } from "@/utils/getChromecastMediaInfo";
 import { getChromecastMediaMetadata } from "@/utils/getChromecastMediaMetadata";
 import { uniqBy } from "lodash";
@@ -149,7 +150,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isControlsVisible, setIsControlsVisible] = useState(false);
-  const [prefersContentType, setPrefersContentType] = useState<MediaType>("Audio");
+  const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
   const [connectingDeviceId, setConnectingDeviceId] = useState<string | null>(null);
   const isSeekingRef = useRef(false);
   const shouldPlayOnLoadRef = useRef(false);
@@ -161,6 +162,18 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const speed = useSelector(mediaPlayerSelectors.selectSpeed);
   const setSpeed = useCallback((value: number) => dispatch(mediaPlayerActions.setSpeed(value)), [dispatch]);
   const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id);
+
+  /* Per-episode video paywall: audio is free, video is members-only when video_premium. */
+  const setPrefersContentType = useCallback(
+    (type: MediaType) => {
+      if (type === "Video" && media?.video_premium && !isMember) {
+        subscribe({ source: "media_player" });
+        return;
+      }
+      setPrefersContentTypeState(type);
+    },
+    [media, isMember, subscribe],
+  );
 
   /* Chromecast */
   const chromecastClient = useRemoteMediaClient();
@@ -370,7 +383,11 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     async (client: RemoteMediaClient, media: Content | null) => {
       if (!client || !media) return;
 
-      const contentUrl = getPlaybackUrl(media, isVideo);
+      const token = requiresSignedToken(media, isVideo)
+        ? (await getPlaybackToken(media.id, isVideo ? "video" : "audio")) ?? undefined
+        : undefined;
+
+      const contentUrl = getPlaybackUrl(media, isVideo, token);
       const mediaInfo = getChromecastMediaInfo(isVideo);
       const metadata = getChromecastMediaMetadata(media);
 

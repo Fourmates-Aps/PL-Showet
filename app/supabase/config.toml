@@ -82,6 +82,13 @@ entrypoint = "../apps/api/supabase/functions/subscription-legacy-cancel/index.ts
 [functions.subscription-legacy-resume]
 entrypoint = "../apps/api/supabase/functions/subscription-legacy-resume/index.ts"
 
+[functions.mux-token]
+entrypoint = "../apps/api/supabase/functions/mux-token/index.ts"
+
+[functions.revenuecat-webhook]
+entrypoint = "../apps/api/supabase/functions/revenuecat-webhook/index.ts"
+verify_jwt = false
+
 [db.migrations]
 # If disabled, migrations will be skipped during a db push or reset.
 enabled = true

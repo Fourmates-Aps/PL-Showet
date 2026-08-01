@@ -104,10 +104,13 @@ export type Database = {
           premium: boolean
           published: boolean
           season: number | null
+          signed_playback_id: string | null
           tag: string | null
           title: string
           type: Database["public"]["Enums"]["DisplayType"]
           video_playback_id: string | null
+          video_premium: boolean
+          video_signed_playback_id: string | null
         }
         Insert: {
           blurhash?: string | null
@@ -126,10 +129,13 @@ export type Database = {
           premium?: boolean
           published?: boolean
           season?: number | null
+          signed_playback_id?: string | null
           tag?: string | null
           title: string
           type: Database["public"]["Enums"]["DisplayType"]
           video_playback_id?: string | null
+          video_premium?: boolean
+          video_signed_playback_id?: string | null
         }
         Update: {
           blurhash?: string | null
@@ -148,10 +154,13 @@ export type Database = {
           premium?: boolean
           published?: boolean
           season?: number | null
+          signed_playback_id?: string | null
           tag?: string | null
           title?: string
           type?: Database["public"]["Enums"]["DisplayType"]
           video_playback_id?: string | null
+          video_premium?: boolean
+          video_signed_playback_id?: string | null
         }
         Relationships: [
           {
@@ -425,9 +434,9 @@ export type Database = {
           ends_at: string
           id: string
           name: string
-          next_round_starts_at: string
           published: boolean
           sportmonks_id: number
+          starts_at: string
           tournament_id: string
         }
         Insert: {
@@ -436,9 +445,9 @@ export type Database = {
           ends_at: string
           id?: string
           name: string
-          next_round_starts_at: string
           published?: boolean
           sportmonks_id: number
+          starts_at: string
           tournament_id: string
         }
         Update: {
@@ -447,9 +456,9 @@ export type Database = {
           ends_at?: string
           id?: string
           name?: string
-          next_round_starts_at?: string
           published?: boolean
           sportmonks_id?: number
+          starts_at?: string
           tournament_id?: string
         }
         Relationships: [
@@ -1149,6 +1158,8 @@ export type Database = {
         | "WAT"
         | "WHU"
         | "WOL"
+        | "COV"
+        | "HUL"
       ContentType: "Audio" | "Video"
       DisplayType: "Episode" | "Highlight"
       DrawType: "Weekly" | "Monthly"
@@ -1311,6 +1322,8 @@ export const Constants = {
         "WAT",
         "WHU",
         "WOL",
+        "COV",
+        "HUL",
       ],
       ContentType: ["Audio", "Video"],
       DisplayType: ["Episode", "Highlight"],

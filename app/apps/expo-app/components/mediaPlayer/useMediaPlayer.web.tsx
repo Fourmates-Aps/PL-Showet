@@ -17,7 +17,8 @@ import { RootState, store } from "@/redux/store";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { spacing } from "@/theme/spacing";
 import { track } from "@/tracking";
-import { getPlaybackUrl } from "@/utils/getPlaybackUri";
+import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
+import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { useIsMember } from "@/utils/useUserProfile";
 import Hls from "hls.js";
 import { IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
@@ -122,7 +123,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [prefersContentType, setPrefersContentType] = useState<MediaType>("Audio");
+  const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
 
   const isMember = useIsMember();
   const subscribe = useSubscribe();
@@ -130,6 +131,18 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const speed = useSelector(mediaPlayerSelectors.selectSpeed);
   const setSpeed = useCallback((value: number) => dispatch(mediaPlayerActions.setSpeed(value)), [dispatch]);
   const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id);
+
+  /* Per-episode video paywall: audio is free, video is members-only when video_premium. */
+  const setPrefersContentType = useCallback(
+    (type: MediaType) => {
+      if (type === "Video" && media?.video_premium && !isMember) {
+        subscribe({ source: "media_player" });
+        return;
+      }
+      setPrefersContentTypeState(type);
+    },
+    [media, isMember, subscribe],
+  );
 
   const setCurrentTime = useCallback(
     (time: number) => {
@@ -330,7 +343,24 @@ const WebPlayerBar = ({
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
 
-  const src = getPlaybackUrl(media, isVideo);
+  /* For signed (premium) content, mint a short-lived Mux token before building the URL. */
+  const [token, setToken] = useState<string | undefined>();
+  useEffect(() => {
+    let cancelled = false;
+    if (media && requiresSignedToken(media, isVideo)) {
+      getPlaybackToken(media.id, isVideo ? "video" : "audio").then((t) => {
+        if (!cancelled) setToken(t ?? undefined);
+      });
+    } else {
+      setToken(undefined);
+    }
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [media?.id, isVideo]);
+
+  const src = getPlaybackUrl(media, isVideo, token);
 
   /* Apply the playback rate (resets on each new source, so re-apply per track). */
   useEffect(() => {

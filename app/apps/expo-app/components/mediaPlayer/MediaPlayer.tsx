@@ -29,7 +29,8 @@ import { RadioGroup } from "../radioGroup/RadioGroup";
 import { RadioGroupVariant } from "../radioGroup/types";
 import { Content } from "../content/types";
 import { Image } from "../Image";
-import { getPlaybackUrl } from "@/utils/getPlaybackUri";
+import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
+import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { CastingOverlay } from "./CastingOverlay";
 import { Chromecast } from "./Chromecast";
 
@@ -55,7 +56,25 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
     props,
   } = useMediaPlayer();
   const media = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying);
-  const uri = getPlaybackUrl(media, isVideo);
+
+  /* For signed (premium) content, mint a short-lived Mux token before building the URL. */
+  const [token, setToken] = useState<string | undefined>();
+  useEffect(() => {
+    let cancelled = false;
+    if (media && requiresSignedToken(media, isVideo)) {
+      getPlaybackToken(media.id, isVideo ? "video" : "audio").then((t) => {
+        if (!cancelled) setToken(t ?? undefined);
+      });
+    } else {
+      setToken(undefined);
+    }
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [media?.id, isVideo]);
+
+  const uri = getPlaybackUrl(media, isVideo, token);
   const { data: collection } = useCollection(media?.collection);
 
   const isHighlight = media?.type === "Highlight";

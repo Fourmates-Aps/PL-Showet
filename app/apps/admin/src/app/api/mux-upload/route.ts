@@ -34,11 +34,14 @@ export async function POST() {
       );
     }
 
-    // Create the request payload
+    // Create the request payload.
+    // Every asset gets BOTH a public and a signed playback id: free content streams
+    // the public id (no token); premium content streams the signed id and has its
+    // public id revoked (see /api/mux-backfill). Store both ids on the content row.
     const payload = {
       cors_origin: "*",
       new_asset_settings: {
-        playback_policy: ["public"],
+        playback_policy: ["public", "signed"],
         video_quality: "basic"
       }
     };

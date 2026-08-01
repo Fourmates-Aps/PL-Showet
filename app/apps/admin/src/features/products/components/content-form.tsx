@@ -51,6 +51,7 @@ const contentFormSchema = z.object({
   published: z.boolean(),
   hidden: z.boolean(),
   premium: z.boolean(),
+  video_premium: z.boolean(),
   image: z.string().nullable().optional(),
   blurhash: z.string().nullable().optional(),
   playback_id: z.string().min(1, 'Playback ID is required'),
@@ -91,6 +92,7 @@ export default function ContentForm({
     published: initialData?.published || false,
     hidden: initialData?.hidden || false,
     premium: initialData?.premium || false,
+    video_premium: initialData?.video_premium || false,
     image: initialData?.image || '',
     blurhash: initialData?.blurhash || '',
     playback_id: initialData?.playback_id || '',
@@ -615,6 +617,24 @@ export default function ContentForm({
                       </FormControl>
                       <div className='space-y-1 leading-none'>
                         <FormLabel>Premium</FormLabel>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name='video_premium'
+                  render={({ field }) => (
+                    <FormItem className='flex flex-row items-start space-x-3 space-y-0'>
+                      <FormControl>
+                        <Checkbox
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <div className='space-y-1 leading-none'>
+                        <FormLabel>Video premium (audio stays free)</FormLabel>
                       </div>
                     </FormItem>
                   )}

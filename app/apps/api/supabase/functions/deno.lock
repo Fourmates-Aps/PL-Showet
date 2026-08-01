@@ -1,8 +1,10 @@
 {
   "version": "5",
   "specifiers": {
+    "jsr:@supabase/functions-js@*": "2.86.0",
     "jsr:@supabase/functions-js@2.86.0": "2.86.0",
     "jsr:@supabase/functions-js@^0.0.0-automated": "0.0.0-jsr-test.1",
+    "jsr:@supabase/supabase-js@2.57.4": "2.57.4",
     "jsr:@supabase/supabase-js@2.86.0": "2.86.0",
     "npm:@supabase/auth-js@2.71.1": "2.71.1",
     "npm:@supabase/auth-js@2.86.0": "2.86.0",
@@ -28,6 +30,17 @@
       "integrity": "98c715ad5c390dd3edaa723ea57e3956b89146d5223f04a4f9838342b1a4a481",
       "dependencies": [
         "npm:openai"
+      ]
+    },
+    "@supabase/supabase-js@2.57.4": {
+      "integrity": "fc848eabd844e5ffe8f61468354ef5c305eb3cddf60ddd6cef2e20bb54352471",
+      "dependencies": [
+        "npm:@supabase/auth-js@2.71.1",
+        "npm:@supabase/functions-js@2.4.6",
+        "npm:@supabase/node-fetch",
+        "npm:@supabase/postgrest-js@1.21.4",
+        "npm:@supabase/realtime-js@2.15.5",
+        "npm:@supabase/storage-js@2.12.1"
       ]
     },
     "@supabase/supabase-js@2.86.0": {
