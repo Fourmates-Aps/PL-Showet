@@ -56,7 +56,9 @@ const Layout = () => {
   const shouldDisplayProtectedRoutes = isSignedIn && didCompleteOnboarding;
 
   const version = Constants.expoConfig?.version ?? "0.0.0";
-  const shouldDisplayUpdateRequired = minimumRequiredVersion && semver.gt(minimumRequiredVersion, version);
+  // The forced-update gate only makes sense on the native apps (App Store / Play
+  // Store). On web there's nothing to "update", so never block web routes with it.
+  const shouldDisplayUpdateRequired = !isWeb && minimumRequiredVersion && semver.gt(minimumRequiredVersion, version);
 
   if (shouldDisplayUpdateRequired) {
     return <UpdateRequired />;
