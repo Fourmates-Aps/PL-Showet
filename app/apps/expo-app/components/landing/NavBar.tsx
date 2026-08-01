@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 
 const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'NYHEDER', 'VIDEO', 'OM PL SHOWET'];
 
+const navTarget = (link: string) => (link === 'REJSER' ? '/oplev-rejser' : '/auth');
+
 export const NavBar = () => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 1024;
@@ -20,7 +22,7 @@ export const NavBar = () => {
         {isDesktop && (
           <View style={styles.navLinks}>
             {NAV_LINKS.map((link) => (
-              <Pressable key={link} onPress={() => router.push('/auth')} style={styles.navItem}>
+              <Pressable key={link} onPress={() => router.push(navTarget(link) as any)} style={styles.navItem}>
                 <Text style={styles.navText}>{link}</Text>
               </Pressable>
             ))}

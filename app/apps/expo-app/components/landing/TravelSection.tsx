@@ -34,10 +34,10 @@ export const TravelSection = () => {
             10% rabat på rejser gennem Travel Sense.
           </Text>
           <View style={styles.btnRow}>
-            <Pressable style={styles.primaryBtn} onPress={() => router.push('/auth')}>
+            <Pressable style={styles.primaryBtn} onPress={() => router.push('/oplev-rejser')}>
               <Text style={styles.primaryBtnText}>SE REJSER</Text>
             </Pressable>
-            <Pressable style={styles.ghostBtn} onPress={() => router.push('/auth')}>
+            <Pressable style={styles.ghostBtn} onPress={() => router.push('/oplev-rejser')}>
               <Text style={styles.ghostBtnText}>SÅDAN FÅR DU RABAT</Text>
             </Pressable>
           </View>
