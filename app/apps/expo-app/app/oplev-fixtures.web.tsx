@@ -1,15 +1,291 @@
-import { MarketingPage } from '@/components/landing/MarketingPage';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet } from 'react-native-unistyles';
+import { router } from 'expo-router';
+import { IconBallFootball, IconChartBar, IconTrophy } from '@tabler/icons-react-native';
+import { PageHero, PageShell } from '@/components/landing/PageShell';
+import { usePublicNextRound } from '@/api/fixtures';
+import { Background } from '@/components/fixtures/Background';
+import { Time } from '@/components/fixtures/Time';
+import { getWeekdayTitle } from '@/components/fixtures/getWeekdayTitle';
+import { Club, ClubName, clubs } from '@/types/club';
+import { FixturesMatch } from '@/types/Fixtures';
+
+const goToAuth = () => router.push('/auth');
+
+type Matchday = [string, FixturesMatch[]];
+
+const groupByMatchday = (matches: FixturesMatch[]): Matchday[] => {
+  const groups: Record<string, FixturesMatch[]> = {};
+  const order: string[] = [];
+  for (const match of matches) {
+    const slot = new Date(match.starts_at).toDateString();
+    if (!groups[slot]) {
+      groups[slot] = [];
+      order.push(slot);
+    }
+    groups[slot].push(match);
+  }
+  return order.map((slot) => [slot, groups[slot]]);
+};
+
+const TeamHalf = ({ code, isHome }: { code: string; isHome: boolean }) => {
+  const club = clubs[code as ClubName] as Club | undefined;
+  const color = club?.colors.foreground ?? '#FAF9FB';
+  return (
+    <Background shortName={code as ClubName} isHome={isHome}>
+      <Text style={[styles.code, { color }]} numberOfLines={1}>
+        {code}
+      </Text>
+    </Background>
+  );
+};
+
+const MatchBar = ({ match }: { match: FixturesMatch }) => (
+  <Pressable style={styles.bar} onPress={goToAuth}>
+    <TeamHalf code={match.home} isHome />
+    <TeamHalf code={match.away} isHome={false} />
+    <Time timestamp={match.starts_at} />
+  </Pressable>
+);
+
+const SkeletonBar = () => <View style={[styles.bar, styles.skeletonBar]} />;
+
+const STEPS = [
+  {
+    Icon: IconBallFootball,
+    title: 'Gæt resultaterne',
+    desc: 'Sæt dit bud på alle rundens kampe, inden dommeren fløjter op.',
+  },
+  {
+    Icon: IconTrophy,
+    title: 'Få point',
+    desc: 'Jo tættere du rammer det rigtige resultat, jo flere point scorer du.',
+  },
+  {
+    Icon: IconChartBar,
+    title: 'Dyst mod andre',
+    desc: 'Klatr op ad leaderboardet og vind fede præmier hver uge.',
+  },
+];
+
+const NextRound = () => {
+  const { round, matches, isLoading } = usePublicNextRound();
+  const hasData = isLoading || matches.length > 0;
+  if (!hasData) return null;
+
+  const matchdays = groupByMatchday(matches);
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.roundCard}>
+        <Text style={styles.roundLabel}>{round ? `Runde ${round.number}` : 'NÆSTE RUNDE'}</Text>
+        {isLoading
+          ? [0, 1, 2].map((i) => <SkeletonBar key={`skeleton-${i}`} />)
+          : matchdays.map(([slot, dayMatches]) => (
+              <View key={slot} style={styles.matchdayGroup}>
+                <Text style={styles.matchdayTitle}>{getWeekdayTitle(new Date(slot), dayMatches.length)}</Text>
+                {dayMatches.map((match) => (
+                  <MatchBar key={match.id} match={match} />
+                ))}
+              </View>
+            ))}
+      </View>
+    </View>
+  );
+};
+
+const HowItWorks = () => {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.stepsInner}>
+        <Text style={styles.stepsKicker}>SÅDAN VIRKER DET</Text>
+        <Text style={[styles.stepsHeading, isDesktop && styles.stepsHeadingDesktop]}>
+          SPIL MED PÅ 3 TRIN
+        </Text>
+        <View style={styles.steps}>
+          {STEPS.map((s, i) => (
+            <View key={s.title} style={[styles.step, isDesktop && styles.stepDesktop]}>
+              <View style={styles.stepIcon}>
+                <s.Icon size={26} color="#DFB50C" />
+              </View>
+              <Text style={styles.stepNumber}>{`0${i + 1}`}</Text>
+              <Text style={styles.stepTitle}>{s.title}</Text>
+              <Text style={styles.stepDesc}>{s.desc}</Text>
+            </View>
+          ))}
+        </View>
+        <Pressable style={styles.cta} onPress={goToAuth}>
+          <Text style={styles.ctaText}>SPIL FIXTURES</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+};
 
 export default function OplevFixturesPage() {
   return (
-    <MarketingPage
+    <PageShell
       metaTitle="Fixtures Gættespil — PL Showet"
       metaDescription="Gæt de rigtige Premier League-resultater, dyst mod andre fans og vind præmier hver uge med PL Showet."
-      eyebrow="SPIL MED"
-      title={'FIXTURES\nGÆTTESPIL'}
-      subtitle="Gæt de rigtige resultater, dyst mod andre fans og vind fede præmier hver uge."
-      comingSoonTitle="Spil med online — snart"
-      comingSoonBody="Snart kan du spille fixtures-gættespillet direkte i browseren. Bliv medlem og vær klar fra start."
-    />
+    >
+      <PageHero
+        eyebrow="SPIL MED"
+        title={'FIXTURES\nGÆTTESPIL'}
+        subtitle="Gæt de rigtige resultater, dyst mod andre fans og vind fede præmier hver uge."
+      />
+      <NextRound />
+      <HowItWorks />
+    </PageShell>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    backgroundColor: '#0D0013',
+    paddingVertical: 64,
+    paddingHorizontal: 24,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
+  },
+
+  // Next round card
+  roundCard: {
+    backgroundColor: '#130019',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
+    padding: 20,
+    _web: {
+      maxWidth: 760,
+      marginHorizontal: 'auto' as any,
+      width: '100%',
+    },
+  },
+  roundLabel: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 13,
+    color: 'rgba(250,249,251,0.6)',
+    textAlign: 'center',
+    letterSpacing: 0.5,
+    marginBottom: 20,
+  },
+  matchdayGroup: {
+    marginBottom: 12,
+  },
+  matchdayTitle: {
+    fontFamily: 'Anton',
+    fontSize: 14,
+    color: '#FAF9FB',
+    textAlign: 'center',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  bar: {
+    flexDirection: 'row',
+    height: 50,
+    width: '100%',
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginBottom: 8,
+    position: 'relative',
+  },
+  code: {
+    fontFamily: 'Anton',
+    fontSize: 22,
+    paddingHorizontal: 16,
+    letterSpacing: 0.5,
+  },
+  skeletonBar: {
+    backgroundColor: 'rgba(255,255,255,0.06)',
+  },
+
+  // How it works
+  stepsInner: {
+    _web: {
+      maxWidth: 1100,
+      marginHorizontal: 'auto' as any,
+      width: '100%',
+      paddingHorizontal: 16,
+    },
+    alignItems: 'center',
+  },
+  stepsKicker: {
+    fontFamily: 'InterBold',
+    fontSize: 11,
+    color: '#DFB50C',
+    letterSpacing: 2,
+    textAlign: 'center',
+    marginBottom: 14,
+  },
+  stepsHeading: {
+    fontFamily: 'Anton',
+    fontSize: 30,
+    color: '#FAF9FB',
+    lineHeight: 38,
+    textAlign: 'center',
+    marginBottom: 40,
+  },
+  stepsHeadingDesktop: {
+    fontSize: 40,
+    lineHeight: 48,
+  },
+  steps: {
+    flexDirection: 'column',
+    gap: 16,
+    width: '100%',
+    marginBottom: 40,
+    _web: {
+      flexDirection: 'row',
+      gap: 20,
+    },
+  },
+  step: {
+    backgroundColor: '#130019',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 8,
+    padding: 26,
+  },
+  stepDesktop: {
+    _web: { flex: 1 },
+  },
+  stepIcon: {
+    marginBottom: 16,
+  },
+  stepNumber: {
+    fontFamily: 'Anton',
+    fontSize: 13,
+    color: 'rgba(223,181,12,0.6)',
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  stepTitle: {
+    fontFamily: 'Anton',
+    fontSize: 20,
+    color: '#FAF9FB',
+    marginBottom: 10,
+  },
+  stepDesc: {
+    fontFamily: 'Inter',
+    fontSize: 14,
+    color: 'rgba(250,249,251,0.55)',
+    lineHeight: 23,
+  },
+  cta: {
+    backgroundColor: '#DFB50C',
+    borderRadius: 3,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+  },
+  ctaText: {
+    fontFamily: 'InterBold',
+    fontSize: 12,
+    color: '#0D0013',
+    letterSpacing: 1,
+  },
+});

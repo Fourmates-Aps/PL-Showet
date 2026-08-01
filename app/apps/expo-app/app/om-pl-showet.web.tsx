@@ -1,15 +1,198 @@
-import { MarketingPage } from '@/components/landing/MarketingPage';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet } from 'react-native-unistyles';
+import { router } from 'expo-router';
+import {
+  IconAdOff,
+  IconBallFootball,
+  IconHeadphones,
+  IconPlane,
+  IconTrophy,
+} from '@tabler/icons-react-native';
+import { PageHero, PageShell } from '@/components/landing/PageShell';
+
+const goToAuth = () => router.push('/auth');
+
+const STORY = [
+  'PL Showet er Danmarks hyggeligste Premier League-klubhus. Vi er fans, der lever og ånder for engelsk fodbold — og vi laver indhold for dig, der har det på samme måde.',
+  'Hver uge samler vi de bedste analyser, de skarpeste meninger og masser af passion i vores podcasts, videoer og konkurrencer. Som medlem bliver du en del af fællesskabet — med eksklusivt indhold, gættespil og fede medlemsfordele.',
+];
+
+const OFFERINGS = [
+  { Icon: IconHeadphones, title: 'Eksklusive podcasts', desc: 'Flere ugentlige afsnit kun for medlemmer.' },
+  { Icon: IconTrophy, title: 'Konkurrencer hver uge', desc: 'Vind fede præmier fra Premier League.' },
+  { Icon: IconBallFootball, title: 'Fixtures gættespil', desc: 'Dyst mod andre fans om ugens resultater.' },
+  { Icon: IconPlane, title: 'Rejser med rabat', desc: 'Op til 10% rabat på fodboldrejser til England.' },
+  { Icon: IconAdOff, title: 'Ingen reklamer', desc: 'Nyd alt indholdet uden forstyrrelser.' },
+];
+
+const Story = () => {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.storyInner}>
+        <Text style={styles.kicker}>VORES HISTORIE</Text>
+        <Text style={[styles.storyHeading, isDesktop && styles.storyHeadingDesktop]}>
+          FANPERSPEKTIVET PÅ PREMIER LEAGUE
+        </Text>
+        {STORY.map((p) => (
+          <Text key={p.slice(0, 24)} style={styles.storyText}>
+            {p}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+};
+
+const Offerings = () => {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
+
+  return (
+    <View style={styles.sectionAlt}>
+      <View style={styles.offeringsInner}>
+        <Text style={styles.kicker}>DET FÅR DU SOM MEDLEM</Text>
+        <Text style={[styles.storyHeading, isDesktop && styles.storyHeadingDesktop]}>
+          MERE END BARE FODBOLD
+        </Text>
+        <View style={styles.grid}>
+          {OFFERINGS.map((o) => (
+            <View key={o.title} style={[styles.card, isDesktop && styles.cardDesktop]}>
+              <View style={styles.cardIcon}>
+                <o.Icon size={26} color="#DFB50C" />
+              </View>
+              <Text style={styles.cardTitle}>{o.title}</Text>
+              <Text style={styles.cardDesc}>{o.desc}</Text>
+            </View>
+          ))}
+        </View>
+        <Pressable style={styles.cta} onPress={goToAuth}>
+          <Text style={styles.ctaText}>BLIV MEDLEM</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+};
 
 export default function OmPlShowetPage() {
   return (
-    <MarketingPage
+    <PageShell
       metaTitle="Om PL Showet"
       metaDescription="PL Showet er Danmarks hyggeligste Premier League-klubhus — for dig, der lever og ånder for engelsk fodbold."
-      eyebrow="OM OS"
-      title={'OM\nPL SHOWET'}
-      subtitle="Danmarks hyggeligste PL-klubhus — for dig, der lever og ånder for engelsk fodbold."
-      comingSoonTitle="Hele historien — snart"
-      comingSoonBody="Vi fortæller snart hele historien om PL Showet her. Bliv en del af fællesskabet allerede i dag."
-    />
+    >
+      <PageHero
+        eyebrow="OM OS"
+        title={'OM\nPL SHOWET'}
+        subtitle="Danmarks hyggeligste PL-klubhus — for dig, der lever og ånder for engelsk fodbold."
+      />
+      <Story />
+      <Offerings />
+    </PageShell>
   );
 }
+
+const styles = StyleSheet.create({
+  section: {
+    backgroundColor: '#0D0013',
+    paddingVertical: 72,
+    paddingHorizontal: 24,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
+  },
+  sectionAlt: {
+    backgroundColor: '#130019',
+    paddingVertical: 72,
+    paddingHorizontal: 24,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.05)',
+  },
+  kicker: {
+    fontFamily: 'InterBold',
+    fontSize: 11,
+    color: '#DFB50C',
+    letterSpacing: 2,
+    marginBottom: 14,
+  },
+  storyInner: {
+    _web: {
+      maxWidth: 780,
+      marginHorizontal: 'auto' as any,
+      width: '100%',
+      paddingHorizontal: 16,
+    },
+  },
+  storyHeading: {
+    fontFamily: 'Anton',
+    fontSize: 30,
+    color: '#FAF9FB',
+    lineHeight: 38,
+    marginBottom: 24,
+  },
+  storyHeadingDesktop: {
+    fontSize: 42,
+    lineHeight: 50,
+  },
+  storyText: {
+    fontFamily: 'Inter',
+    fontSize: 16,
+    color: 'rgba(250,249,251,0.6)',
+    lineHeight: 28,
+    marginBottom: 18,
+    maxWidth: 680,
+  },
+  offeringsInner: {
+    _web: {
+      maxWidth: 1280,
+      marginHorizontal: 'auto' as any,
+      width: '100%',
+      paddingHorizontal: 16,
+    },
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    marginBottom: 40,
+  },
+  card: {
+    width: '100%',
+    backgroundColor: '#0D0013',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.07)',
+    borderRadius: 8,
+    padding: 24,
+  },
+  cardDesktop: {
+    _web: { width: '31.5%' as any, flexGrow: 1 },
+  },
+  cardIcon: {
+    marginBottom: 14,
+  },
+  cardTitle: {
+    fontFamily: 'Anton',
+    fontSize: 19,
+    color: '#FAF9FB',
+    marginBottom: 8,
+  },
+  cardDesc: {
+    fontFamily: 'Inter',
+    fontSize: 14,
+    color: 'rgba(250,249,251,0.55)',
+    lineHeight: 22,
+  },
+  cta: {
+    backgroundColor: '#DFB50C',
+    borderRadius: 3,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    alignSelf: 'flex-start',
+  },
+  ctaText: {
+    fontFamily: 'InterBold',
+    fontSize: 12,
+    color: '#0D0013',
+    letterSpacing: 1,
+  },
+});

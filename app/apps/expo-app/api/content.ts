@@ -1,7 +1,54 @@
 import { supabase } from "@/supabase/client";
-import { Collection, TimelineContentResponse } from "@/types/Content";
+import { Collection, Episode, TimelineContentResponse } from "@/types/Content";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useQuery } from "@tanstack/react-query";
+
+type PublicContentType = "Audio" | "Video";
+
+/**
+ * Anon-safe read of published content for the public marketing pages. The
+ * `content` table is readable by all users (RLS `USING (true)`); this only
+ * returns published, non-hidden rows and never touches playback/streaming.
+ */
+export const getPublicContent = async ({
+  contentType,
+  limit,
+}: {
+  contentType?: PublicContentType;
+  limit?: number;
+}): Promise<Episode[]> => {
+  let query = supabase
+    .from("content")
+    .select("*")
+    .eq("published", true)
+    .eq("hidden", false)
+    .order("created_at", { ascending: false });
+
+  if (contentType) query = query.eq("content_type", contentType);
+  if (limit) query = query.limit(limit);
+
+  const { data } = await query.throwOnError();
+
+  return data as Episode[];
+};
+
+export const usePublicPodcasts = () =>
+  useQuery({
+    queryKey: ["public_content", "Audio"],
+    queryFn: () => getPublicContent({ contentType: "Audio" }),
+  });
+
+export const usePublicVideos = () =>
+  useQuery({
+    queryKey: ["public_content", "Video"],
+    queryFn: () => getPublicContent({ contentType: "Video" }),
+  });
+
+export const usePublicLatestContent = (limit = 12) =>
+  useQuery({
+    queryKey: ["public_content", "latest", limit],
+    queryFn: () => getPublicContent({ limit }),
+  });
 
 export const getAllContent = async () => {
   const { data: content } = await supabase

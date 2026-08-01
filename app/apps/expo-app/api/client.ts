@@ -35,6 +35,7 @@ type ProfileQueryKey =
 type ContentQueryKey =
   'episodes' |
   'content' |
+  'public_content' |
   'collection' |
   'episodes_by_collection';
 
