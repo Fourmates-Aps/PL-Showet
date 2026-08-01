@@ -71,6 +71,11 @@ const Layout = () => {
         <Stack.Protected guard={!shouldDisplayProtectedRoutes}>
           <Stack.Screen name="welcome" />
           <Stack.Screen name="oplev-rejser" />
+          <Stack.Screen name="oplev-fixtures" />
+          <Stack.Screen name="podcasts" />
+          <Stack.Screen name="nyheder" />
+          <Stack.Screen name="video" />
+          <Stack.Screen name="om-pl-showet" />
           <Stack.Screen name="auth" options={{ presentation: "modal" }} />
         </Stack.Protected>
         <Stack.Screen name="+not-found" />
