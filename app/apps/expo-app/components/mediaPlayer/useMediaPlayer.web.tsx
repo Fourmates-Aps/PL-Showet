@@ -12,7 +12,7 @@
  * the media element, so playback UI is available on every protected route.
  */
 import { useDispatch, useSelector } from "@/redux";
-import { mediaPlayerActions, mediaPlayerSelectors } from "@/redux/mediaPlayer.slice";
+import { mediaPlayerActions, mediaPlayerSelectors, PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import { RootState, store } from "@/redux/store";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { spacing } from "@/theme/spacing";
@@ -20,6 +20,7 @@ import { track } from "@/tracking";
 import { getPlaybackUrl } from "@/utils/getPlaybackUri";
 import { useIsMember } from "@/utils/useUserProfile";
 import Hls from "hls.js";
+import { IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Content } from "../content/types";
 
@@ -59,6 +60,8 @@ type MediaPlayerContextType = {
   setCurrentTime: (time: number) => void;
   setPrefersContentType: (type: MediaType) => void;
   shouldPlayOnLoadRef: React.RefObject<boolean>;
+  speed: number;
+  setSpeed: (speed: number) => void;
   stop: () => void;
   togglePlay: () => void;
   videoRef: null;
@@ -100,6 +103,8 @@ export const MediaPlayerContext = createContext<MediaPlayerContextType>({
   setCurrentTime: () => {},
   setPrefersContentType: () => {},
   shouldPlayOnLoadRef: { current: false },
+  speed: 1,
+  setSpeed: () => {},
   stop: () => {},
   togglePlay: () => {},
   videoRef: null,
@@ -122,6 +127,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const isMember = useIsMember();
   const subscribe = useSubscribe();
   const media = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying);
+  const speed = useSelector(mediaPlayerSelectors.selectSpeed);
+  const setSpeed = useCallback((value: number) => dispatch(mediaPlayerActions.setSpeed(value)), [dispatch]);
   const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id);
 
   const setCurrentTime = useCallback(
@@ -190,6 +197,22 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     [dispatch, isMember, subscribe],
   );
 
+  const playNext = useCallback(() => {
+    const { queue, queueIndex } = (store.getState() as RootState).mediaPlayer;
+    const next = queue[queueIndex + 1];
+    if (next) {
+      dispatch(mediaPlayerActions.setQueueIndex(queueIndex + 1));
+      load(next);
+    } else {
+      stop();
+    }
+  }, [dispatch, load, stop]);
+
+  const cycleSpeed = useCallback(() => {
+    const i = PLAYBACK_SPEEDS.indexOf(speed as (typeof PLAYBACK_SPEEDS)[number]);
+    setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
+  }, [speed, setSpeed]);
+
   const noop = useCallback(() => {}, []);
 
   return (
@@ -218,6 +241,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         setCurrentTime,
         setPrefersContentType,
         shouldPlayOnLoadRef,
+        speed,
+        setSpeed,
         stop,
         togglePlay,
         videoRef: null,
@@ -237,6 +262,9 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         onTogglePlay={togglePlay}
         onSeek={seek}
         onStop={stop}
+        onEnded={playNext}
+        speed={speed}
+        onCycleSpeed={cycleSpeed}
         onReady={() => {
           const state = store.getState() as RootState;
           const id = state.mediaPlayer.media?.id;
@@ -266,6 +294,9 @@ interface WebPlayerBarProps {
   onTogglePlay: () => void;
   onSeek: (time?: number) => void;
   onStop: () => void;
+  onEnded: () => void;
+  speed: number;
+  onCycleSpeed: () => void;
   onReady: () => void;
 }
 
@@ -289,6 +320,9 @@ const WebPlayerBar = ({
   onTogglePlay,
   onSeek,
   onStop,
+  onEnded,
+  speed,
+  onCycleSpeed,
   onReady,
 }: WebPlayerBarProps) => {
   const [progress, setProgress] = useState(0);
@@ -297,6 +331,17 @@ const WebPlayerBar = ({
   const readyFiredRef = useRef(false);
 
   const src = getPlaybackUrl(media, isVideo);
+
+  /* Apply the playback rate (resets on each new source, so re-apply per track). */
+  useEffect(() => {
+    const el = mediaElementRef.current;
+    if (el) el.playbackRate = speed;
+  }, [speed, media?.id, mediaElementRef]);
+
+  const skip = (delta: number) => {
+    const el = mediaElementRef.current;
+    if (el) onSeek((el.currentTime || 0) + delta);
+  };
 
   /* Attach the HLS source whenever the track (or audio/video preference) changes. */
   useEffect(() => {
@@ -382,7 +427,7 @@ const WebPlayerBar = ({
           setProgress(t);
           setCurrentTime(t);
         }}
-        onEnded={onStop}
+        onEnded={onEnded}
       />
 
       <div
@@ -422,6 +467,26 @@ const WebPlayerBar = ({
 
         <button
           type="button"
+          onClick={() => skip(-15)}
+          aria-label="15 sekunder tilbage"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 36,
+            height: 36,
+            border: "none",
+            background: "transparent",
+            color: "#FAF9FB",
+            cursor: "pointer",
+            flexShrink: 0,
+          }}
+        >
+          <IconRewindBackward15 size={22} color="#FAF9FB" />
+        </button>
+
+        <button
+          type="button"
           onClick={onTogglePlay}
           aria-label={isPlaying ? "Pause" : "Afspil"}
           style={{
@@ -440,6 +505,47 @@ const WebPlayerBar = ({
           }}
         >
           {isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => skip(15)}
+          aria-label="15 sekunder frem"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            width: 36,
+            height: 36,
+            border: "none",
+            background: "transparent",
+            color: "#FAF9FB",
+            cursor: "pointer",
+            flexShrink: 0,
+          }}
+        >
+          <IconRewindForward15 size={22} color="#FAF9FB" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onCycleSpeed}
+          aria-label="Afspilningshastighed"
+          style={{
+            minWidth: 40,
+            height: 30,
+            border: "1px solid rgba(255,255,255,0.22)",
+            borderRadius: 15,
+            background: "transparent",
+            color: "#FAF9FB",
+            cursor: "pointer",
+            fontSize: 12,
+            fontWeight: 700,
+            flexShrink: 0,
+            fontVariantNumeric: "tabular-nums",
+          }}
+        >
+          {`${speed}×`}
         </button>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 120 }}>

@@ -1,14 +1,13 @@
 import { dimension } from "@/theme/dimension";
-import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { useRef } from "react";
 import { StyleSheet } from "react-native-unistyles";
 import { Icon } from "../icon/Icon";
 import { Pressable } from "../Pressable";
+import { Text } from "../text/Text";
+import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import { useMediaPlayer } from "./useMediaPlayer";
 
 export const Controls = () => {
-  const sleepTimerRef = useRef<BottomSheetModal>(null);
-  const { isPlaying, play, pause, seek, currentTimeRef } = useMediaPlayer();
+  const { isPlaying, play, pause, seek, currentTimeRef, speed, setSpeed } = useMediaPlayer();
 
   const togglePlay = () => {
     if (isPlaying) pause();
@@ -19,21 +18,19 @@ export const Controls = () => {
     seek(Math.max((currentTimeRef.current ?? 0) - 15, 0));
   };
 
-  const handleSleepTimer = () => {
-    return;
-    sleepTimerRef.current?.present();
+  const cycleSpeed = () => {
+    const i = PLAYBACK_SPEEDS.indexOf(speed as (typeof PLAYBACK_SPEEDS)[number]);
+    setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
   };
 
   const handleForward = () => {
     seek((currentTimeRef.current ?? 0) + 15);
   };
 
-  const handleChapters = () => {};
-
   return (
     <>
-      <Pressable style={[styles.button, styles.hidden]} onPress={handleChapters}>
-        <Icon name="Book2" />
+      <Pressable style={styles.button} onPress={cycleSpeed}>
+        <Text size={3} style={styles.speedText}>{`${speed}×`}</Text>
       </Pressable>
       <Pressable style={styles.button} onPress={handleBackward}>
         <Icon name="RewindBackward15" size="s" />
@@ -48,9 +45,6 @@ export const Controls = () => {
       </Pressable>
       <Pressable style={styles.button} onPress={handleForward}>
         <Icon name="RewindForward15" size="s" />
-      </Pressable>
-      <Pressable style={[styles.button, styles.hidden]} onPress={handleSleepTimer}>
-        <Icon name="Stopwatch" />
       </Pressable>
     </>
   );
@@ -78,5 +72,8 @@ const styles = StyleSheet.create((theme) => ({
   hidden: {
     display: "none",
     // opacity: 0,
+  },
+  speedText: {
+    fontWeight: "700",
   },
 }));

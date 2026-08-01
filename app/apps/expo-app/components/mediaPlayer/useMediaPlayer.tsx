@@ -82,6 +82,8 @@ export type MediaPlayerContextType = {
   setCurrentTime: (time: number) => void;
   setPrefersContentType: (type: MediaType) => void;
   shouldPlayOnLoadRef: RefObject<boolean>;
+  speed: number;
+  setSpeed: (speed: number) => void;
   stop: () => void;
   togglePlay: () => void;
   videoRef: RefObject<VideoRef | null> | null;
@@ -121,6 +123,8 @@ export const MediaPlayerContext = createContext<MediaPlayerContextType>({
   setCurrentTime: () => {},
   setPrefersContentType: () => {},
   shouldPlayOnLoadRef: { current: false },
+  speed: 1,
+  setSpeed: () => {},
   stop: () => {},
   togglePlay: () => {},
   videoRef: null,
@@ -154,6 +158,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const isMember = useIsMember();
   const subscribe = useSubscribe();
   const media = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying);
+  const speed = useSelector(mediaPlayerSelectors.selectSpeed);
+  const setSpeed = useCallback((value: number) => dispatch(mediaPlayerActions.setSpeed(value)), [dispatch]);
   const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id);
 
   /* Chromecast */
@@ -326,7 +332,17 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   };
 
   const onEnd = () => {
-    stop();
+    /* Autoplay the next episode in the queue, else stop. */
+    const { queue, queueIndex } = (store.getState() as RootState).mediaPlayer;
+    const next = queue[queueIndex + 1];
+
+    if (next) {
+      dispatch(mediaPlayerActions.setQueueIndex(queueIndex + 1));
+      load(next);
+    } else {
+      stop();
+    }
+
     exitFullscreen();
   };
 
@@ -475,6 +491,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         setPrefersContentType,
         prefersContentType,
         shouldPlayOnLoadRef,
+        speed,
+        setSpeed,
         togglePlay,
         videoRef,
         Chromecast: {
@@ -511,6 +529,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
           onExternalPlaybackChange,
           progressUpdateInterval,
           controls: isControlsVisible,
+          rate: speed,
         },
       }}
     >
