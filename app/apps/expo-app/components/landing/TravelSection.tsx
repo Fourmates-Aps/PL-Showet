@@ -1,6 +1,7 @@
 import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
+import { IconPlane } from '@tabler/icons-react-native';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 
 const TEAMS = [
@@ -46,7 +47,10 @@ export const TravelSection = () => {
         {/* Right */}
         <View style={[styles.rightCol, isDesktop && styles.rightColDesktop]}>
           <View style={styles.discountCard}>
-            <Text style={styles.discountBrand}>travel sense ✈</Text>
+            <View style={styles.brandRow}>
+              <Text style={styles.discountBrand}>travel sense</Text>
+              <IconPlane size={16} color="#FAF9FB" />
+            </View>
             <View style={styles.discountBadge}>
               <Text style={styles.discountBadgeText}>OP TIL{'\n'}10% RABAT{'\n'}SOM MEDLEM</Text>
             </View>
@@ -114,7 +118,7 @@ const styles = StyleSheet.create({
     _web: { width: '50%' as any, flexShrink: 0 },
   },
   heading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 36,
     color: '#FAF9FB',
     lineHeight: 44,
@@ -125,7 +129,7 @@ const styles = StyleSheet.create({
     lineHeight: 60,
   },
   sub: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 15,
     color: 'rgba(250,249,251,0.55)',
     lineHeight: 26,
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   primaryBtnText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     color: '#0D0013',
     letterSpacing: 1,
@@ -158,7 +162,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   ghostBtnText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     color: 'rgba(250,249,251,0.6)',
     letterSpacing: 0.5,
@@ -180,8 +184,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: 'rgba(13,0,19,0.5)',
   },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   discountBrand: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 16,
     color: '#FAF9FB',
     letterSpacing: 0.5,
@@ -194,7 +203,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   discountBadgeText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#0D0013',
     textAlign: 'center',
@@ -215,13 +224,13 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   teamAbbr: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 10,
     color: '#FAF9FB',
     letterSpacing: 0.3,
   },
   teamName: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 5,
     color: 'rgba(255,255,255,0.5)',
     letterSpacing: 0.2,

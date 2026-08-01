@@ -1,6 +1,7 @@
 import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
+import { IconSearch } from '@tabler/icons-react-native';
 
 const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'NYHEDER', 'VIDEO', 'OM PL SHOWET'];
 
@@ -32,7 +33,7 @@ export const NavBar = () => {
         <View style={styles.actions}>
           {isDesktop && (
             <Pressable style={styles.searchBtn} onPress={() => router.push('/auth')}>
-              <Text style={styles.searchIcon}>⌕</Text>
+              <IconSearch size={18} color="rgba(250,249,251,0.6)" />
             </Pressable>
           )}
           <Pressable onPress={() => router.push('/auth')} style={styles.loginBtn}>
@@ -81,7 +82,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   navText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: 'rgba(250,249,251,0.65)',
     letterSpacing: 0.7,
@@ -108,7 +109,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   loginText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#FAF9FB',
     letterSpacing: 0.8,
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   memberText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#0D0013',
     letterSpacing: 0.8,

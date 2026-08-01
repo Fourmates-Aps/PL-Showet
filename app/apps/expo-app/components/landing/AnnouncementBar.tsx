@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
+import { IconArrowUpRight, IconX } from '@tabler/icons-react-native';
 
 export const AnnouncementBar = () => {
   const [visible, setVisible] = useState(true);
@@ -23,13 +24,14 @@ export const AnnouncementBar = () => {
           <Text style={styles.ctaText}>TRÆK VINDEREN</Text>
         </Pressable>
         {isDesktop && (
-          <Pressable onPress={() => router.push('/auth')}>
-            <Text style={styles.linkText}>Se præmier og tidligere vindere →</Text>
+          <Pressable onPress={() => router.push('/auth')} style={styles.link}>
+            <Text style={styles.linkText}>Se præmier og tidligere vindere</Text>
+            <IconArrowUpRight size={14} color="#0D0013" />
           </Pressable>
         )}
       </View>
       <Pressable onPress={() => setVisible(false)} style={styles.close}>
-        <Text style={styles.closeIcon}>✕</Text>
+        <IconX size={16} color="#0D0013" />
       </Pressable>
     </View>
   );
@@ -53,13 +55,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   label: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     color: '#0D0013',
     letterSpacing: 0.3,
   },
   text: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: '#0D0013',
   },
@@ -70,13 +72,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   ctaText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#DFB50C',
     letterSpacing: 1,
   },
+  link: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   linkText: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: '#0D0013',
   },
@@ -84,7 +91,7 @@ const styles = StyleSheet.create({
     paddingLeft: 16,
   },
   closeIcon: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 14,
     color: '#0D0013',
   },

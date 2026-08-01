@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   copy: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: 'rgba(255,255,255,0.2)',
   },
@@ -48,12 +48,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   link: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: 'rgba(255,255,255,0.25)',
   },
   sep: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: 'rgba(255,255,255,0.1)',
   },

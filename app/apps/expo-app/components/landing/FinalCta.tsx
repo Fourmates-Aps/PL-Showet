@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     _web: { maxWidth: 1100, marginHorizontal: 'auto' as any, width: '100%' },
   },
   eyebrow: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 4,
     color: '#DFB50C',
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   heading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 52,
     color: '#FAF9FB',
     lineHeight: 58,
@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryButtonText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     color: '#130019',
     fontSize: 15,
     letterSpacing: 0.5,
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   ghostButtonText: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     color: 'rgba(250,249,251,0.6)',
     fontSize: 15,
   },

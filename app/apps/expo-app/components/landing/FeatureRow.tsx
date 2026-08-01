@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   label: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 3,
     color: '#DFB50C',
@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   headline: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 30,
     color: '#FAF9FB',
     marginBottom: 20,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     lineHeight: 52,
   },
   body: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 16,
     color: 'rgba(250,249,251,0.5)',
     lineHeight: 28,
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cta: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 14,
     color: '#FAF9FB',
     letterSpacing: 1,

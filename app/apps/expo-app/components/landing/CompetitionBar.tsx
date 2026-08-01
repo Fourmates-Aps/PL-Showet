@@ -1,6 +1,7 @@
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
+import { IconArrowRight, IconTrophy } from '@tabler/icons-react-native';
 
 export const CompetitionBar = () => {
   const { width } = useWindowDimensions();
@@ -12,7 +13,7 @@ export const CompetitionBar = () => {
         {/* Left: icon + text */}
         <View style={styles.leftSection}>
           <View style={styles.crownCircle}>
-            <Text style={styles.crownIcon}>👑</Text>
+            <IconTrophy size={24} color="#DFB50C" />
           </View>
           <View>
             <Text style={styles.kompLabel}>KONKURRENCE</Text>
@@ -38,8 +39,9 @@ export const CompetitionBar = () => {
           <Pressable style={styles.cta} onPress={() => router.push('/auth')}>
             <Text style={styles.ctaText}>TRÆK VINDEREN</Text>
           </Pressable>
-          <Pressable onPress={() => router.push('/auth')}>
-            <Text style={styles.secondaryLink}>SE PRÆMIER OG TIDLIGERE VINDERE →</Text>
+          <Pressable onPress={() => router.push('/auth')} style={styles.secondaryLinkRow}>
+            <Text style={styles.secondaryLink}>SE PRÆMIER OG TIDLIGERE VINDERE</Text>
+            <IconArrowRight size={12} color="rgba(250,249,251,0.35)" />
           </Pressable>
         </View>
       </View>
@@ -92,7 +94,7 @@ const styles = StyleSheet.create({
     fontSize: 22,
   },
   kompLabel: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 9,
     color: '#DFB50C',
     letterSpacing: 2,
@@ -100,7 +102,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   kompDesc: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: 'rgba(250,249,251,0.45)',
     lineHeight: 19,
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   prizeLabel: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 9,
     color: 'rgba(250,249,251,0.3)',
     letterSpacing: 2,
@@ -118,14 +120,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   prizeText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 18,
     color: '#FAF9FB',
     textAlign: 'center',
     lineHeight: 26,
   },
   prizeMobile: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 14,
     color: '#FAF9FB',
     marginBottom: 8,
@@ -145,13 +147,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
   },
   ctaText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#0D0013',
     letterSpacing: 1,
   },
+  secondaryLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
   secondaryLink: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 10,
     color: 'rgba(250,249,251,0.35)',
     letterSpacing: 0.5,

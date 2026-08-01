@@ -2,6 +2,15 @@ import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'r
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
+import {
+  IconBuildingStadium,
+  IconClock,
+  IconDiscount2,
+  IconPlane,
+  IconStar,
+  IconTicket,
+  IconUsers,
+} from '@tabler/icons-react-native';
 import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
 import { NavBar } from '@/components/landing/NavBar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
@@ -16,32 +25,32 @@ const goToAuth = () => router.push('/auth');
 
 const ADVANTAGES = [
   {
-    icon: '✈️',
+    Icon: IconDiscount2,
     title: 'Op til 10% rabat',
     desc: 'Spar på alle rejser booket gennem vores partner Travel Sense — kun for medlemmer.',
   },
   {
-    icon: '🎟️',
+    Icon: IconTicket,
     title: 'Kampbilletter sikret',
     desc: 'Vi hjælper dig med billetter til de mest eftertragtede kampe på Englands stadioner.',
   },
   {
-    icon: '👥',
+    Icon: IconUsers,
     title: 'Rejs med fællesskabet',
     desc: 'Tag afsted sammen med andre PL-fans fra klubhuset og oplev magien i flok.',
   },
   {
-    icon: '🏟️',
+    Icon: IconBuildingStadium,
     title: 'Stadionoplevelser',
     desc: 'Guidede ture og oplevelser på de mest ikoniske stadioner i Premier League.',
   },
   {
-    icon: '⭐',
+    Icon: IconStar,
     title: 'Eksklusive medlemsrejser',
     desc: 'Adgang til rejsepakker og oplevelser, der kun tilbydes medlemmer af PL Showet.',
   },
   {
-    icon: '⏱️',
+    Icon: IconClock,
     title: 'Prioriteret booking',
     desc: 'Book før alle andre, når nye rejser og pakker åbner for tilmelding.',
   },
@@ -107,7 +116,9 @@ const Advantages = () => {
         <View style={styles.grid}>
           {ADVANTAGES.map((a) => (
             <View key={a.title} style={[styles.card, isDesktop && styles.cardDesktop]}>
-              <Text style={styles.cardIcon}>{a.icon}</Text>
+              <View style={styles.cardIcon}>
+                <a.Icon size={28} color="#DFB50C" />
+              </View>
               <Text style={styles.cardTitle}>{a.title}</Text>
               <Text style={styles.cardDesc}>{a.desc}</Text>
             </View>
@@ -127,7 +138,10 @@ const PartnerBand = () => {
     <View style={styles.partner}>
       <View ref={contentRef} style={[styles.partnerInner, isDesktop && styles.partnerInnerDesktop]}>
         <View style={styles.partnerLeft}>
-          <Text style={styles.partnerBrand}>travel sense ✈</Text>
+          <View style={styles.partnerBrandRow}>
+            <Text style={styles.partnerBrand}>travel sense</Text>
+            <IconPlane size={20} color="#FAF9FB" />
+          </View>
           <Text style={styles.partnerText}>
             Vi samarbejder med Travel Sense om at give dig de bedste priser og oplevelser på
             fodboldrejser til England.
@@ -265,14 +279,14 @@ const styles = StyleSheet.create({
     },
   },
   heroKicker: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#DFB50C',
     letterSpacing: 2,
     marginBottom: 16,
   },
   heroHeading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 40,
     color: '#FAF9FB',
     lineHeight: 46,
@@ -283,7 +297,7 @@ const styles = StyleSheet.create({
     lineHeight: 66,
   },
   heroSub: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 16,
     color: 'rgba(250,249,251,0.6)',
     lineHeight: 27,
@@ -306,7 +320,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   primaryBtnText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     color: '#0D0013',
     letterSpacing: 1,
@@ -319,7 +333,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 26,
   },
   ghostBtnText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     color: 'rgba(250,249,251,0.7)',
     letterSpacing: 0.5,
@@ -342,7 +356,7 @@ const styles = StyleSheet.create({
     },
   },
   sectionKicker: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#DFB50C',
     letterSpacing: 2,
@@ -350,7 +364,7 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   sectionHeading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 30,
     color: '#FAF9FB',
     lineHeight: 38,
@@ -362,7 +376,7 @@ const styles = StyleSheet.create({
     lineHeight: 48,
   },
   sectionSub: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 15,
     color: 'rgba(250,249,251,0.5)',
     lineHeight: 25,
@@ -395,13 +409,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   cardTitle: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 20,
     color: '#FAF9FB',
     marginBottom: 10,
   },
   cardDesc: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 14,
     color: 'rgba(250,249,251,0.55)',
     lineHeight: 23,
@@ -436,15 +450,20 @@ const styles = StyleSheet.create({
   partnerLeft: {
     _web: { maxWidth: 520 },
   },
+  partnerBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    marginBottom: 16,
+  },
   partnerBrand: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 22,
     color: '#FAF9FB',
     letterSpacing: 0.5,
-    marginBottom: 16,
   },
   partnerText: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 15,
     color: 'rgba(250,249,251,0.55)',
     lineHeight: 26,
@@ -458,7 +477,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   discountBadgeText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     color: '#0D0013',
     letterSpacing: 0.5,
@@ -477,13 +496,13 @@ const styles = StyleSheet.create({
     gap: 1,
   },
   teamAbbr: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#FAF9FB',
     letterSpacing: 0.3,
   },
   teamName: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 5,
     color: 'rgba(255,255,255,0.5)',
     letterSpacing: 0.2,
@@ -505,21 +524,21 @@ const styles = StyleSheet.create({
     },
   },
   comingBadge: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#DFB50C',
     letterSpacing: 2,
     marginBottom: 16,
   },
   comingHeading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 28,
     color: '#FAF9FB',
     textAlign: 'center',
     marginBottom: 14,
   },
   comingSub: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 15,
     color: 'rgba(250,249,251,0.5)',
     lineHeight: 25,
@@ -545,7 +564,7 @@ const styles = StyleSheet.create({
     },
   },
   finalHeading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 30,
     color: '#FAF9FB',
     lineHeight: 38,
@@ -557,7 +576,7 @@ const styles = StyleSheet.create({
     lineHeight: 52,
   },
   finalSub: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 15,
     color: 'rgba(250,249,251,0.55)',
     lineHeight: 25,

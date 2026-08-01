@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
 
   // ── Headline ─────────────────────────────────────────
   headline: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 38,
     color: '#FAF9FB',
     lineHeight: 44,
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
 
   // ── Sub ──────────────────────────────────────────────
   sub: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 15,
     color: 'rgba(250,249,251,0.55)',
     lineHeight: 26,
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryBtnText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 13,
     color: '#0D0013',
     letterSpacing: 1,
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   ghostBtnText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 13,
     color: 'rgba(250,249,251,0.65)',
     letterSpacing: 0.5,

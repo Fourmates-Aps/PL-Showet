@@ -1,6 +1,7 @@
 import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
+import { IconArrowRight, IconLock, IconPlayerPlayFilled } from '@tabler/icons-react-native';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 
 const EPISODES = [
@@ -63,11 +64,11 @@ const EpisodeCard = ({ ep }: { ep: Episode }) => (
       <View style={styles.imgOverlay} />
       <View style={[styles.badge, { backgroundColor: ep.badgeBg }]}>
         <Text style={styles.badgeText}>{ep.badge}</Text>
-        {ep.premium && <Text style={styles.lock}>🔒</Text>}
+        {ep.premium && <IconLock size={10} color="#FAF9FB" />}
       </View>
       <View style={styles.imgBottom}>
         <View style={styles.playBtn}>
-          <Text style={styles.playIcon}>▶</Text>
+          <IconPlayerPlayFilled size={15} color="#0D0013" />
         </View>
         <View style={styles.durationPill}>
           <Text style={styles.durationText}>{ep.duration}</Text>
@@ -101,8 +102,9 @@ export const PodcastSection = () => {
           <Text style={[styles.sectionTitle, isDesktop && styles.sectionTitleDesktop]}>
             NYESTE PODCASTS
           </Text>
-          <Pressable onPress={() => router.push('/auth')}>
-            <Text style={styles.seeAll}>SE ALLE PODCASTS →</Text>
+          <Pressable onPress={() => router.push('/auth')} style={styles.seeAllRow}>
+            <Text style={styles.seeAll}>SE ALLE PODCASTS</Text>
+            <IconArrowRight size={13} color="rgba(250,249,251,0.45)" />
           </Pressable>
         </View>
 
@@ -139,7 +141,7 @@ const styles = StyleSheet.create({
     marginBottom: 32,
   },
   sectionTitle: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 24,
     color: '#FAF9FB',
     letterSpacing: 0.3,
@@ -147,8 +149,13 @@ const styles = StyleSheet.create({
   sectionTitleDesktop: {
     fontSize: 32,
   },
+  seeAllRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   seeAll: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: 'rgba(250,249,251,0.45)',
     letterSpacing: 0.8,
@@ -200,7 +207,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
   },
   badgeText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 9,
     color: '#FAF9FB',
     letterSpacing: 0.8,
@@ -237,7 +244,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   durationText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     color: '#FAF9FB',
   },
@@ -246,7 +253,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   series: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 9,
     color: 'rgba(250,249,251,0.35)',
     letterSpacing: 1.5,
@@ -254,21 +261,21 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   title: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 15,
     color: '#FAF9FB',
     lineHeight: 22,
     marginBottom: 8,
   },
   desc: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 13,
     color: 'rgba(250,249,251,0.45)',
     lineHeight: 20,
     marginBottom: 12,
   },
   date: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: 'rgba(250,249,251,0.28)',
   },

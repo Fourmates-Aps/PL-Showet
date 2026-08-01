@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     _web: { maxWidth: 680, marginHorizontal: 'auto' as any, width: '100%' },
   },
   heading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 36,
     color: '#FAF9FB',
     marginBottom: 56,
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
   },
   q: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 17,
     color: '#FAF9FB',
     flex: 1,
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   icon: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 20,
     color: 'rgba(255,255,255,0.3)',
     lineHeight: 26,
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
     color: '#DFB50C',
   },
   a: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 15,
     color: 'rgba(250,249,251,0.45)',
     lineHeight: 26,

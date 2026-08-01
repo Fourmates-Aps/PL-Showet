@@ -157,7 +157,7 @@ const styles = StyleSheet.create({
     _web: { width: 280, flexShrink: 0, paddingTop: 24 },
   },
   heading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 26,
     color: '#FAF9FB',
     lineHeight: 34,
@@ -168,7 +168,7 @@ const styles = StyleSheet.create({
     lineHeight: 40,
   },
   sub: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 14,
     color: 'rgba(250,249,251,0.5)',
     lineHeight: 24,
@@ -183,7 +183,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   ctaText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#0D0013',
     letterSpacing: 1,
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   roundLabel: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 13,
     color: 'rgba(250,249,251,0.6)',
     textAlign: 'center',
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   matchdayTitle: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 14,
     color: '#FAF9FB',
     textAlign: 'center',
@@ -230,7 +230,7 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   code: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 22,
     paddingHorizontal: 16,
     letterSpacing: 0.5,

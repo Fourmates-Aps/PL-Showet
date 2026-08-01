@@ -1,31 +1,38 @@
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
+import {
+  IconAdOff,
+  IconBallFootball,
+  IconHeadphones,
+  IconPlane,
+  IconTrophy,
+} from '@tabler/icons-react-native';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 
 const BENEFITS = [
   {
-    icon: '🎧',
+    Icon: IconHeadphones,
     label: 'EKSKLUSIVE PODCASTS',
     desc: 'Flere ugentlige afsnit kun for medlemmer.',
   },
   {
-    icon: '🎟',
+    Icon: IconTrophy,
     label: 'KONKURRENCER HVER UGE',
     desc: 'Vind fede præmier fra Premier League.',
   },
   {
-    icon: '🧩',
+    Icon: IconBallFootball,
     label: 'FIXTURES GÆTTESPIL',
     desc: 'Dyst mod andre fans i vores gættespil.',
   },
   {
-    icon: '✈️',
+    Icon: IconPlane,
     label: 'REJSER MED RABAT',
     desc: 'Op til 10% rabat på fodboldrejser.',
   },
   {
-    icon: '👑',
+    Icon: IconAdOff,
     label: 'INGEN REKLAMER',
     desc: 'Nyd indholdet uden forstyrrelser.',
   },
@@ -56,7 +63,9 @@ export const MemberBenefits = () => {
         <View ref={rightRef} style={[styles.cards, isDesktop && styles.cardsDesktop]}>
           {BENEFITS.map((b) => (
             <View key={b.label} style={[styles.card, isDesktop && styles.cardDesktop]}>
-              <Text style={styles.cardIcon}>{b.icon}</Text>
+              <View style={styles.cardIcon}>
+                <b.Icon size={26} color="#DFB50C" />
+              </View>
               <Text style={styles.cardLabel}>{b.label}</Text>
               <Text style={styles.cardDesc}>{b.desc}</Text>
             </View>
@@ -97,7 +106,7 @@ const styles = StyleSheet.create({
     _web: { width: 240, flexShrink: 0 },
   },
   heading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 26,
     color: '#FAF9FB',
     lineHeight: 34,
@@ -119,7 +128,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   ctaText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: '#DFB50C',
     letterSpacing: 1,
@@ -150,7 +159,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   cardLabel: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 9,
     color: '#DFB50C',
     letterSpacing: 1.5,
@@ -158,7 +167,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   cardDesc: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 12,
     color: 'rgba(250,249,251,0.5)',
     lineHeight: 19,

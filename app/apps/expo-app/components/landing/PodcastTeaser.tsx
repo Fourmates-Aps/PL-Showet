@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     _web: { maxWidth: 1100, marginHorizontal: 'auto' as any, width: '100%' },
   },
   sectionLabel: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 3,
     color: '#DFB50C',
@@ -156,7 +156,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   heading: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 34,
     color: '#FAF9FB',
     lineHeight: 40,
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   headerCtaText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 13,
     color: '#FAF9FB',
     letterSpacing: 0.8,
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
   },
   episodeMeta: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 11,
     color: 'rgba(250,249,251,0.35)',
     letterSpacing: 0.3,
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   cardTitle: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 15,
     color: '#FAF9FB',
     lineHeight: 22,
@@ -268,14 +268,14 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   ctaBannerLabel: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 3,
     color: '#DFB50C',
     textTransform: 'uppercase',
   },
   ctaBannerText: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 16,
     color: 'rgba(250,249,251,0.6)',
     textAlign: 'center',
@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
   },
   ctaBannerButtonText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     color: '#0D0013',
     fontSize: 14,
     letterSpacing: 0.8,
