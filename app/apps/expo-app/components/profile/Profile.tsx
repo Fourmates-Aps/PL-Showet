@@ -1,4 +1,5 @@
 import { useProfile } from "@/api/profile";
+import { Button } from "@/components/Button";
 import { Content } from "@/components/Content";
 import { RoundRankings } from "@/components/fixtures/RoundRankings";
 import { LifetimeStats } from "@/components/fixtures/stats/LifetimeStats";
@@ -6,6 +7,7 @@ import { StatsOverview } from "@/components/fixtures/stats/StatsOverview";
 import { ProfileHeader, ProfileHeaderProps } from "@/components/profile/ProfileHeader";
 import { Text } from "@/components/text/Text";
 import { isIOS, isWeb } from "@/utils/isIOS";
+import { useIsMember } from "@/utils/useUserProfile";
 import { useSelectRound } from "@/utils/useSelectRound";
 import { useSelectSeason } from "@/utils/useSelectSeason";
 import { router, useNavigation } from "expo-router";
@@ -18,6 +20,7 @@ import { ProfileMatches } from "./ProfileMatches";
 
 export function Profile({ id, isAccountRoute }: ProfileHeaderProps) {
   const { isError, data: { public_name } = {} } = useProfile(id);
+  const isMember = useIsMember();
   const shouldDisplayRoundRankings = !isWeb && isAccountRoute;
   const navigation = useNavigation();
   const { SelectSeasonHeaderRightButton, SelectSeasonModal, SelectSeasonButton, seasonId } = useSelectSeason({
@@ -49,6 +52,14 @@ export function Profile({ id, isAccountRoute }: ProfileHeaderProps) {
       <ProfileHeader id={id} isAccountRoute={isAccountRoute}>
         {!isAccountRoute && !isWeb && <SelectSeasonButton />}
       </ProfileHeader>
+
+      {isAccountRoute && isMember && (
+        <View style={styles.membershipCta}>
+          <Button variant="secondary" iconProps={{ hidden: true }} onPress={() => router.push("/member/card")}>
+            Vis medlemskort
+          </Button>
+        </View>
+      )}
 
       <View style={styles.stats}>
         <LifetimeStats userId={id} />
@@ -87,5 +98,13 @@ const styles = StyleSheet.create((theme) => ({
   },
   settingsIcon: {
     marginRight: isIOS ? -theme.spacing.page.horizontal : 0,
+  },
+  membershipCta: {
+    marginTop: theme.dimension.core[150],
+    _web: {
+      width: "100%",
+      maxWidth: theme.dimension.page.maxWidth,
+      marginHorizontal: "auto",
+    },
   },
 }));
