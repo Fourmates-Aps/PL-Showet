@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { IconSearch } from '@tabler/icons-react-native';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
@@ -7,6 +7,29 @@ import { ContentGridSection } from '@/components/landing/ContentGrid';
 import { usePublicPlayer } from '@/components/landing/PublicPlayerProvider';
 import { usePublicPodcasts } from '@/api/content';
 import { Episode } from '@/types/Content';
+
+type FilterKey = 'all' | 'free' | 'premium' | 'featured' | 'audio' | 'video';
+
+const FILTERS: { key: FilterKey; label: string }[] = [
+  { key: 'all', label: 'Alle' },
+  { key: 'free', label: 'Gratis' },
+  { key: 'premium', label: 'Premium' },
+  { key: 'featured', label: 'Fremhævet' },
+  { key: 'audio', label: 'Kun lyd' },
+  { key: 'video', label: 'Kun video' },
+];
+
+/** An episode carries a video track when it is video-typed or has a video playback id. */
+const hasVideo = (e: Episode) => e.content_type === 'Video' || !!e.video_playback_id;
+
+const filterPredicates: Record<FilterKey, (e: Episode) => boolean> = {
+  all: () => true,
+  free: (e) => !e.premium,
+  premium: (e) => !!e.premium,
+  featured: (e) => !!e.featured,
+  audio: (e) => !hasVideo(e),
+  video: (e) => hasVideo(e),
+};
 
 const isFeatured = (e: Episode) => !!e.premium || !!e.featured;
 
@@ -25,16 +48,28 @@ export default function PodcastsPage() {
   const { data, isLoading } = usePublicPodcasts();
   const { playing, playEpisode } = usePublicPlayer();
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<FilterKey>('all');
 
   const episodes = useMemo(() => data ?? [], [data]);
   const q = query.trim().toLowerCase();
 
+  // Apply the active category filter, then narrow by search text.
+  const filtered = useMemo(() => episodes.filter(filterPredicates[filter]), [episodes, filter]);
   const results = useMemo(
-    () => (q ? featuredFirst(episodes.filter((e) => matchesQuery(e, q))) : []),
-    [episodes, q],
+    () => featuredFirst(q ? filtered.filter((e) => matchesQuery(e, q)) : filtered),
+    [filtered, q],
   );
+
+  // Default (no search, no active filter) keeps the featured/rest split; any
+  // search or filter collapses into a single flat results grid.
+  const isBrowsing = !q && filter === 'all';
   const featured = useMemo(() => episodes.filter(isFeatured), [episodes]);
   const rest = useMemo(() => episodes.filter((e) => !isFeatured(e)), [episodes]);
+
+  const activeLabel = FILTERS.find((f) => f.key === filter)?.label ?? '';
+  const resultsHeading = q
+    ? `SØGERESULTATER (${results.length})`
+    : `${activeLabel.toUpperCase()} (${results.length})`;
 
   return (
     <PageShell
@@ -60,20 +95,29 @@ export default function PodcastsPage() {
                 returnKeyType="search"
               />
             </View>
+
+            <View style={styles.filterRow}>
+              {FILTERS.map((f) => {
+                const active = filter === f.key;
+                return (
+                  <Pressable
+                    key={f.key}
+                    onPress={() => setFilter(f.key)}
+                    style={[styles.chip, active && styles.chipActive]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{f.label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
         </View>
 
         {isLoading ? (
           <ContentGridSection items={[]} isLoading heading="ALLE AFSNIT" emptyText="" />
-        ) : q ? (
-          <ContentGridSection
-            items={results}
-            isLoading={false}
-            heading={`SØGERESULTATER (${results.length})`}
-            emptyText="Ingen afsnit matcher din søgning."
-            onItemPress={playEpisode}
-          />
-        ) : (
+        ) : isBrowsing ? (
           <>
             {featured.length > 0 && (
               <ContentGridSection
@@ -94,6 +138,14 @@ export default function PodcastsPage() {
               />
             )}
           </>
+        ) : (
+          <ContentGridSection
+            items={results}
+            isLoading={false}
+            heading={resultsHeading}
+            emptyText="Ingen afsnit matcher dit filter."
+            onItemPress={playEpisode}
+          />
         )}
 
         {/* Keep the last row clear of the docked player. */}
@@ -135,5 +187,35 @@ const styles = StyleSheet.create({
     color: '#FAF9FB',
     height: '100%',
     _web: { outlineStyle: 'none' as any },
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 16,
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.14)',
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    height: 36,
+    justifyContent: 'center',
+    backgroundColor: '#130019',
+    _web: { cursor: 'pointer' as any },
+  },
+  chipActive: {
+    backgroundColor: '#FAF9FB',
+    borderColor: '#FAF9FB',
+  },
+  chipText: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 12,
+    letterSpacing: 0.4,
+    color: 'rgba(250,249,251,0.7)',
+  },
+  chipTextActive: {
+    color: '#0D0013',
   },
 });

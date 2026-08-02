@@ -1,6 +1,10 @@
 import { createContext, ReactNode, useContext, useMemo, useState } from "react";
 import { Episode } from "@/types/Content";
 import { PodcastPlayer } from "@/components/landing/PodcastPlayer";
+import { VideoPlayer } from "@/components/landing/VideoPlayer";
+
+/** An episode plays as video when it is video-typed or carries a video track. */
+const hasVideo = (e: Episode) => e.content_type === "Video" || !!e.video_playback_id;
 
 interface PublicPlayerContextValue {
   playing: Episode | null;
@@ -33,7 +37,12 @@ export const PublicPlayerProvider = ({ children }: { children: ReactNode }) => {
   return (
     <PublicPlayerContext.Provider value={value}>
       {children}
-      {!!playing && <PodcastPlayer episode={playing} onClose={() => setPlaying(null)} />}
+      {!!playing &&
+        (hasVideo(playing) ? (
+          <VideoPlayer episode={playing} onClose={() => setPlaying(null)} />
+        ) : (
+          <PodcastPlayer episode={playing} onClose={() => setPlaying(null)} />
+        ))}
     </PublicPlayerContext.Provider>
   );
 };
