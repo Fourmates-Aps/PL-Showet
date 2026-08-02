@@ -29,17 +29,14 @@ export const usePublicPlayer = () => useContext(PublicPlayerContext);
 export const PublicPlayerProvider = ({ children }: { children: ReactNode }) => {
   const [playing, setPlaying] = useState<Episode | null>(null);
 
-  const value = useMemo(
-    () => ({ playing, playEpisode: setPlaying, close: () => setPlaying(null) }),
-    [playing],
-  );
+  const value = useMemo(() => ({ playing, playEpisode: setPlaying, close: () => setPlaying(null) }), [playing]);
 
   return (
     <PublicPlayerContext.Provider value={value}>
       {children}
       {!!playing &&
         (hasVideo(playing) ? (
-          <VideoPlayer episode={playing} onClose={() => setPlaying(null)} />
+          <VideoPlayer episode={playing} onClose={() => setPlaying(null)} onSelectEpisode={setPlaying} />
         ) : (
           <PodcastPlayer episode={playing} onClose={() => setPlaying(null)} />
         ))}

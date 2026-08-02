@@ -1,11 +1,14 @@
 import { Image, Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
-import { IconLock, IconPlayerPlayFilled } from '@tabler/icons-react-native';
+import { IconHeadphones, IconLock, IconPlayerPlayFilled, IconVideo } from '@tabler/icons-react-native';
 import { Episode } from '@/types/Content';
 import { formatTime } from '@/utils/formatTime';
 
 const goToAuth = () => router.push('/auth');
+
+/** An episode is "video" when it is video-typed or carries a video track. */
+const hasVideo = (item: Episode) => item.content_type === 'Video' || !!item.video_playback_id;
 
 const artworkFor = (item: Episode): string | undefined => {
   if (item.image) return item.image;
@@ -23,6 +26,7 @@ const seriesLabel = (item: Episode) =>
 
 export const ContentCard = ({ item, onPress }: { item: Episode; onPress?: (item: Episode) => void }) => {
   const artwork = artworkFor(item);
+  const isVideo = hasVideo(item);
 
   return (
     <Pressable style={styles.card} onPress={() => (onPress ? onPress(item) : goToAuth())}>
@@ -37,6 +41,12 @@ export const ContentCard = ({ item, onPress }: { item: Episode; onPress?: (item:
         <View style={[styles.badge, item.premium ? styles.badgePremium : styles.badgeDefault]}>
           {item.premium && <IconLock size={10} color="#FAF9FB" />}
           <Text style={styles.badgeText}>{item.premium ? 'PREMIUM' : seriesLabel(item)}</Text>
+        </View>
+
+        {/* Always-visible format badge so audio vs. video is clear before playing. */}
+        <View style={styles.formatBadge}>
+          {isVideo ? <IconVideo size={12} color="#FAF9FB" /> : <IconHeadphones size={12} color="#FAF9FB" />}
+          <Text style={styles.formatBadgeText}>{isVideo ? 'VIDEO' : 'LYD'}</Text>
         </View>
 
         <View style={styles.imgBottom}>
@@ -118,6 +128,24 @@ const styles = StyleSheet.create({
     backgroundColor: '#2D0539',
   },
   badgeText: {
+    fontFamily: 'InterBold',
+    fontSize: 9,
+    color: '#FAF9FB',
+    letterSpacing: 0.8,
+  },
+  formatBadge: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 2,
+    paddingVertical: 3,
+    paddingHorizontal: 7,
+    backgroundColor: 'rgba(0,0,0,0.72)',
+  },
+  formatBadgeText: {
     fontFamily: 'InterBold',
     fontSize: 9,
     color: '#FAF9FB',

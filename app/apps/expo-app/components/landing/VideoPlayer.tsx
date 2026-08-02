@@ -1,8 +1,9 @@
-import Hls from 'hls.js';
-import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react';
-import { router } from 'expo-router';
+import Hls from "hls.js";
+import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { router } from "expo-router";
 import {
   IconCheck,
+  IconLock,
   IconMaximize,
   IconMinimize,
   IconPictureInPicture,
@@ -15,25 +16,37 @@ import {
   IconVolume2,
   IconVolume3,
   IconX,
-} from '@tabler/icons-react-native';
-import { Episode } from '@/types/Content';
-import { PLAYBACK_SPEEDS } from '@/redux/mediaPlayer.slice';
+} from "@tabler/icons-react-native";
+import { Episode } from "@/types/Content";
+import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
+import { usePublicPodcasts, usePublicVideos } from "@/api/content";
+import { videoHlsConfig } from "@/utils/hlsConfig";
 
 /** Free preview length (seconds) for premium episodes on the public route. */
 const PREVIEW_SECONDS = 30;
-const ACCENT = '#FF3366';
+const ACCENT = "#FF3366";
 const IDLE_MS = 2600;
+const WIDE_BP = 960;
+
+/** An episode plays as video when it is video-typed or carries a video track. */
+const hasVideo = (e: Episode) => e.content_type === "Video" || !!e.video_playback_id;
 
 const fmt = (input: number) => {
   const s = Number.isFinite(input) && input > 0 ? input : 0;
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
   const sec = Math.floor(s % 60);
-  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
-  return `${h > 0 ? `${h}:` : ''}${mm}:${String(sec).padStart(2, '0')}`;
+  const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
+  return `${h > 0 ? `${h}:` : ""}${mm}:${String(sec).padStart(2, "0")}`;
 };
 
-const goToAuth = () => router.push('/auth');
+const thumbFor = (e: Episode) => {
+  if (e.image) return e.image;
+  const id = e.content_type === "Video" ? e.video_playback_id : e.playback_id;
+  return id ? `https://image.mux.com/${id}/thumbnail.jpg` : undefined;
+};
+
+const goToAuth = () => router.push("/auth");
 
 const ratioFromClientX = (clientX: number, el: HTMLElement) => {
   const rect = el.getBoundingClientRect();
@@ -41,25 +54,49 @@ const ratioFromClientX = (clientX: number, el: HTMLElement) => {
   return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
 };
 
+/* Cross-browser fullscreen helpers (Safari still needs the webkit prefix). */
+const fsElement = (): Element | null =>
+  document.fullscreenElement ?? (document as unknown as { webkitFullscreenElement?: Element }).webkitFullscreenElement ?? null;
+
+const requestFs = (node: HTMLElement) => {
+  const fn = node.requestFullscreen ?? (node as unknown as { webkitRequestFullscreen?: () => Promise<void> }).webkitRequestFullscreen;
+  try {
+    void fn?.call(node);
+  } catch {
+    /* ignore */
+  }
+};
+
+const exitFs = () => {
+  const fn = document.exitFullscreen ?? (document as unknown as { webkitExitFullscreen?: () => Promise<void> }).webkitExitFullscreen;
+  try {
+    void fn?.call(document);
+  } catch {
+    /* ignore */
+  }
+};
+
 interface VideoPlayerProps {
   episode: Episode;
   onClose: () => void;
+  onSelectEpisode: (episode: Episode) => void;
 }
 
 /**
- * Public, web-only video player with YouTube-grade controls: draggable seek bar
- * (played + buffered), ±10s skip, volume, playback speed, picture-in-picture,
- * fullscreen, auto-hiding controls, and keyboard shortcuts.
+ * Public, web-only video player with YouTube-style layout: a theater video pane
+ * plus a recommendations rail. Full control set (draggable seek with buffered
+ * range, ±10s skip, volume, playback speed, picture-in-picture, fullscreen,
+ * keyboard shortcuts). Controls stay interactive in windowed mode and only
+ * auto-hide in fullscreen.
  *
  * Premium episodes play a {@link PREVIEW_SECONDS}s preview then surface a
  * membership paywall. NOTE: Mux streams are public here, so the preview cap is a
- * client-side UX gate — not DRM. Real enforcement needs signed Mux + a token
- * endpoint.
+ * client-side UX gate — not DRM.
  */
-export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
+export const VideoPlayer = ({ episode, onClose, onSelectEpisode }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const videoWrapRef = useRef<HTMLDivElement>(null);
   const seekRef = useRef<HTMLDivElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -77,6 +114,21 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
   const [showVolume, setShowVolume] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
+  const [isWide, setIsWide] = useState(() => typeof window !== "undefined" && window.innerWidth >= WIDE_BP);
+
+  const { data: videos } = usePublicVideos();
+  const { data: podcasts } = usePublicPodcasts();
+
+  const recommendations = useMemo(() => {
+    const seen = new Set<number>();
+    const out: Episode[] = [];
+    for (const e of [...(videos ?? []), ...(podcasts ?? [])]) {
+      if (e.id === episode.id || seen.has(e.id) || !hasVideo(e)) continue;
+      seen.add(e.id);
+      out.push(e);
+    }
+    return out.slice(0, 16);
+  }, [videos, podcasts, episode.id]);
 
   const videoId = episode.video_playback_id || episode.playback_id;
   const src = `https://stream.mux.com/${videoId}.m3u8`;
@@ -93,10 +145,10 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
     setCurrent(0);
     setIsLoading(true);
 
-    if (el.canPlayType('application/vnd.apple.mpegurl')) {
+    if (el.canPlayType("application/vnd.apple.mpegurl")) {
       el.src = src;
     } else if (Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: true });
+      const hls = new Hls(videoHlsConfig);
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
@@ -110,7 +162,6 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [episode.id, src]);
 
   /* Playback rate resets on each new source — re-apply. */
@@ -126,18 +177,30 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
     el.muted = muted || volume === 0;
   }, [volume, muted]);
 
-  /* Track fullscreen changes (incl. user pressing Esc). */
+  /* Track fullscreen changes (incl. user pressing Esc or the browser control). */
   useEffect(() => {
-    const onFs = () => setIsFullscreen(document.fullscreenElement === containerRef.current);
-    document.addEventListener('fullscreenchange', onFs);
-    return () => document.removeEventListener('fullscreenchange', onFs);
+    const onFs = () => setIsFullscreen(fsElement() === videoWrapRef.current);
+    document.addEventListener("fullscreenchange", onFs);
+    document.addEventListener("webkitfullscreenchange", onFs);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFs);
+      document.removeEventListener("webkitfullscreenchange", onFs);
+    };
+  }, []);
+
+  /* Responsive: rail sits beside the video on wide screens, below on narrow. */
+  useEffect(() => {
+    const onResize = () => setIsWide(window.innerWidth >= WIDE_BP);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
   const showControls = useCallback(() => {
     setControlsVisible(true);
     if (idleTimer.current) clearTimeout(idleTimer.current);
     idleTimer.current = setTimeout(() => {
-      if (videoRef.current && !videoRef.current.paused) setControlsVisible(false);
+      // Only auto-hide in fullscreen; windowed controls stay put so buttons never dodge a click.
+      if (videoRef.current && !videoRef.current.paused && fsElement()) setControlsVisible(false);
     }, IDLE_MS);
   }, []);
 
@@ -167,10 +230,10 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
   const skip = useCallback((delta: number) => seekTo((videoRef.current?.currentTime || 0) + delta), [seekTo]);
 
   const toggleFullscreen = useCallback(() => {
-    const node = containerRef.current;
+    const node = videoWrapRef.current;
     if (!node) return;
-    if (document.fullscreenElement === node) void document.exitFullscreen().catch(() => {});
-    else void node.requestFullscreen().catch(() => {});
+    if (fsElement() === node) exitFs();
+    else requestFs(node);
   }, []);
 
   const togglePip = useCallback(() => {
@@ -189,7 +252,7 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
   }, [volume]);
 
   const close = useCallback(() => {
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+    if (fsElement()) exitFs();
     onClose();
   }, [onClose]);
 
@@ -197,45 +260,45 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
   const onKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       switch (e.key) {
-        case ' ':
-        case 'k':
+        case " ":
+        case "k":
           e.preventDefault();
           togglePlay();
           break;
-        case 'ArrowLeft':
+        case "ArrowLeft":
           e.preventDefault();
           skip(-5);
           break;
-        case 'ArrowRight':
+        case "ArrowRight":
           e.preventDefault();
           skip(5);
           break;
-        case 'j':
+        case "j":
           skip(-10);
           break;
-        case 'l':
+        case "l":
           skip(10);
           break;
-        case 'ArrowUp':
+        case "ArrowUp":
           e.preventDefault();
           setMuted(false);
           setVolume((v) => Math.min(1, Math.round((v + 0.05) * 100) / 100));
           break;
-        case 'ArrowDown':
+        case "ArrowDown":
           e.preventDefault();
           setVolume((v) => Math.max(0, Math.round((v - 0.05) * 100) / 100));
           break;
-        case 'm':
+        case "m":
           toggleMute();
           break;
-        case 'f':
+        case "f":
           toggleFullscreen();
           break;
-        case 'Escape':
-          if (!document.fullscreenElement) close();
+        case "Escape":
+          if (!fsElement()) close();
           break;
         default:
-          if (e.key >= '0' && e.key <= '9') seekTo(((duration || 0) * Number(e.key)) / 10);
+          if (e.key >= "0" && e.key <= "9") seekTo(((duration || 0) * Number(e.key)) / 10);
       }
       showControls();
     },
@@ -257,12 +320,9 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
 
   const onVolumePointer = (e: ReactPointerEvent<HTMLDivElement>) => {
     const track = e.currentTarget;
-    const apply = (clientX: number) => {
-      const r = ratioFromClientX(clientX, track);
-      setVolume(Math.round(r * 100) / 100);
-      setMuted(r === 0);
-    };
-    apply(e.clientX);
+    const r = ratioFromClientX(e.clientX, track);
+    setVolume(Math.round(r * 100) / 100);
+    setMuted(r === 0);
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
   };
   const onVolumePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -274,518 +334,668 @@ export const VideoPlayer = ({ episode, onClose }: VideoPlayerProps) => {
   const bufferedPct = seekMax > 0 ? (Math.min(buffered, seekMax) / seekMax) * 100 : 0;
   const effectiveVolume = muted ? 0 : volume;
   const VolIcon = effectiveVolume === 0 ? IconVolume3 : effectiveVolume < 0.5 ? IconVolume2 : IconVolume;
-  const overlayControls = controlsVisible || !isPlaying || scrubbing || showSpeedMenu;
+  // Windowed controls never hide, so the fullscreen button can't dodge a click.
+  const overlayControls = !isFullscreen || controlsVisible || !isPlaying || scrubbing || showSpeedMenu;
 
   return (
     <div style={styles.backdrop} onClick={close}>
       <style>{`@keyframes vp-spin{to{transform:rotate(360deg)}}@keyframes vp-pulse{0%,100%{opacity:.6;transform:scale(.92)}50%{opacity:1;transform:scale(1)}}`}</style>
-      <div
-        ref={containerRef}
-        style={{ ...styles.stage, ...(isFullscreen ? styles.stageFullscreen : null) }}
-        onClick={(e) => e.stopPropagation()}
-        onMouseMove={showControls}
-        onMouseLeave={() => isPlaying && setControlsVisible(false)}
-        onKeyDown={onKeyDown}
-        tabIndex={0}
-      >
-        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-        <video
-          ref={videoRef}
-          poster={poster}
-          playsInline
-          style={styles.video}
-          onClick={togglePlay}
-          onDoubleClick={toggleFullscreen}
-          onPlaying={() => {
-            setIsPlaying(true);
-            setIsLoading(false);
-            showControls();
-          }}
-          onPause={() => {
-            setIsPlaying(false);
-            setControlsVisible(true);
-          }}
-          onWaiting={() => setIsLoading(true)}
-          onCanPlay={() => setIsLoading(false)}
-          onLoadedMetadata={(e) => setDuration((e.target as HTMLVideoElement).duration)}
-          onProgress={(e) => {
-            const v = e.target as HTMLVideoElement;
-            if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1));
-          }}
-          onTimeUpdate={(e) => {
-            const t = (e.target as HTMLVideoElement).currentTime;
-            if (isPreview && t >= PREVIEW_SECONDS) {
-              const v = e.target as HTMLVideoElement;
-              v.pause();
-              v.currentTime = PREVIEW_SECONDS;
-              setCurrent(PREVIEW_SECONDS);
-              setPreviewEnded(true);
+      <div style={{ ...styles.theater, flexDirection: isWide ? "row" : "column" }} onClick={(e) => e.stopPropagation()}>
+        <div
+          ref={videoWrapRef}
+          style={{ ...styles.videoWrap, ...(isFullscreen ? styles.videoWrapFullscreen : null) }}
+          onMouseMove={showControls}
+          onMouseLeave={() => isFullscreen && isPlaying && setControlsVisible(false)}
+          onKeyDown={onKeyDown}
+          tabIndex={0}
+        >
+          <video
+            ref={videoRef}
+            poster={poster}
+            playsInline
+            style={styles.video}
+            onClick={togglePlay}
+            onDoubleClick={toggleFullscreen}
+            onPlaying={() => {
+              setIsPlaying(true);
+              setIsLoading(false);
+              showControls();
+            }}
+            onPause={() => {
               setIsPlaying(false);
-              return;
-            }
-            if (!scrubbing) setCurrent(t);
-          }}
-          onEnded={() => setIsPlaying(false)}
-        />
+              setControlsVisible(true);
+            }}
+            onWaiting={() => setIsLoading(true)}
+            onCanPlay={() => setIsLoading(false)}
+            onLoadedMetadata={(e) => setDuration((e.target as HTMLVideoElement).duration)}
+            onProgress={(e) => {
+              const v = e.target as HTMLVideoElement;
+              if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1));
+            }}
+            onTimeUpdate={(e) => {
+              const t = (e.target as HTMLVideoElement).currentTime;
+              if (isPreview && t >= PREVIEW_SECONDS) {
+                const v = e.target as HTMLVideoElement;
+                v.pause();
+                v.currentTime = PREVIEW_SECONDS;
+                setCurrent(PREVIEW_SECONDS);
+                setPreviewEnded(true);
+                setIsPlaying(false);
+                return;
+              }
+              if (!scrubbing) setCurrent(t);
+            }}
+            onEnded={() => setIsPlaying(false)}
+          />
 
-        {/* Branded buffering loader: PL crest inside a sweeping accent ring. */}
-        {isLoading && !previewEnded && (
-          <div style={styles.center} onClick={togglePlay}>
-            <div style={styles.loader}>
-              <div style={styles.loaderRing} />
-              {/* eslint-disable-next-line jsx-a11y/alt-text */}
-              <img src="/images/pllogo.png" alt="" style={styles.loaderMark} />
-            </div>
-          </div>
-        )}
-
-        {/* Center play/pause affordance when paused */}
-        {!isLoading && !isPlaying && !previewEnded && (
-          <div style={styles.center} onClick={togglePlay}>
-            <div style={styles.bigPlay}>
-              <IconPlayerPlayFilled size={34} color="#0D0013" />
-            </div>
-          </div>
-        )}
-
-        {/* Premium paywall */}
-        {previewEnded && (
-          <div style={styles.paywall} onClick={(e) => e.stopPropagation()}>
-            <div style={styles.paywallTitle}>Forhåndsvisningen er slut</div>
-            <div style={styles.paywallSub}>Bliv medlem for at se hele afsnittet — og alt det andet premium-indhold.</div>
-            <button type="button" onClick={goToAuth} style={styles.paywallBtn}>
-              BLIV MEDLEM
-            </button>
-          </div>
-        )}
-
-        {/* Top scrim: title + close */}
-        <div style={{ ...styles.topBar, ...(overlayControls ? null : styles.hidden) }}>
-          <div style={styles.topMeta}>
-            <div style={styles.topTitle}>{episode.title}</div>
-            <div style={styles.topSub}>{isPreview ? 'FORHÅNDSVISNING · 30 SEK' : (episode.tag ?? 'VIDEO')}</div>
-          </div>
-          <button type="button" onClick={close} aria-label="Luk" style={styles.iconBtn}>
-            <IconX size={22} color="#FFFFFF" />
-          </button>
-        </div>
-
-        {/* Bottom scrim: seek bar + controls */}
-        <div style={{ ...styles.bottomBar, ...(overlayControls ? null : styles.hidden) }}>
-          <div
-            ref={seekRef}
-            style={styles.seekTrack}
-            onPointerDown={onSeekPointerDown}
-            onPointerMove={onSeekPointerMove}
-            onPointerUp={onSeekPointerUp}
-          >
-            <div style={styles.seekRail} />
-            <div style={{ ...styles.seekBuffered, width: `${bufferedPct}%` }} />
-            <div style={{ ...styles.seekPlayed, width: `${playedPct}%` }} />
-            <div style={{ ...styles.seekKnob, left: `${playedPct}%`, opacity: overlayControls ? 1 : 0 }} />
-          </div>
-
-          <div style={styles.controls}>
-            <button type="button" onClick={togglePlay} aria-label={isPlaying ? 'Pause' : 'Afspil'} style={styles.iconBtn}>
-              {isPlaying ? <IconPlayerPauseFilled size={24} color="#FFFFFF" /> : <IconPlayerPlayFilled size={24} color="#FFFFFF" />}
-            </button>
-            <button type="button" onClick={() => skip(-10)} aria-label="10 sekunder tilbage" style={styles.iconBtn}>
-              <IconRewindBackward10 size={22} color="#FFFFFF" />
-            </button>
-            <button type="button" onClick={() => skip(10)} aria-label="10 sekunder frem" style={styles.iconBtn}>
-              <IconRewindForward10 size={22} color="#FFFFFF" />
-            </button>
-
-            <div
-              style={styles.volumeGroup}
-              onMouseEnter={() => setShowVolume(true)}
-              onMouseLeave={() => setShowVolume(false)}
-            >
-              <button type="button" onClick={toggleMute} aria-label="Lyd til/fra" style={styles.iconBtn}>
-                <VolIcon size={22} color="#FFFFFF" />
-              </button>
-              <div
-                style={{ ...styles.volumeTrack, width: showVolume ? 72 : 0, opacity: showVolume ? 1 : 0 }}
-                onPointerDown={onVolumePointer}
-                onPointerMove={onVolumePointerMove}
-              >
-                <div style={styles.volumeRail} />
-                <div style={{ ...styles.volumeFill, width: `${effectiveVolume * 100}%` }} />
-                <div style={{ ...styles.volumeKnob, left: `${effectiveVolume * 100}%` }} />
+          {/* Branded buffering loader: PL crest inside a sweeping accent ring. */}
+          {isLoading && !previewEnded && (
+            <div style={styles.center} onClick={togglePlay}>
+              <div style={styles.loader}>
+                <div style={styles.loaderRing} />
+                <img src="/images/pllogo.png" alt="" style={styles.loaderMark} />
               </div>
             </div>
+          )}
 
-            <div style={styles.time}>
-              {fmt(current)} <span style={styles.timeSep}>/</span> {fmt(seekMax)}
+          {/* Center play affordance when paused */}
+          {!isLoading && !isPlaying && !previewEnded && (
+            <div style={styles.center} onClick={togglePlay}>
+              <div style={styles.bigPlay}>
+                <IconPlayerPlayFilled size={34} color="#0D0013" />
+              </div>
             </div>
+          )}
 
-            <div style={styles.spacer} />
-
-            <div style={styles.menuAnchor}>
-              {showSpeedMenu && (
-                <div style={styles.speedMenu} onMouseLeave={() => setShowSpeedMenu(false)}>
-                  <div style={styles.speedMenuTitle}>Hastighed</div>
-                  {PLAYBACK_SPEEDS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => {
-                        setSpeed(s);
-                        setShowSpeedMenu(false);
-                      }}
-                      style={styles.speedItem}
-                    >
-                      <span style={{ width: 16, display: 'inline-flex' }}>
-                        {s === speed && <IconCheck size={15} color={ACCENT} />}
-                      </span>
-                      {s === 1 ? 'Normal' : `${s}×`}
-                    </button>
-                  ))}
-                </div>
-              )}
-              <button
-                type="button"
-                onClick={() => setShowSpeedMenu((v) => !v)}
-                aria-label="Indstillinger"
-                style={{ ...styles.iconBtn, ...(showSpeedMenu ? styles.iconBtnActive : null) }}
-              >
-                <IconSettings size={22} color="#FFFFFF" />
+          {/* Premium paywall */}
+          {previewEnded && (
+            <div style={styles.paywall} onClick={(e) => e.stopPropagation()}>
+              <div style={styles.paywallTitle}>Forhåndsvisningen er slut</div>
+              <div style={styles.paywallSub}>Bliv medlem for at se hele afsnittet — og alt det andet premium-indhold.</div>
+              <button type="button" onClick={goToAuth} style={styles.paywallBtn}>
+                BLIV MEDLEM
               </button>
             </div>
+          )}
 
-            {speed !== 1 && <div style={styles.speedBadge}>{speed}×</div>}
-
-            <button type="button" onClick={togglePip} aria-label="Billede-i-billede" style={styles.iconBtn}>
-              <IconPictureInPicture size={22} color="#FFFFFF" />
-            </button>
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              aria-label={isFullscreen ? 'Afslut fuldskærm' : 'Fuldskærm'}
-              style={styles.iconBtn}
-            >
-              {isFullscreen ? <IconMinimize size={22} color="#FFFFFF" /> : <IconMaximize size={22} color="#FFFFFF" />}
+          {/* Top scrim: title + close */}
+          <div style={{ ...styles.topBar, ...(overlayControls ? null : styles.hidden) }}>
+            <div style={styles.topMeta}>
+              <div style={styles.topTitle}>{episode.title}</div>
+              <div style={styles.topSub}>{isPreview ? "FORHÅNDSVISNING · 30 SEK" : (episode.tag ?? "VIDEO")}</div>
+            </div>
+            <button type="button" onClick={close} aria-label="Luk" style={styles.iconBtn}>
+              <IconX size={22} color="#FFFFFF" />
             </button>
           </div>
+
+          {/* Bottom scrim: seek bar + controls */}
+          <div style={{ ...styles.bottomBar, ...(overlayControls ? null : styles.hidden) }}>
+            <div
+              ref={seekRef}
+              style={styles.seekTrack}
+              onPointerDown={onSeekPointerDown}
+              onPointerMove={onSeekPointerMove}
+              onPointerUp={onSeekPointerUp}
+            >
+              <div style={styles.seekRail} />
+              <div style={{ ...styles.seekBuffered, width: `${bufferedPct}%` }} />
+              <div style={{ ...styles.seekPlayed, width: `${playedPct}%` }} />
+              <div style={{ ...styles.seekKnob, left: `${playedPct}%`, opacity: overlayControls ? 1 : 0 }} />
+            </div>
+
+            <div style={styles.controls}>
+              <button type="button" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Afspil"} style={styles.iconBtn}>
+                {isPlaying ? <IconPlayerPauseFilled size={24} color="#FFFFFF" /> : <IconPlayerPlayFilled size={24} color="#FFFFFF" />}
+              </button>
+              <button type="button" onClick={() => skip(-10)} aria-label="10 sekunder tilbage" style={styles.iconBtn}>
+                <IconRewindBackward10 size={22} color="#FFFFFF" />
+              </button>
+              <button type="button" onClick={() => skip(10)} aria-label="10 sekunder frem" style={styles.iconBtn}>
+                <IconRewindForward10 size={22} color="#FFFFFF" />
+              </button>
+
+              <div style={styles.volumeGroup} onMouseEnter={() => setShowVolume(true)} onMouseLeave={() => setShowVolume(false)}>
+                <button type="button" onClick={toggleMute} aria-label="Lyd til/fra" style={styles.iconBtn}>
+                  <VolIcon size={22} color="#FFFFFF" />
+                </button>
+                <div
+                  style={{ ...styles.volumeTrack, width: showVolume ? 72 : 0, opacity: showVolume ? 1 : 0 }}
+                  onPointerDown={onVolumePointer}
+                  onPointerMove={onVolumePointerMove}
+                >
+                  <div style={styles.volumeRail} />
+                  <div style={{ ...styles.volumeFill, width: `${effectiveVolume * 100}%` }} />
+                  <div style={{ ...styles.volumeKnob, left: `${effectiveVolume * 100}%` }} />
+                </div>
+              </div>
+
+              <div style={styles.time}>
+                {fmt(current)} <span style={styles.timeSep}>/</span> {fmt(seekMax)}
+              </div>
+
+              <div style={styles.spacer} />
+
+              <div style={styles.menuAnchor}>
+                {showSpeedMenu && (
+                  <div style={styles.speedMenu} onMouseLeave={() => setShowSpeedMenu(false)}>
+                    <div style={styles.speedMenuTitle}>Hastighed</div>
+                    {PLAYBACK_SPEEDS.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => {
+                          setSpeed(s);
+                          setShowSpeedMenu(false);
+                        }}
+                        style={styles.speedItem}
+                      >
+                        <span style={{ width: 16, display: "inline-flex" }}>{s === speed && <IconCheck size={15} color={ACCENT} />}</span>
+                        {s === 1 ? "Normal" : `${s}×`}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowSpeedMenu((v) => !v)}
+                  aria-label="Indstillinger"
+                  style={{ ...styles.iconBtn, ...(showSpeedMenu ? styles.iconBtnActive : null) }}
+                >
+                  <IconSettings size={22} color="#FFFFFF" />
+                </button>
+              </div>
+
+              {speed !== 1 && <div style={styles.speedBadge}>{speed}×</div>}
+
+              <button type="button" onClick={togglePip} aria-label="Billede-i-billede" style={styles.iconBtn}>
+                <IconPictureInPicture size={22} color="#FFFFFF" />
+              </button>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen ? "Afslut fuldskærm" : "Fuldskærm"}
+                style={styles.iconBtn}
+              >
+                {isFullscreen ? <IconMinimize size={22} color="#FFFFFF" /> : <IconMaximize size={22} color="#FFFFFF" />}
+              </button>
+            </div>
+          </div>
         </div>
+
+        {/* Recommendations rail */}
+        {recommendations.length > 0 && (
+          <aside style={{ ...styles.rail, ...(isWide ? styles.railWide : styles.railNarrow) }}>
+            <div style={styles.railHeading}>MERE AT SE</div>
+            {recommendations.map((rec) => (
+              <RecCard key={rec.id} item={rec} onSelect={() => onSelectEpisode(rec)} />
+            ))}
+          </aside>
+        )}
       </div>
     </div>
   );
 };
 
+const RecCard = ({ item, onSelect }: { item: Episode; onSelect: () => void }) => {
+  const [hover, setHover] = useState(false);
+  const thumb = thumbFor(item);
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{ ...styles.recCard, ...(hover ? styles.recCardHover : null) }}
+    >
+      <div style={styles.recThumbWrap}>
+        {thumb ? <img src={thumb} alt="" style={styles.recThumb} /> : <div style={styles.recThumbFallback} />}
+        {item.duration > 0 && <div style={styles.recDuration}>{fmt(item.duration)}</div>}
+        {item.premium && (
+          <div style={styles.recLock}>
+            <IconLock size={11} color="#FFFFFF" />
+          </div>
+        )}
+      </div>
+      <div style={styles.recMeta}>
+        <div style={styles.recTitle}>{item.title}</div>
+        <div style={styles.recSub}>{item.tag ?? (item.content_type === "Video" ? "VIDEO" : "PODCAST")}</div>
+      </div>
+    </button>
+  );
+};
+
 const styles: Record<string, CSSProperties> = {
   backdrop: {
-    position: 'fixed',
+    position: "fixed",
     inset: 0,
     zIndex: 1100,
-    background: 'rgba(3,0,6,0.86)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    background: "rgba(3,0,6,0.88)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     padding: 24,
-    boxSizing: 'border-box',
+    boxSizing: "border-box",
   },
-  stage: {
-    position: 'relative',
-    width: '100%',
-    maxWidth: 1120,
-    aspectRatio: '16 / 9',
-    background: '#000',
+  theater: {
+    display: "flex",
+    alignItems: "flex-start",
+    gap: 16,
+    width: "100%",
+    maxWidth: 1480,
+    maxHeight: "92vh",
+  },
+  videoWrap: {
+    position: "relative",
+    flex: 1,
+    minWidth: 0,
+    width: "100%",
+    aspectRatio: "16 / 9",
+    maxHeight: "84vh",
+    background: "#000",
     borderRadius: 12,
-    overflow: 'hidden',
-    boxShadow: '0 24px 80px rgba(0,0,0,0.6)',
-    outline: 'none',
-    userSelect: 'none',
+    overflow: "hidden",
+    boxShadow: "0 24px 80px rgba(0,0,0,0.6)",
+    outline: "none",
+    userSelect: "none",
   },
-  stageFullscreen: {
-    maxWidth: '100%',
-    height: '100%',
+  videoWrapFullscreen: {
+    width: "100vw",
+    height: "100vh",
+    maxHeight: "none",
+    aspectRatio: "auto",
     borderRadius: 0,
   },
   video: {
-    width: '100%',
-    height: '100%',
-    background: '#000',
-    display: 'block',
-    cursor: 'pointer',
+    width: "100%",
+    height: "100%",
+    background: "#000",
+    display: "block",
+    objectFit: "contain",
+    cursor: "pointer",
   },
   center: {
-    position: 'absolute',
+    position: "absolute",
     inset: 0,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    pointerEvents: 'auto',
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
   bigPlay: {
     width: 76,
     height: 76,
     borderRadius: 38,
-    background: 'rgba(255,255,255,0.92)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    background: "rgba(255,255,255,0.92)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     paddingLeft: 4,
-    boxShadow: '0 6px 24px rgba(0,0,0,0.4)',
+    boxShadow: "0 6px 24px rgba(0,0,0,0.4)",
   },
   loader: {
-    position: 'relative',
+    position: "relative",
     width: 74,
     height: 74,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
   loaderRing: {
-    position: 'absolute',
+    position: "absolute",
     inset: 0,
-    borderRadius: '50%',
+    borderRadius: "50%",
     background: `conic-gradient(from 90deg, rgba(255,51,102,0) 6%, ${ACCENT} 94%, ${ACCENT} 100%)`,
-    WebkitMask: 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px))',
-    mask: 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px))',
-    animation: 'vp-spin .9s linear infinite',
+    WebkitMask: "radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px))",
+    mask: "radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px))",
+    animation: "vp-spin .9s linear infinite",
     filter: `drop-shadow(0 0 7px rgba(255,51,102,0.45))`,
   },
   loaderMark: {
     width: 34,
     height: 34,
-    objectFit: 'contain',
-    animation: 'vp-pulse 1.6s ease-in-out infinite',
+    objectFit: "contain",
+    animation: "vp-pulse 1.6s ease-in-out infinite",
   },
   paywall: {
-    position: 'absolute',
+    position: "absolute",
     inset: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
     gap: 12,
     padding: 24,
-    textAlign: 'center',
-    background: 'rgba(13,0,19,0.82)',
-    backdropFilter: 'blur(3px)',
+    textAlign: "center",
+    background: "rgba(13,0,19,0.82)",
+    backdropFilter: "blur(3px)",
   },
   paywallTitle: {
-    fontFamily: 'Anton',
+    fontFamily: "Anton",
     fontSize: 26,
-    color: '#FAF9FB',
+    color: "#FAF9FB",
     letterSpacing: 0.3,
   },
   paywallSub: {
-    fontFamily: 'Inter',
+    fontFamily: "Inter",
     fontSize: 14,
-    color: 'rgba(250,249,251,0.65)',
+    color: "rgba(250,249,251,0.65)",
     maxWidth: 420,
     lineHeight: 1.5,
   },
   paywallBtn: {
     marginTop: 6,
-    border: 'none',
-    cursor: 'pointer',
+    border: "none",
+    cursor: "pointer",
     background: ACCENT,
-    color: '#0D0013',
-    fontFamily: 'InterBold',
+    color: "#0D0013",
+    fontFamily: "InterBold",
     fontSize: 13,
     letterSpacing: 1,
-    padding: '12px 26px',
+    padding: "12px 26px",
     borderRadius: 999,
   },
   topBar: {
-    position: 'absolute',
+    position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    display: 'flex',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
     gap: 12,
-    padding: '14px 16px 40px',
-    background: 'linear-gradient(to bottom, rgba(0,0,0,0.7), rgba(0,0,0,0))',
-    transition: 'opacity .2s ease',
+    padding: "14px 16px 40px",
+    background: "linear-gradient(to bottom, rgba(0,0,0,0.7), rgba(0,0,0,0))",
+    transition: "opacity .2s ease",
   },
   topMeta: { minWidth: 0 },
   topTitle: {
-    fontFamily: 'InterSemiBold',
+    fontFamily: "InterSemiBold",
     fontSize: 16,
-    color: '#FFFFFF',
-    overflow: 'hidden',
-    textOverflow: 'ellipsis',
-    whiteSpace: 'nowrap',
+    color: "#FFFFFF",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   },
   topSub: {
-    fontFamily: 'InterSemiBold',
+    fontFamily: "InterSemiBold",
     fontSize: 10,
     letterSpacing: 1,
-    color: 'rgba(255,255,255,0.6)',
+    color: "rgba(255,255,255,0.6)",
     marginTop: 3,
   },
   bottomBar: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    padding: '32px 12px 10px',
-    background: 'linear-gradient(to top, rgba(0,0,0,0.78), rgba(0,0,0,0))',
-    transition: 'opacity .2s ease',
+    padding: "32px 12px 10px",
+    background: "linear-gradient(to top, rgba(0,0,0,0.78), rgba(0,0,0,0))",
+    transition: "opacity .2s ease",
   },
   hidden: {
     opacity: 0,
-    pointerEvents: 'none',
+    pointerEvents: "none",
   },
   seekTrack: {
-    position: 'relative',
+    position: "relative",
     height: 16,
-    display: 'flex',
-    alignItems: 'center',
-    cursor: 'pointer',
-    margin: '0 6px',
-    touchAction: 'none',
+    display: "flex",
+    alignItems: "center",
+    cursor: "pointer",
+    margin: "0 6px",
+    touchAction: "none",
   },
   seekRail: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     height: 4,
     borderRadius: 2,
-    background: 'rgba(255,255,255,0.28)',
+    background: "rgba(255,255,255,0.28)",
   },
   seekBuffered: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     height: 4,
     borderRadius: 2,
-    background: 'rgba(255,255,255,0.45)',
+    background: "rgba(255,255,255,0.45)",
   },
   seekPlayed: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     height: 4,
     borderRadius: 2,
     background: ACCENT,
   },
   seekKnob: {
-    position: 'absolute',
+    position: "absolute",
     width: 13,
     height: 13,
     borderRadius: 7,
     background: ACCENT,
-    transform: 'translateX(-50%)',
-    boxShadow: '0 0 0 1px rgba(0,0,0,0.2)',
-    transition: 'opacity .15s ease',
+    transform: "translateX(-50%)",
+    boxShadow: "0 0 0 1px rgba(0,0,0,0.2)",
+    transition: "opacity .15s ease",
   },
   controls: {
-    display: 'flex',
-    alignItems: 'center',
+    display: "flex",
+    alignItems: "center",
     gap: 4,
     marginTop: 2,
   },
   iconBtn: {
-    border: 'none',
-    background: 'transparent',
-    cursor: 'pointer',
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
     padding: 8,
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
     borderRadius: 6,
     lineHeight: 0,
   },
   iconBtnActive: {
-    background: 'rgba(255,255,255,0.16)',
+    background: "rgba(255,255,255,0.16)",
   },
   volumeGroup: {
-    display: 'flex',
-    alignItems: 'center',
+    display: "flex",
+    alignItems: "center",
   },
   volumeTrack: {
-    position: 'relative',
+    position: "relative",
     height: 16,
-    display: 'flex',
-    alignItems: 'center',
-    cursor: 'pointer',
-    overflow: 'hidden',
-    transition: 'width .18s ease, opacity .18s ease',
-    touchAction: 'none',
+    display: "flex",
+    alignItems: "center",
+    cursor: "pointer",
+    overflow: "hidden",
+    transition: "width .18s ease, opacity .18s ease",
+    touchAction: "none",
   },
   volumeRail: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     right: 0,
     height: 4,
     borderRadius: 2,
-    background: 'rgba(255,255,255,0.3)',
+    background: "rgba(255,255,255,0.3)",
   },
   volumeFill: {
-    position: 'absolute',
+    position: "absolute",
     left: 0,
     height: 4,
     borderRadius: 2,
-    background: '#FFFFFF',
+    background: "#FFFFFF",
   },
   volumeKnob: {
-    position: 'absolute',
+    position: "absolute",
     width: 11,
     height: 11,
     borderRadius: 6,
-    background: '#FFFFFF',
-    transform: 'translateX(-50%)',
+    background: "#FFFFFF",
+    transform: "translateX(-50%)",
   },
   time: {
-    fontFamily: 'Inter',
+    fontFamily: "Inter",
     fontSize: 13,
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     marginLeft: 8,
-    whiteSpace: 'nowrap',
-    fontVariantNumeric: 'tabular-nums',
+    whiteSpace: "nowrap",
+    fontVariantNumeric: "tabular-nums",
   },
   timeSep: {
-    color: 'rgba(255,255,255,0.5)',
-    margin: '0 2px',
+    color: "rgba(255,255,255,0.5)",
+    margin: "0 2px",
   },
   spacer: { flex: 1 },
   menuAnchor: {
-    position: 'relative',
-    display: 'inline-flex',
+    position: "relative",
+    display: "inline-flex",
   },
   speedMenu: {
-    position: 'absolute',
-    bottom: 'calc(100% + 10px)',
+    position: "absolute",
+    bottom: "calc(100% + 10px)",
     right: 0,
     minWidth: 148,
-    background: 'rgba(20,0,28,0.97)',
-    border: '1px solid rgba(255,255,255,0.12)',
+    background: "rgba(20,0,28,0.97)",
+    border: "1px solid rgba(255,255,255,0.12)",
     borderRadius: 10,
     padding: 6,
-    boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
+    boxShadow: "0 12px 32px rgba(0,0,0,0.5)",
   },
   speedMenuTitle: {
-    fontFamily: 'InterSemiBold',
+    fontFamily: "InterSemiBold",
     fontSize: 10,
     letterSpacing: 1,
-    color: 'rgba(255,255,255,0.45)',
-    padding: '6px 10px 8px',
-    textTransform: 'uppercase',
+    color: "rgba(255,255,255,0.45)",
+    padding: "6px 10px 8px",
+    textTransform: "uppercase",
   },
   speedItem: {
-    display: 'flex',
-    alignItems: 'center',
+    display: "flex",
+    alignItems: "center",
     gap: 8,
-    width: '100%',
-    border: 'none',
-    background: 'transparent',
-    cursor: 'pointer',
-    color: '#FAF9FB',
-    fontFamily: 'Inter',
+    width: "100%",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    color: "#FAF9FB",
+    fontFamily: "Inter",
     fontSize: 14,
-    textAlign: 'left',
-    padding: '8px 10px',
+    textAlign: "left",
+    padding: "8px 10px",
     borderRadius: 6,
   },
   speedBadge: {
-    fontFamily: 'InterSemiBold',
+    fontFamily: "InterSemiBold",
     fontSize: 12,
-    color: '#FFFFFF',
+    color: "#FFFFFF",
     minWidth: 26,
-    textAlign: 'center',
+    textAlign: "center",
+  },
+  rail: {
+    boxSizing: "border-box",
+    background: "#0D0013",
+    border: "1px solid rgba(255,255,255,0.08)",
+    borderRadius: 12,
+    padding: 10,
+    overflowY: "auto",
+    display: "flex",
+    flexDirection: "column",
+    gap: 6,
+  },
+  railWide: {
+    width: 360,
+    flexShrink: 0,
+    alignSelf: "stretch",
+    maxHeight: "84vh",
+  },
+  railNarrow: {
+    width: "100%",
+    maxHeight: "38vh",
+  },
+  railHeading: {
+    fontFamily: "InterBold",
+    fontSize: 11,
+    letterSpacing: 1.2,
+    color: "rgba(250,249,251,0.5)",
+    padding: "6px 6px 10px",
+  },
+  recCard: {
+    display: "flex",
+    gap: 10,
+    width: "100%",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    padding: 6,
+    borderRadius: 8,
+    textAlign: "left",
+    transition: "background .15s ease",
+  },
+  recCardHover: {
+    background: "rgba(255,255,255,0.06)",
+  },
+  recThumbWrap: {
+    position: "relative",
+    width: 132,
+    flexShrink: 0,
+    aspectRatio: "16 / 9",
+    borderRadius: 6,
+    overflow: "hidden",
+    background: "#2D0539",
+  },
+  recThumb: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    display: "block",
+  },
+  recThumbFallback: {
+    width: "100%",
+    height: "100%",
+    background: "#2D0539",
+  },
+  recDuration: {
+    position: "absolute",
+    right: 5,
+    bottom: 5,
+    background: "rgba(0,0,0,0.78)",
+    color: "#FFFFFF",
+    fontFamily: "InterSemiBold",
+    fontSize: 11,
+    padding: "1px 5px",
+    borderRadius: 3,
+  },
+  recLock: {
+    position: "absolute",
+    left: 5,
+    top: 5,
+    background: "rgba(45,5,57,0.9)",
+    borderRadius: 3,
+    padding: 3,
+    display: "inline-flex",
+  },
+  recMeta: {
+    minWidth: 0,
+    flex: 1,
+    paddingTop: 2,
+  },
+  recTitle: {
+    fontFamily: "InterSemiBold",
+    fontSize: 13,
+    color: "#FAF9FB",
+    lineHeight: 1.35,
+    display: "-webkit-box",
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: "vertical",
+    overflow: "hidden",
+  },
+  recSub: {
+    fontFamily: "InterSemiBold",
+    fontSize: 10,
+    letterSpacing: 0.8,
+    color: "rgba(250,249,251,0.4)",
+    marginTop: 5,
+    textTransform: "uppercase",
   },
 };

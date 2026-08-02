@@ -19,6 +19,7 @@ import { spacing } from "@/theme/spacing";
 import { track } from "@/tracking";
 import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
+import { videoHlsConfig } from "@/utils/hlsConfig";
 import { useIsMember } from "@/utils/useUserProfile";
 import Hls from "hls.js";
 import { IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
@@ -394,7 +395,7 @@ const WebPlayerBar = ({
       el.src = src;
       el.addEventListener("loadedmetadata", handleReady, { once: true });
     } else if (Hls.isSupported()) {
-      const hls = new Hls({ enableWorker: true });
+      const hls = new Hls(videoHlsConfig);
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
