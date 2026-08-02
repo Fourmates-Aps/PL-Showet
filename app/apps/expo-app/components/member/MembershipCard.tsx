@@ -1,23 +1,34 @@
-import { Image } from "expo-image";
-import { View } from "react-native";
+import { useEffect } from "react";
+import { Image, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import Svg, { Defs, Path, Text as SvgText, TextPath } from "react-native-svg";
 import QRCode from "react-native-qrcode-svg";
 import { StyleSheet } from "react-native-unistyles";
 import { Text } from "@/components/text/Text";
+import { core } from "@/theme/color/core";
 import { Profile } from "@/types/Profile";
-import { getClub } from "@/utils/getClub";
 
-/** Brand gradient for the card face (deep purple → hot pink). */
-const CARD_GRADIENT = ["#2D0539", "#8E1E5B", "#FF3B5C"] as const;
+/* Same layout as the reference card (400×500, spinning seal), but themed to the
+   PL Showet app: a deep-purple surface with a gold membership seal + gold foil
+   strip, echoing the app's purple/gold palette instead of the reference red. */
+const CARD_GRADIENT = [core["purple-900"], core["purple-700"]] as const; // #2D0539 → #56026F
+const STRIP_GRADIENT = [core["gold-700"], core["gold-400"], core["gold-700"]] as const; // gold foil
+const GOLD = core["gold-400"];
+const CLOUD = core["neutral-100"];
+const QR_DARK = core["purple-900"];
 
-const RING = 172;
-const AVATAR = 118;
-const RING_CENTER = RING / 2;
-const RING_RADIUS = RING_CENTER - 11;
-// A full-circle path for the curved membership text to sit on.
-const RING_PATH = `M ${RING_CENTER - RING_RADIUS},${RING_CENTER} a ${RING_RADIUS},${RING_RADIUS} 0 1,1 ${RING_RADIUS * 2},0 a ${RING_RADIUS},${RING_RADIUS} 0 1,1 ${-RING_RADIUS * 2},0`;
-const RING_LABEL = "MEDLEM AF PL KLUBBEN   ·   ".repeat(3);
+const SPIN_MS = 10000;
+
+const CARD_W = 400;
+const CARD_H = 500;
+const BADGE = 190;
+const PHOTO = 150;
+const BADGE_CENTER = BADGE / 2;
+const TEXT_RADIUS = 82;
+const TEXT_CIRCUMFERENCE = Math.round(2 * Math.PI * TEXT_RADIUS);
+const RING_PATH = `M ${BADGE_CENTER - TEXT_RADIUS},${BADGE_CENTER} a ${TEXT_RADIUS},${TEXT_RADIUS} 0 1,1 ${TEXT_RADIUS * 2},0 a ${TEXT_RADIUS},${TEXT_RADIUS} 0 1,1 ${-TEXT_RADIUS * 2},0`;
+const RING_LABEL = "MEDLEM AF PL KLUBBEN · ".repeat(3);
 
 const initialsOf = (name: string) =>
   name
@@ -32,57 +43,72 @@ interface MembershipCardProps {
 }
 
 /**
- * Digital PL Klubben membership card. Brand-gradient face with the member's
- * photo ringed by curved "MEDLEM AF PL KLUBBEN" text, their name and club, and a
- * scannable QR encoding the member id on a white panel. Renders on native + web
- * (react-native-svg + expo-linear-gradient).
+ * Digital PL Klubben membership card. Keeps the reference card's fixed 400×500
+ * layout — a badge ring spinning around a static centred photo, a strip, and a
+ * light code panel — but themed to the PL Showet app: deep-purple surface, a gold
+ * membership seal (gold ring text + gold photo frame) and a gold foil strip. The
+ * spin pauses under reduced motion. Native + web.
  */
 export const MembershipCard = ({ profile }: MembershipCardProps) => {
   const name = profile.full_name || profile.public_name || "Medlem";
-  const club = profile.fan_of ? getClub(profile.fan_of).longName : null;
-  const memberSince = profile.created_at ? new Date(profile.created_at).getFullYear() : null;
+
+  const spin = useSharedValue(0);
+  const reducedMotion = useReducedMotion();
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    spin.value = withRepeat(withTiming(360, { duration: SPIN_MS, easing: Easing.linear }), -1, false);
+  }, [reducedMotion, spin]);
+
+  const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
 
   return (
     <View style={styles.card}>
-      <LinearGradient colors={CARD_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.face}>
-        <View style={styles.ringWrap}>
-          <Svg width={RING} height={RING} style={styles.ring}>
+      <LinearGradient colors={CARD_GRADIENT} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.bg} />
+
+      {/* Spinning gold seal ring */}
+      <View style={styles.badgeWrap} pointerEvents="none">
+        <Animated.View style={[styles.badge, spinStyle]}>
+          <Svg width={BADGE} height={BADGE}>
             <Defs>
               <Path id="membership-ring" d={RING_PATH} />
             </Defs>
-            <SvgText fill="rgba(255,255,255,0.92)" fontSize={11} fontFamily="InterBold">
+            <SvgText fill={GOLD} fontSize={11} fontFamily="InterBold" textLength={TEXT_CIRCUMFERENCE} lengthAdjust="spacing">
               <TextPath href="#membership-ring" startOffset="0">
                 {RING_LABEL}
               </TextPath>
             </SvgText>
           </Svg>
+        </Animated.View>
+      </View>
 
-          {profile.avatar_url ? (
-            <Image source={{ uri: profile.avatar_url }} style={styles.avatar} contentFit="cover" transition={200} />
-          ) : (
-            <View style={[styles.avatar, styles.avatarFallback]}>
-              <Text style={styles.initials}>{initialsOf(name)}</Text>
-            </View>
-          )}
-        </View>
+      {/* Static centred photo with a gold frame */}
+      <View style={styles.photoWrap} pointerEvents="none">
+        {profile.avatar_url ? (
+          <Image source={{ uri: profile.avatar_url }} style={styles.photo} resizeMode="cover" />
+        ) : (
+          <View style={[styles.photo, styles.photoFallback]}>
+            <Text style={styles.initials}>{initialsOf(name)}</Text>
+          </View>
+        )}
+      </View>
 
+      {/* Name */}
+      <View style={styles.info} pointerEvents="none">
         <Text style={styles.name} numberOfLines={1}>
           {name}
         </Text>
-        {!!club && (
-          <Text style={styles.club} numberOfLines={1}>
-            Afdeling: {club}
-          </Text>
-        )}
-      </LinearGradient>
-
-      <View style={styles.strip}>
-        <Text style={styles.stripText}>OFFICIELT MEDLEM AF PL KLUBBEN</Text>
       </View>
 
-      <View style={styles.qrPanel}>
-        <QRCode value={profile.id} size={150} color="#0D0013" backgroundColor="#FFFFFF" />
-        {!!memberSince && <Text style={styles.since}>MEDLEM SIDEN {memberSince}</Text>}
+      {/* Gold foil strip */}
+      <View style={styles.strip}>
+        <LinearGradient colors={STRIP_GRADIENT} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFillObject} />
+        <Text style={styles.official}>OFFICIELT MEDLEM AF PL KLUBBEN</Text>
+      </View>
+
+      {/* Code panel */}
+      <View style={styles.bottomCode}>
+        <QRCode value={profile.id} size={96} color={QR_DARK} backgroundColor={CLOUD} />
       </View>
     </View>
   );
@@ -90,88 +116,104 @@ export const MembershipCard = ({ profile }: MembershipCardProps) => {
 
 const styles = StyleSheet.create({
   card: {
+    position: "relative",
     width: "100%",
-    maxWidth: 360,
+    maxWidth: CARD_W,
+    height: CARD_H,
     alignSelf: "center",
-    borderRadius: 20,
+    borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: "#FFFFFF",
-    boxShadow: "0 18px 48px rgba(45,5,57,0.35)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.09)",
+    backgroundColor: core["purple-900"],
+    boxShadow: "0 20px 52px rgba(13,0,19,0.5)",
   },
-  face: {
-    alignItems: "center",
-    paddingTop: 28,
-    paddingBottom: 22,
-    paddingHorizontal: 20,
+  bg: {
+    ...StyleSheet.absoluteFillObject,
   },
-  ringWrap: {
-    width: RING,
-    height: RING,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  ring: {
+  badgeWrap: {
     position: "absolute",
-    top: 0,
+    top: 20,
     left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 3,
   },
-  avatar: {
-    width: AVATAR,
-    height: AVATAR,
-    borderRadius: AVATAR / 2,
+  badge: {
+    width: BADGE,
+    height: BADGE,
+  },
+  photoWrap: {
+    position: "absolute",
+    top: 40,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+    zIndex: 4,
+  },
+  photo: {
+    width: PHOTO,
+    height: PHOTO,
+    borderRadius: PHOTO / 2,
     borderWidth: 3,
-    borderColor: "rgba(255,255,255,0.9)",
-    backgroundColor: "#2D0539",
+    borderColor: GOLD,
+    backgroundColor: core["purple-800"],
   },
-  avatarFallback: {
+  photoFallback: {
     alignItems: "center",
     justifyContent: "center",
   },
   initials: {
     fontFamily: "Anton",
-    fontSize: 40,
-    color: "#FFFFFF",
+    fontSize: 52,
+    color: CLOUD,
+  },
+  info: {
+    // Span the gap between the photo and the strip, centring the name in it.
+    position: "absolute",
+    top: 200,
+    bottom: 162,
+    left: 10,
+    right: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 4,
   },
   name: {
     fontFamily: "Anton",
     fontSize: 24,
     letterSpacing: 0.5,
-    color: "#FFFFFF",
     textTransform: "uppercase",
     textAlign: "center",
-    marginTop: 4,
-  },
-  club: {
-    fontFamily: "InterMedium",
-    fontSize: 13,
-    color: "rgba(255,255,255,0.85)",
-    textAlign: "center",
-    marginTop: 4,
+    color: CLOUD,
   },
   strip: {
-    backgroundColor: "#F5D3C4",
-    paddingVertical: 7,
+    position: "absolute",
+    bottom: 140,
+    left: 0,
+    right: 0,
+    height: 22,
+    overflow: "hidden",
     alignItems: "center",
+    justifyContent: "center",
+    zIndex: 2,
   },
-  stripText: {
-    fontFamily: "InterBold",
-    fontSize: 9,
-    letterSpacing: 1.5,
-    color: "#8E1E5B",
+  official: {
+    fontFamily: "Anton",
+    fontSize: 12,
+    letterSpacing: 1.2,
+    color: "rgba(45,5,57,0.72)",
     textTransform: "uppercase",
   },
-  qrPanel: {
-    backgroundColor: "#FFFFFF",
+  bottomCode: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 140,
+    backgroundColor: CLOUD,
     alignItems: "center",
-    paddingVertical: 24,
-    gap: 12,
-  },
-  since: {
-    fontFamily: "InterBold",
-    fontSize: 10,
-    letterSpacing: 1.5,
-    color: "rgba(13,0,19,0.55)",
-    textTransform: "uppercase",
+    justifyContent: "center",
+    zIndex: 2,
   },
 });

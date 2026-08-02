@@ -15,7 +15,6 @@ export default function MemberLayout() {
       />
       <Stack.Screen name="success" options={{ headerShown: false, presentation: "fullScreenModal" }} />
       <Stack.Screen name="cancel" options={{ headerShown: false, presentation: "modal" }} />
-      <Stack.Screen name="card" options={{ headerShown: true, headerTitle: "Medlemskort" }} />
     </Stack>
   );
 }

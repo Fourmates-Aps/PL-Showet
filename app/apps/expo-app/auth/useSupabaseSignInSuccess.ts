@@ -38,7 +38,14 @@ export const useSupabaseSignInSuccess = () => {
       }
 
       dispatch(userActions.setDidCompleteOnboarding());
-      
+
+      // Members land on their digital membership card right after logging in.
+      // Non-members fall through to the default home. This only runs on the
+      // login action itself, so a persisted session opening the app is unaffected.
+      if (profile.is_member) {
+        router.replace("/medlemskort");
+      }
+
       await registerDevicePushToken();
     },
     [dispatch, registerDevicePushToken],

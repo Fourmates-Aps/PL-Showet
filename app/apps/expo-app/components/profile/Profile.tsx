@@ -55,7 +55,7 @@ export function Profile({ id, isAccountRoute }: ProfileHeaderProps) {
 
       {isAccountRoute && isMember && (
         <View style={styles.membershipCta}>
-          <Button variant="secondary" iconProps={{ hidden: true }} onPress={() => router.push("/member/card")}>
+          <Button variant="secondary" iconProps={{ name: "ArrowRight", hidden: true }} onPress={() => router.push("/medlemskort")}>
             Vis medlemskort
           </Button>
         </View>
