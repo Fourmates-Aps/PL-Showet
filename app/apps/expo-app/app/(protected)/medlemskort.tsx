@@ -10,16 +10,13 @@ import { Redirect, router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
-const goBack = () => (router.canGoBack() ? router.back() : router.replace("/account"));
+const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 export default function MembershipCardScreen() {
   const userId = useUserProfileId();
   const { data: profile, isLoading } = useUserProfile();
 
-  // Wait for a definitive answer before deciding: no id means redux is still
-  // rehydrating; no profile (or loading) means the fetch hasn't resolved. Only
-  // redirect once we're certain — otherwise a cold reload briefly bounces a real
-  // member to the join flow.
+  
   if (!userId || isLoading || !profile) {
     return (
       <Screen center>
