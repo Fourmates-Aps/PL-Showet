@@ -1,13 +1,18 @@
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
+import { useActiveEntitlement } from "@/api/subscription";
+import { Avatar } from "@/components/Avatar";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
+import { clubs } from "@/types/club";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
+import { IconArrowRight, IconChevronRight, IconGift, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only feed uses RN Text directly (matches sibling web screens); the themed @/components/text/Text isn't needed here.
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet } from "react-native-unistyles";
 
 // ── Type helpers ──────────────────────────────────────────
@@ -27,23 +32,20 @@ const getTitle = (item: Episode | Collection): string => (isCollection(item) ? (
 const getFormattedDuration = (item: Episode | Collection): string | null => (isCollection(item) ? null : formatTime(item.duration));
 const getIsPremium = (item: Episode | Collection): boolean => (isCollection(item) ? item.episodes.some((e) => e.premium) : item.premium);
 
-const getOverline = (item: Episode | Collection): string | null => {
-  if (isCollection(item)) {
-    const n = item.episodes.length;
-    return n > 1 ? `${n} AFSNIT` : "SERIE";
-  }
-  if (item.tag) return item.tag.toUpperCase();
-  if (item.episode != null) return `EP. ${item.episode}`;
-  return null;
-};
-
 const getDate = (item: Episode | Collection): string | null => {
   const iso = isCollection(item) ? item.episodes[0]?.created_at : item.created_at;
   if (!iso) return null;
   return new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
 };
 
-const greetingFor = (hour: number) => (hour < 10 ? "God morgen" : hour < 17 ? "God eftermiddag" : "God aften");
+// Short synthetic member number derived from the profile id — same scheme
+// used on the account dashboard, just without the year prefix (matches the
+// "#PLS-28473" reference format).
+const memberNumberFor = (id?: string | null) => {
+  if (!id) return "—";
+  const n = parseInt(id.replace(/-/g, "").slice(-5), 16) % 100000;
+  return `#PLS-${String(n).padStart(5, "0")}`;
+};
 
 // ── Episode card (own hover state for the lift/border) ─────
 const EpisodeCard = ({ item, onPlay }: { item: Episode | Collection; onPlay: (item: Episode | Collection) => void }) => {
@@ -51,7 +53,6 @@ const EpisodeCard = ({ item, onPlay }: { item: Episode | Collection; onPlay: (it
   const thumb = getThumbnail(item);
   const dur = getFormattedDuration(item);
   const premium = getIsPremium(item);
-  const overline = getOverline(item);
   const date = getDate(item);
 
   return (
@@ -62,8 +63,7 @@ const EpisodeCard = ({ item, onPlay }: { item: Episode | Collection; onPlay: (it
       onHoverOut={() => setHover(false)}
     >
       <View style={styles.cardImageWrap}>
-        {!!thumb && <Image source={{ uri: thumb }} style={[styles.cardImage, hover && styles.cardImageHover]} resizeMode="cover" />}
-        <View style={styles.cardImageScrim} />
+        {!!thumb && <Image source={{ uri: thumb }} style={styles.cardImage} resizeMode="cover" />}
         {premium && (
           <View style={styles.premiumBadge}>
             <Text style={styles.premiumBadgeText}>PREMIUM</Text>
@@ -75,12 +75,11 @@ const EpisodeCard = ({ item, onPlay }: { item: Episode | Collection; onPlay: (it
           </View>
         )}
         <View style={[styles.cardPlay, hover && styles.cardPlayHover]}>
-          <Text style={styles.cardPlayIcon}>▶</Text>
+          <IconPlayerPlayFilled size={13} color="#0E0A16" />
         </View>
       </View>
       <View style={styles.cardBody}>
-        {!!overline && <Text style={styles.cardOverline}>{overline}</Text>}
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text style={styles.cardTitle} numberOfLines={1}>
           {getTitle(item)}
         </Text>
         {!!date && <Text style={styles.cardMeta}>{date}</Text>}
@@ -93,32 +92,13 @@ const EpisodeCard = ({ item, onPlay }: { item: Episode | Collection; onPlay: (it
 export default function HomeFeed() {
   const { data: rawItems = [], isLoading } = useContent();
   const { data: profile } = useUserProfile();
+  const { data: activeEntitlement } = useActiveEntitlement();
   const mediaPlayer = useMediaPlayer();
   const videoOverlay = useVideoOverlay();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    const el = document.createElement("style");
-    el.setAttribute("data-pls-home", "");
-    el.textContent = `
-      @keyframes plsPulse {
-        0%, 100% { box-shadow: 0 0 0 0 rgba(223,181,12,0.45); }
-        55% { box-shadow: 0 0 0 14px rgba(223,181,12,0); }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        [style*="plsPulse"] { animation: none !important; }
-      }
-    `;
-    document.head.appendChild(el);
-    return () => {
-      document.querySelector("style[data-pls-home]")?.remove();
-    };
-  }, []);
-
   const contentItems = rawItems.filter((item) => isEpisode(item) || isCollection(item)) as (Episode | Collection)[];
-  const [hero, ...rest] = contentItems;
 
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
@@ -128,117 +108,104 @@ export default function HomeFeed() {
     else mediaPlayer.load(episode);
   };
 
-  const scrollToLatest = () => {
-    if (typeof document !== "undefined") document.getElementById("pls-latest")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  if (isLoading) return <View style={styles.page} />;
 
-  // "Alle afsnit" → the featured show's full episode list. Falls back to an
-  // episode's parent series, or scrolls to the grid when there's no series.
-  const q = (s?: string | null) => encodeURIComponent(s ?? "");
-  const openAllEpisodes = (item: Episode | Collection) => {
-    if (isCollection(item)) {
-      router.push(
-        `/collection?id=${q(item.data.id)}&image=${q(item.data.image)}&name=${q(item.data.name)}&description=${q(item.data.description)}`,
-      );
-    } else if (item.collection) {
-      router.push(`/collection?id=${q(item.collection)}`);
-    } else {
-      scrollToLatest();
-    }
-  };
-
-  if (isLoading || !hero) return <View style={styles.page} />;
-
-  const heroThumb = getThumbnail(hero);
-  const heroTitle = getTitle(hero);
-  const heroDur = getFormattedDuration(hero);
-  const heroDate = getDate(hero);
-  const heroPremium = getIsPremium(hero);
-  const heroOverline = getOverline(hero);
-
-  const firstName = (profile?.public_name || profile?.full_name || "").trim().split(/\s+/)[0] ?? "";
-  const hour = new Date().getHours();
-  const greeting = greetingFor(hour);
+  const displayName = profile?.public_name || profile?.full_name || "Medlem";
   const today = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+  const tierLabel = profile?.is_member ? "Premium Medlem" : "Gratis Medlem";
+  const memberNumber = memberNumberFor(profile?.id);
+  const validUntil = activeEntitlement?.expirationDate
+    ? new Date(activeEntitlement.expirationDate).toLocaleDateString("da-DK", { day: "2-digit", month: "2-digit", year: "numeric" })
+    : "—";
+  // Personalise the card's background watermark with the member's own club
+  // crest when they've picked one; falls back to the PL Showet crest.
+  const fanClub = profile?.fan_of ? clubs[profile.fan_of as keyof typeof clubs] : null;
+  const watermarkSource = fanClub?.logo ?? { uri: "/images/pllogo.png" };
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
-        {/* ── Greeting ─────────────────────────────────── */}
-        <View style={styles.greetRow}>
-          <View style={styles.greetTextWrap}>
-            <Text style={styles.greetEyebrow}>{today}</Text>
-            <Text style={styles.greetTitle} numberOfLines={1}>
-              {greeting}
-              {firstName ? `, ${firstName}` : ""}
-            </Text>
+        {/* ── Header ───────────────────────────────────── */}
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>{today}</Text>
+          <Text style={styles.h1}>Hej {displayName}</Text>
+          <Text style={styles.subtitle}>Velkommen tilbage! Her er dit medlemskort og dine fordele.</Text>
+        </View>
+
+        {/* ── Membership card + action cards ──────────────── */}
+        <View style={[styles.topGrid, isDesktop && styles.topGridDesktop]}>
+          <View style={[styles.memberCard, isDesktop && styles.memberCardDesktop]}>
+            <LinearGradient
+              colors={["#cc2b2b", "#8b0000"]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.memberCardBg}
+            />
+            <Image source={watermarkSource} style={styles.memberWatermark} resizeMode="contain" />
+
+            <View style={styles.memberBrand}>
+              <Image source={{ uri: "/images/pllogo.png" }} style={styles.memberBrandCrest} resizeMode="contain" />
+              <Text style={styles.memberBrandWordmark}>PL SHOWET</Text>
+            </View>
+
+            <View style={[styles.memberBottomRow, isDesktop && styles.memberBottomRowDesktop]}>
+              <View style={styles.memberInfo}>
+                <Text style={styles.memberTierLabel}>{tierLabel}</Text>
+                <Text style={styles.memberName} numberOfLines={1}>
+                  {displayName}
+                </Text>
+                <View style={styles.memberDetails}>
+                  <View>
+                    <Text style={styles.memberDetailLabel}>Medlemsnr.</Text>
+                    <Text style={styles.memberDetailValue}>{memberNumber}</Text>
+                  </View>
+                  <View>
+                    <Text style={styles.memberDetailLabel}>Gyldig til</Text>
+                    <Text style={styles.memberDetailValue}>{validUntil}</Text>
+                  </View>
+                </View>
+              </View>
+              <View style={styles.memberAvatarRing}>
+                <Avatar profile={profile ?? null} size="xxl" />
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.actionCol}>
+            <Pressable style={styles.actionCard} onPress={() => router.push("/settings" as any)}>
+              <View style={styles.actionIconWrap}>
+                <IconTag size={20} color="#F2C94C" />
+              </View>
+              <View style={styles.actionTextWrap}>
+                <Text style={styles.actionTitle}>Rabatkoder</Text>
+                <Text style={styles.actionSub}>Se dine eksklusive medlemsrabatter</Text>
+              </View>
+              <IconChevronRight size={18} color="#F2C94C" />
+            </Pressable>
+            <Pressable style={styles.actionCard} onPress={() => router.push("/fixtures/prizes" as any)}>
+              <View style={styles.actionIconWrap}>
+                <IconGift size={20} color="#F2C94C" />
+              </View>
+              <View style={styles.actionTextWrap}>
+                <Text style={styles.actionTitle}>Lodtrækninger</Text>
+                <Text style={styles.actionSub}>Se dine aktuelle lodtrækninger og vind fede præmier</Text>
+              </View>
+              <IconChevronRight size={18} color="#F2C94C" />
+            </Pressable>
           </View>
         </View>
 
-        {/* ── Cinematic hero ───────────────────────────── */}
-        <Pressable style={[styles.hero, isDesktop && styles.heroDesktop]} onPress={() => handlePlay(hero)}>
-          {!!heroThumb && <Image source={{ uri: heroThumb }} style={styles.heroImg} resizeMode="cover" />}
-          <View style={styles.heroScrimBottom} />
-          <View style={styles.heroScrimLeft} />
-
-          <View style={[styles.heroContent, isDesktop && styles.heroContentDesktop]}>
-            <Text style={styles.heroEyebrow}>{heroOverline ?? "SENESTE AFSNIT"}</Text>
-            <Text style={[styles.heroTitle, isDesktop && styles.heroTitleDesktop]} numberOfLines={3}>
-              {heroTitle}
-            </Text>
-
-            <View style={styles.heroMeta}>
-              {heroPremium && (
-                <View style={styles.heroPremium}>
-                  <Text style={styles.heroPremiumText}>PREMIUM</Text>
-                </View>
-              )}
-              {!!heroDate && <Text style={styles.heroMetaText}>{heroDate}</Text>}
-              {!!heroDur && (
-                <>
-                  <Text style={styles.heroMetaDot}>•</Text>
-                  <Text style={styles.heroMetaText}>{heroDur}</Text>
-                </>
-              )}
-            </View>
-
-            <View style={styles.heroButtons}>
-              <Pressable
-                style={styles.playPill}
-                onPress={(e) => {
-                  e.stopPropagation?.();
-                  handlePlay(hero);
-                }}
-              >
-                <View style={styles.playPillIconWrap}>
-                  <Text style={styles.playPillIcon}>▶</Text>
-                </View>
-                <Text style={styles.playPillLabel}>Afspil afsnit</Text>
-              </Pressable>
-              <Pressable
-                style={styles.ghostBtn}
-                onPress={(e) => {
-                  e.stopPropagation?.();
-                  openAllEpisodes(hero);
-                }}
-              >
-                <Text style={styles.ghostBtnLabel}>Alle afsnit</Text>
-              </Pressable>
-            </View>
-          </View>
-        </Pressable>
-
-        {/* ── Section: recent episodes ─────────────────── */}
-        <View style={styles.sectionHeader} nativeID="pls-latest">
-          <Text style={styles.sectionTitle}>Seneste afsnit</Text>
-          <Pressable style={styles.seeAll} onPress={scrollToLatest}>
+        {/* ── Section: latest episodes ─────────────────── */}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Seneste Afsnit</Text>
+          <Pressable style={styles.seeAll} onPress={() => router.push("/podcasts" as any)}>
             <Text style={styles.seeAllText}>Se alle</Text>
-            <Text style={styles.seeAllArrow}>→</Text>
+            <IconArrowRight size={14} color="#F2C94C" />
           </Pressable>
         </View>
 
         <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
-          {rest.map((item) => {
+          {contentItems.map((item) => {
             const key = isEpisode(item) ? `ep-${item.id}` : `col-${item.data.id}`;
             return <EpisodeCard key={key} item={item} onPlay={handlePlay} />;
           })}
@@ -249,13 +216,17 @@ export default function HomeFeed() {
 }
 
 // ── Styles ────────────────────────────────────────────────
-const GOLD = "#DFB50C";
+const DARK = "#0E0A16";
+const PANEL = "#1C1625";
+const GOLD = "#F2C94C";
+const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
+const BORDER = "rgba(255,255,255,0.08)";
 
 const styles = StyleSheet.create({
   page: {
     flex: 1,
-    backgroundColor: "#0D0013",
+    backgroundColor: DARK,
   },
   pageContent: {
     flexGrow: 1,
@@ -263,7 +234,7 @@ const styles = StyleSheet.create({
   },
   inner: {
     paddingHorizontal: 20,
-    paddingTop: 20,
+    paddingTop: 24,
   },
   innerDesktop: {
     _web: {
@@ -275,178 +246,177 @@ const styles = StyleSheet.create({
     },
   },
 
-  // ── Greeting ─────────────────────────────────────────────
-  greetRow: {
-    marginBottom: 22,
+  // ── Header ───────────────────────────────────────────────
+  header: {
+    marginBottom: 40,
   },
-  greetTextWrap: {},
-  greetEyebrow: {
+  eyebrow: {
     fontFamily: "LatoBold",
-    fontSize: 10,
-    letterSpacing: 2.5,
-    color: "rgba(223,181,12,0.7)",
+    fontSize: 11,
+    letterSpacing: 1.5,
+    color: GOLD,
+    marginBottom: 4,
+  },
+  h1: {
+    fontFamily: "GoboldBold",
+    fontSize: 34,
+    color: CLOUD,
     marginBottom: 8,
   },
-  greetTitle: {
-    fontFamily: "GoboldBold",
-    fontSize: 26,
-    color: CLOUD,
-    _web: { letterSpacing: "-0.3px" as any },
+  subtitle: {
+    fontFamily: "Lato",
+    fontSize: 14,
+    color: GRAY,
   },
 
-  // ── Hero ─────────────────────────────────────────────────
-  hero: {
+  // ── Top grid: membership card + action cards ──────────────
+  topGrid: {
+    flexDirection: "column",
+    gap: 24,
+    marginBottom: 48,
+  },
+  topGridDesktop: {
+    _web: {
+      display: "grid" as any,
+      gridTemplateColumns: "2fr 1fr" as any,
+      gap: 24,
+    },
+  },
+  memberCard: {
     position: "relative",
-    borderRadius: 16,
+    borderRadius: 18,
+    padding: 36,
+    minHeight: 268,
+    justifyContent: "space-between",
     overflow: "hidden",
-    backgroundColor: "#130019",
-    height: 380,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
-    _web: { cursor: "pointer" as any },
+    borderColor: "rgba(242,201,76,0.3)",
+    backgroundColor: "#8b0000",
+    _web: { boxShadow: "0 24px 56px rgba(60,0,0,0.45)" as any },
   },
-  heroDesktop: {
-    _web: { height: "min(56vh, 520px)" as any, minHeight: 420 as any },
-  },
-  heroImg: {
+  memberCardDesktop: {},
+  memberCardBg: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
-  heroScrimBottom: {
-    ...StyleSheet.absoluteFillObject,
-    _web: { background: "linear-gradient(to top, rgba(13,0,19,0.96) 6%, rgba(13,0,19,0.55) 34%, transparent 62%)" as any },
-  },
-  heroScrimLeft: {
-    ...StyleSheet.absoluteFillObject,
-    _web: { background: "linear-gradient(to right, rgba(13,0,19,0.8) 0%, transparent 55%)" as any },
-  },
-  heroContent: {
+  memberWatermark: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    padding: 24,
+    right: -70,
+    bottom: -70,
+    width: 320,
+    height: 320,
+    opacity: 0.18,
   },
-  heroContentDesktop: {
-    padding: 40,
-    _web: { maxWidth: 640 as any },
-  },
-  heroEyebrow: {
-    fontFamily: "LatoBold",
-    fontSize: 10,
-    letterSpacing: 3,
-    color: GOLD,
-    marginBottom: 12,
-  },
-  heroTitle: {
-    fontFamily: "GoboldBold",
-    fontSize: 30,
-    color: CLOUD,
-    lineHeight: 34,
-  },
-  heroTitleDesktop: {
-    fontSize: 48,
-    lineHeight: 50,
-    _web: { letterSpacing: "-0.6px" as any },
-  },
-  heroMeta: {
+  memberBrand: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    marginTop: 16,
   },
-  heroPremium: {
-    backgroundColor: "rgba(223,181,12,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(223,181,12,0.5)",
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 3,
+  memberBrandCrest: {
+    width: 34,
+    height: 34,
   },
-  heroPremiumText: {
-    fontFamily: "LatoBold",
-    fontSize: 9,
-    letterSpacing: 1.2,
-    color: GOLD,
-  },
-  heroMetaText: {
-    fontFamily: "Lato",
-    fontSize: 13,
-    color: "rgba(250,249,251,0.75)",
-  },
-  heroMetaDot: {
-    fontSize: 8,
-    color: "rgba(250,249,251,0.4)",
-  },
-  heroButtons: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    marginTop: 24,
-  },
-  playPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: GOLD,
-    paddingLeft: 6,
-    paddingRight: 22,
-    height: 52,
-    borderRadius: 26,
-    _web: { cursor: "pointer" as any },
-  },
-  playPillIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(13,0,19,0.14)",
-    alignItems: "center",
-    justifyContent: "center",
-    _web: {
-      animationName: "plsPulse" as any,
-      animationDuration: "2.4s" as any,
-      animationTimingFunction: "ease-in-out" as any,
-      animationIterationCount: "infinite" as any,
-    },
-  },
-  playPillIcon: {
+  memberBrandWordmark: {
+    fontFamily: "GoboldBold",
     fontSize: 16,
-    color: "#0D0013",
-    marginLeft: 3,
+    letterSpacing: 0.5,
+    color: CLOUD,
   },
-  playPillLabel: {
+  memberBottomRow: {
+    flexDirection: "column",
+    gap: 24,
+  },
+  memberBottomRowDesktop: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    justifyContent: "space-between",
+  },
+  memberInfo: {},
+  memberTierLabel: {
     fontFamily: "LatoBold",
-    fontSize: 15,
-    color: "#0D0013",
+    fontSize: 11,
+    letterSpacing: 1.5,
+    color: GOLD,
+    marginBottom: 6,
   },
-  ghostBtn: {
-    height: 52,
-    paddingHorizontal: 24,
-    borderRadius: 26,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "rgba(250,249,251,0.28)",
-    _web: { cursor: "pointer" as any },
+  memberName: {
+    fontFamily: "GoboldBold",
+    fontSize: 27,
+    color: CLOUD,
+    marginBottom: 18,
   },
-  ghostBtnLabel: {
+  memberDetails: {
+    flexDirection: "row",
+    gap: 40,
+  },
+  memberDetailLabel: {
     fontFamily: "LatoBold",
+    fontSize: 10,
+    letterSpacing: 1,
+    color: "rgba(255,255,255,0.7)",
+    marginBottom: 4,
+  },
+  memberDetailValue: {
+    fontFamily: "Lato",
     fontSize: 14,
     color: CLOUD,
+  },
+  memberAvatarRing: {
+    padding: 3,
+    borderRadius: 54,
+    backgroundColor: GOLD,
+    _web: { boxShadow: "0 8px 20px rgba(0,0,0,0.35)" as any },
+  },
+
+  actionCol: {
+    flexDirection: "column",
+    gap: 16,
+    _web: { height: "100%" as any },
+  },
+  actionCard: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    backgroundColor: PANEL,
+    borderRadius: 16,
+    padding: 20,
+    _web: { cursor: "pointer" as any, transition: "background-color 0.15s ease" as any },
+  },
+  actionIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionTextWrap: {
+    flex: 1,
+  },
+  actionTitle: {
+    fontFamily: "LatoBold",
+    fontSize: 15,
+    color: CLOUD,
+    marginBottom: 2,
+  },
+  actionSub: {
+    fontFamily: "Lato",
+    fontSize: 12,
+    color: GRAY,
   },
 
   // ── Section header ───────────────────────────────────────
   sectionHeader: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 44,
     marginBottom: 22,
   },
   sectionTitle: {
     fontFamily: "GoboldBold",
-    fontSize: 22,
+    fontSize: 20,
+    letterSpacing: 0.5,
     color: CLOUD,
   },
   seeAll: {
@@ -458,11 +428,6 @@ const styles = StyleSheet.create({
   seeAllText: {
     fontFamily: "LatoBold",
     fontSize: 12,
-    letterSpacing: 1,
-    color: GOLD,
-  },
-  seeAllArrow: {
-    fontSize: 13,
     color: GOLD,
   },
 
@@ -476,26 +441,24 @@ const styles = StyleSheet.create({
     _web: {
       display: "grid" as any,
       gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" as any,
-      gap: 22,
+      gap: 24,
     },
   },
 
   // ── Card ─────────────────────────────────────────────────
   card: {
-    backgroundColor: "#130019",
-    borderRadius: 10,
+    backgroundColor: PANEL,
+    borderRadius: 12,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
+    borderColor: "transparent",
     _web: {
       cursor: "pointer" as any,
-      transition: "border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease" as any,
+      transition: "border-color 0.2s ease" as any,
     },
   },
   cardHover: {
-    backgroundColor: "#1A0026",
-    borderColor: "rgba(223,181,12,0.5)",
-    _web: { transform: "translateY(-4px)" as any },
+    borderColor: GOLD,
   },
   cardImageWrap: {
     position: "relative",
@@ -506,87 +469,65 @@ const styles = StyleSheet.create({
   cardImage: {
     width: "100%",
     height: "100%",
-    _web: { transition: "transform 0.35s ease" as any },
-  },
-  cardImageHover: {
-    _web: { transform: "scale(1.05)" as any },
-  },
-  cardImageScrim: {
-    ...StyleSheet.absoluteFillObject,
-    _web: { background: "linear-gradient(to top, rgba(13,0,19,0.55), transparent 55%)" as any },
   },
   premiumBadge: {
     position: "absolute",
     top: 10,
     left: 10,
-    backgroundColor: "rgba(13,0,19,0.85)",
-    borderLeftWidth: 2,
-    borderLeftColor: GOLD,
+    backgroundColor: GOLD,
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 2,
+    borderRadius: 4,
   },
   premiumBadgeText: {
     fontFamily: "LatoBold",
     fontSize: 8,
-    color: GOLD,
+    color: DARK,
     letterSpacing: 1,
   },
   durationPill: {
     position: "absolute",
     bottom: 10,
     right: 10,
-    backgroundColor: "rgba(13,0,19,0.78)",
+    backgroundColor: "rgba(0,0,0,0.7)",
     paddingHorizontal: 7,
     paddingVertical: 3,
-    borderRadius: 3,
+    borderRadius: 4,
   },
   durationPillText: {
     fontFamily: "LatoBold",
     fontSize: 10,
-    color: "rgba(250,249,251,0.85)",
+    color: CLOUD,
   },
   cardPlay: {
     position: "absolute",
     bottom: 10,
     left: 10,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: GOLD,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: CLOUD,
     alignItems: "center",
     justifyContent: "center",
     opacity: 0,
-    _web: { transition: "opacity 0.2s ease" as any },
+    _web: { transition: "opacity 0.2s ease, transform 0.2s ease" as any },
   },
   cardPlayHover: {
     opacity: 1,
-  },
-  cardPlayIcon: {
-    fontSize: 12,
-    color: "#0D0013",
-    marginLeft: 2,
+    _web: { transform: "scale(1.1)" as any },
   },
   cardBody: {
-    padding: 14,
-  },
-  cardOverline: {
-    fontFamily: "LatoBold",
-    fontSize: 9,
-    color: "rgba(223,181,12,0.7)",
-    letterSpacing: 1.2,
-    marginBottom: 6,
+    padding: 16,
   },
   cardTitle: {
-    fontFamily: "GoboldBold",
+    fontFamily: "LatoBold",
     fontSize: 15,
     color: CLOUD,
-    lineHeight: 20,
   },
   cardMeta: {
     fontFamily: "Lato",
     fontSize: 11,
-    color: "rgba(250,249,251,0.4)",
-    marginTop: 8,
+    color: GRAY,
+    marginTop: 4,
   },
 });
