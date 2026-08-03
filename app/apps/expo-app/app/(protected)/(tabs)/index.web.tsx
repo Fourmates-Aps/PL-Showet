@@ -1,6 +1,7 @@
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
+import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
 import { router } from "expo-router";
@@ -93,6 +94,7 @@ export default function HomeFeed() {
   const { data: rawItems = [], isLoading } = useContent();
   const { data: profile } = useUserProfile();
   const mediaPlayer = useMediaPlayer();
+  const videoOverlay = useVideoOverlay();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
@@ -119,8 +121,11 @@ export default function HomeFeed() {
   const [hero, ...rest] = contentItems;
 
   const handlePlay = (item: Episode | Collection) => {
-    if (isEpisode(item)) mediaPlayer.load(item);
-    else if (item.episodes[0]) mediaPlayer.load(item.episodes[0]);
+    const episode = isEpisode(item) ? item : item.episodes[0];
+    if (!episode) return;
+    // Video episodes open the full player; audio keeps the docked bar.
+    if (hasVideo(episode)) videoOverlay.openVideo(episode);
+    else mediaPlayer.load(episode);
   };
 
   const scrollToLatest = () => {

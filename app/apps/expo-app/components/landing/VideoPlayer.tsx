@@ -80,6 +80,10 @@ interface VideoPlayerProps {
   episode: Episode;
   onClose: () => void;
   onSelectEpisode: (episode: Episode) => void;
+  /** Entitled viewers (e.g. members in the protected app) stream the full
+      episode; without it, premium episodes play only the {@link PREVIEW_SECONDS}s
+      preview then surface the membership paywall. */
+  entitled?: boolean;
 }
 
 /**
@@ -93,7 +97,7 @@ interface VideoPlayerProps {
  * membership paywall. NOTE: Mux streams are public here, so the preview cap is a
  * client-side UX gate — not DRM.
  */
-export const VideoPlayer = ({ episode, onClose, onSelectEpisode }: VideoPlayerProps) => {
+export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = false }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const videoWrapRef = useRef<HTMLDivElement>(null);
@@ -133,7 +137,7 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode }: VideoPlayerPr
   const videoId = episode.video_playback_id || episode.playback_id;
   const src = `https://stream.mux.com/${videoId}.m3u8`;
   const poster = episode.image ?? `https://image.mux.com/${videoId}/thumbnail.jpg`;
-  const isPreview = !!episode.premium || !!episode.video_premium;
+  const isPreview = !entitled && (!!episode.premium || !!episode.video_premium);
   const seekMax = isPreview ? PREVIEW_SECONDS : duration || 0;
 
   /* Load the HLS source (or native HLS on Safari). Re-runs per episode. */
