@@ -4,10 +4,11 @@ import { useActiveEntitlement } from "@/api/subscription";
 import { Avatar } from "@/components/Avatar";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
+import { MembershipCardModal } from "@/components/member/MembershipCardModal";
 import { clubs } from "@/types/club";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
-import { IconArrowRight, IconChevronRight, IconGift, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
+import { IconArrowRight, IconChevronRight, IconGift, IconLock, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only feed uses RN Text directly (matches sibling web screens); the themed @/components/text/Text isn't needed here.
@@ -48,12 +49,21 @@ const memberNumberFor = (id?: string | null) => {
 };
 
 // ── Episode card (own hover state for the lift/border) ─────
-const EpisodeCard = ({ item, onPlay }: { item: Episode | Collection; onPlay: (item: Episode | Collection) => void }) => {
+const EpisodeCard = ({
+  item,
+  onPlay,
+  isMember,
+}: {
+  item: Episode | Collection;
+  onPlay: (item: Episode | Collection) => void;
+  isMember: boolean;
+}) => {
   const [hover, setHover] = useState(false);
   const thumb = getThumbnail(item);
   const dur = getFormattedDuration(item);
   const premium = getIsPremium(item);
   const date = getDate(item);
+  const locked = premium && !isMember;
 
   return (
     <Pressable
@@ -69,12 +79,17 @@ const EpisodeCard = ({ item, onPlay }: { item: Episode | Collection; onPlay: (it
             <Text style={styles.premiumBadgeText}>PREMIUM</Text>
           </View>
         )}
+        {locked && (
+          <View style={styles.lockBadge}>
+            <IconLock size={13} color={GOLD} />
+          </View>
+        )}
         {!!dur && (
           <View style={styles.durationPill}>
             <Text style={styles.durationPillText}>{dur}</Text>
           </View>
         )}
-        <View style={[styles.cardPlay, hover && styles.cardPlayHover]}>
+        <View style={[styles.cardPlay, (hover || locked) && styles.cardPlayHover]}>
           <IconPlayerPlayFilled size={13} color="#0E0A16" />
         </View>
       </View>
@@ -97,6 +112,8 @@ export default function HomeFeed() {
   const videoOverlay = useVideoOverlay();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
+  const [cardOpen, setCardOpen] = useState(false);
+  const [cardHover, setCardHover] = useState(false);
 
   const contentItems = rawItems.filter((item) => isEpisode(item) || isCollection(item)) as (Episode | Collection)[];
 
@@ -111,8 +128,9 @@ export default function HomeFeed() {
   if (isLoading) return <View style={styles.page} />;
 
   const displayName = profile?.public_name || profile?.full_name || "Medlem";
+  const isMember = !!profile?.is_member;
   const today = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
-  const tierLabel = profile?.is_member ? "Premium Medlem" : "Gratis Medlem";
+  const tierLabel = "Premium Medlem";
   const memberNumber = memberNumberFor(profile?.id);
   const validUntil = activeEntitlement?.expirationDate
     ? new Date(activeEntitlement.expirationDate).toLocaleDateString("da-DK", { day: "2-digit", month: "2-digit", year: "numeric" })
@@ -123,95 +141,132 @@ export default function HomeFeed() {
   const watermarkSource = fanClub?.logo ?? { uri: "/images/pllogo.png" };
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
-      <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
-        {/* ── Header ───────────────────────────────────── */}
-        <View style={styles.header}>
-          <Text style={styles.eyebrow}>{today}</Text>
-          <Text style={styles.h1}>Hej {displayName}</Text>
-          <Text style={styles.subtitle}>Velkommen tilbage! Her er dit medlemskort og dine fordele.</Text>
-        </View>
+    <>
+      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+        <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
+          {/* ── Header ───────────────────────────────────── */}
+          <View style={styles.header}>
+            <Text style={styles.eyebrow}>{today}</Text>
+            <Text style={styles.h1}>Hej {displayName}</Text>
+            <Text style={styles.subtitle}>Velkommen tilbage! Her er dit medlemskort og dine fordele.</Text>
+          </View>
 
-        {/* ── Membership card + action cards ──────────────── */}
-        <View style={[styles.topGrid, isDesktop && styles.topGridDesktop]}>
-          <View style={[styles.memberCard, isDesktop && styles.memberCardDesktop]}>
-            <LinearGradient
-              colors={["#cc2b2b", "#8b0000"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.memberCardBg}
-            />
-            <Image source={watermarkSource} style={styles.memberWatermark} resizeMode="contain" />
+          {/* ── Membership card + action cards ──────────────── */}
+          <View style={[styles.topGrid, isDesktop && styles.topGridDesktop]}>
+            {isMember ? (
+              <Pressable
+                style={[styles.memberCard, isDesktop && styles.memberCardDesktop]}
+                onPress={() => setCardOpen(true)}
+                onHoverIn={() => setCardHover(true)}
+                onHoverOut={() => setCardHover(false)}
+              >
+                <LinearGradient
+                  colors={["#cc2b2b", "#8b0000"]}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.memberCardBg}
+                />
+                <Image source={watermarkSource} style={styles.memberWatermark} resizeMode="contain" />
+                <View style={[styles.memberSheen, cardHover && styles.memberSheenActive]} pointerEvents="none" />
 
-            <View style={styles.memberBrand}>
-              <Image source={{ uri: "/images/pllogo.png" }} style={styles.memberBrandCrest} resizeMode="contain" />
-              <Text style={styles.memberBrandWordmark}>PL SHOWET</Text>
-            </View>
+                <View style={styles.memberBrand}>
+                  <Image source={{ uri: "/images/pllogo.png" }} style={styles.memberBrandCrest} resizeMode="contain" />
+                  <Text style={styles.memberBrandWordmark}>PL SHOWET</Text>
+                </View>
 
-            <View style={[styles.memberBottomRow, isDesktop && styles.memberBottomRowDesktop]}>
-              <View style={styles.memberInfo}>
-                <Text style={styles.memberTierLabel}>{tierLabel}</Text>
-                <Text style={styles.memberName} numberOfLines={1}>
-                  {displayName}
-                </Text>
-                <View style={styles.memberDetails}>
-                  <View>
-                    <Text style={styles.memberDetailLabel}>Medlemsnr.</Text>
-                    <Text style={styles.memberDetailValue}>{memberNumber}</Text>
+                <Text style={[styles.memberHint, cardHover && styles.memberHintActive]}>SE MEDLEMSKORT →</Text>
+
+                <View style={[styles.memberBottomRow, isDesktop && styles.memberBottomRowDesktop]}>
+                  <View style={styles.memberInfo}>
+                    <Text style={styles.memberTierLabel}>{tierLabel}</Text>
+                    <Text style={styles.memberName} numberOfLines={1}>
+                      {displayName}
+                    </Text>
+                    <View style={styles.memberDetails}>
+                      <View>
+                        <Text style={styles.memberDetailLabel}>Medlemsnr.</Text>
+                        <Text style={styles.memberDetailValue}>{memberNumber}</Text>
+                      </View>
+                      <View>
+                        <Text style={styles.memberDetailLabel}>Gyldig til</Text>
+                        <Text style={styles.memberDetailValue}>{validUntil}</Text>
+                      </View>
+                    </View>
                   </View>
-                  <View>
-                    <Text style={styles.memberDetailLabel}>Gyldig til</Text>
-                    <Text style={styles.memberDetailValue}>{validUntil}</Text>
+                  <View style={[styles.memberAvatarRing, isDesktop && styles.memberAvatarRingDesktop]}>
+                    <Avatar profile={profile ?? null} size="xxl" />
                   </View>
                 </View>
-              </View>
-              <View style={styles.memberAvatarRing}>
-                <Avatar profile={profile ?? null} size="xxl" />
-              </View>
+              </Pressable>
+            ) : (
+              <Pressable style={[styles.lockedCard, isDesktop && styles.memberCardDesktop]} onPress={() => router.push("/priser" as any)}>
+                <Image source={watermarkSource} style={styles.lockedWatermark} resizeMode="contain" />
+                <View style={styles.lockedIconWrap}>
+                  <IconLock size={20} color={GOLD} />
+                </View>
+                <Text style={styles.lockedTitle}>{"Her kunne dit\ndigitale medlemskort være."}</Text>
+                <Text style={styles.lockedSub}>{"Bliv medlem, aktivér dit medlemskort\n& få adgang til alle fordelene som medlem!"}</Text>
+                <Pressable style={styles.lockedCta} onPress={() => router.push("/priser" as any)}>
+                  <Text style={styles.lockedCtaText}>Bliv medlem</Text>
+                </Pressable>
+              </Pressable>
+            )}
+
+            <View style={[styles.actionCol, isDesktop && styles.actionColDesktop]}>
+              <Pressable
+                style={styles.actionCard}
+                onPress={() => router.push((isMember ? "/rabatkoder" : "/priser") as any)}
+              >
+                <View style={styles.actionIconWrap}>
+                  {isMember ? <IconTag size={20} color={GOLD} /> : <IconLock size={18} color={GOLD} />}
+                </View>
+                <View style={styles.actionTextWrap}>
+                  <Text style={styles.actionTitle}>Rabatkoder</Text>
+                  <Text style={styles.actionSub}>
+                    {isMember ? "Se dine eksklusive medlemsrabatter" : "Bliv medlem for at få adgang til eksklusive rabatter"}
+                  </Text>
+                </View>
+                <IconChevronRight size={18} color={GOLD} />
+              </Pressable>
+              <Pressable
+                style={styles.actionCard}
+                onPress={() => router.push((isMember ? "/fixtures/prizes" : "/priser") as any)}
+              >
+                <View style={styles.actionIconWrap}>
+                  {isMember ? <IconGift size={20} color={GOLD} /> : <IconLock size={18} color={GOLD} />}
+                </View>
+                <View style={styles.actionTextWrap}>
+                  <Text style={styles.actionTitle}>Lodtrækninger</Text>
+                  <Text style={styles.actionSub}>
+                    {isMember
+                      ? "Se dine aktuelle lodtrækninger og vind fede præmier"
+                      : "Bliv medlem for at deltage i lodtrækninger og vinde fede præmier"}
+                  </Text>
+                </View>
+                <IconChevronRight size={18} color={GOLD} />
+              </Pressable>
             </View>
           </View>
 
-          <View style={styles.actionCol}>
-            <Pressable style={styles.actionCard} onPress={() => router.push("/settings" as any)}>
-              <View style={styles.actionIconWrap}>
-                <IconTag size={20} color="#F2C94C" />
-              </View>
-              <View style={styles.actionTextWrap}>
-                <Text style={styles.actionTitle}>Rabatkoder</Text>
-                <Text style={styles.actionSub}>Se dine eksklusive medlemsrabatter</Text>
-              </View>
-              <IconChevronRight size={18} color="#F2C94C" />
-            </Pressable>
-            <Pressable style={styles.actionCard} onPress={() => router.push("/fixtures/prizes" as any)}>
-              <View style={styles.actionIconWrap}>
-                <IconGift size={20} color="#F2C94C" />
-              </View>
-              <View style={styles.actionTextWrap}>
-                <Text style={styles.actionTitle}>Lodtrækninger</Text>
-                <Text style={styles.actionSub}>Se dine aktuelle lodtrækninger og vind fede præmier</Text>
-              </View>
-              <IconChevronRight size={18} color="#F2C94C" />
+          {/* ── Section: latest episodes ─────────────────── */}
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>{isMember ? "Seneste Afsnit" : "Seneste Medlemsindhold"}</Text>
+            <Pressable style={styles.seeAll} onPress={() => router.push("/podcasts" as any)}>
+              <Text style={styles.seeAllText}>Se alle</Text>
+              <IconArrowRight size={14} color={GOLD} />
             </Pressable>
           </View>
-        </View>
 
-        {/* ── Section: latest episodes ─────────────────── */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Seneste Afsnit</Text>
-          <Pressable style={styles.seeAll} onPress={() => router.push("/podcasts" as any)}>
-            <Text style={styles.seeAllText}>Se alle</Text>
-            <IconArrowRight size={14} color="#F2C94C" />
-          </Pressable>
+          <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
+            {contentItems.map((item) => {
+              const key = isEpisode(item) ? `ep-${item.id}` : `col-${item.data.id}`;
+              return <EpisodeCard key={key} item={item} onPlay={handlePlay} isMember={isMember} />;
+            })}
+          </View>
         </View>
-
-        <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
-          {contentItems.map((item) => {
-            const key = isEpisode(item) ? `ep-${item.id}` : `col-${item.data.id}`;
-            return <EpisodeCard key={key} item={item} onPlay={handlePlay} />;
-          })}
-        </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+      {!!profile && <MembershipCardModal visible={cardOpen} onClose={() => setCardOpen(false)} profile={profile} />}
+    </>
   );
 }
 
@@ -292,9 +347,73 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(242,201,76,0.3)",
     backgroundColor: "#8b0000",
-    _web: { boxShadow: "0 24px 56px rgba(60,0,0,0.45)" as any },
+    _web: { boxShadow: "0 24px 56px rgba(60,0,0,0.45)" as any, cursor: "pointer" as any, transition: "transform 0.2s ease, box-shadow 0.2s ease" as any },
   },
   memberCardDesktop: {},
+
+  // ── Locked (non-member) membership card ───────────────────
+  lockedCard: {
+    position: "relative",
+    borderRadius: 18,
+    padding: 36,
+    minHeight: 268,
+    justifyContent: "center",
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: "#16101f",
+    gap: 8,
+    _web: { cursor: "pointer" as any },
+  },
+  lockedWatermark: {
+    position: "absolute",
+    right: -60,
+    top: -40,
+    width: 260,
+    height: 260,
+    opacity: 0.05,
+  },
+  lockedIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    borderColor: "rgba(242,201,76,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 14,
+  },
+  lockedTitle: {
+    fontFamily: "GoboldBold",
+    fontSize: 22,
+    lineHeight: 28,
+    color: CLOUD,
+    marginBottom: 10,
+  },
+  lockedSub: {
+    fontFamily: "Lato",
+    fontSize: 13.5,
+    lineHeight: 21,
+    color: GRAY,
+    marginBottom: 22,
+    maxWidth: 380,
+  },
+  lockedCta: {
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderColor: GOLD,
+    borderRadius: 24,
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    _web: { cursor: "pointer" as any },
+  },
+  lockedCtaText: {
+    fontFamily: "LatoBold",
+    fontSize: 13,
+    color: GOLD,
+    letterSpacing: 0.5,
+  },
+
   memberCardBg: {
     ...StyleSheet.absoluteFillObject,
   },
@@ -305,6 +424,36 @@ const styles = StyleSheet.create({
     width: 320,
     height: 320,
     opacity: 0.18,
+  },
+  memberSheen: {
+    position: "absolute",
+    top: -40,
+    bottom: -40,
+    left: "-30%" as any,
+    width: "35%" as any,
+    backgroundColor: "rgba(242,201,76,0.28)",
+    _web: {
+      transform: "skewX(-18deg) translateX(-140%)" as any,
+      transition: "transform 0.7s cubic-bezier(0.22,1,0.36,1)" as any,
+    },
+  },
+  memberSheenActive: {
+    _web: { transform: "skewX(-18deg) translateX(380%)" as any },
+  },
+  memberHint: {
+    position: "absolute",
+    top: 36,
+    right: 36,
+    fontFamily: "LatoBold",
+    fontSize: 10,
+    letterSpacing: 1.2,
+    color: "rgba(242,201,76,0.6)",
+    opacity: 0,
+    _web: { transition: "opacity 0.2s ease, transform 0.2s ease" as any, transform: "translateX(-4px)" as any },
+  },
+  memberHintActive: {
+    opacity: 1,
+    _web: { transform: "translateX(0)" as any },
   },
   memberBrand: {
     flexDirection: "row",
@@ -327,10 +476,10 @@ const styles = StyleSheet.create({
   },
   memberBottomRowDesktop: {
     flexDirection: "row",
-    alignItems: "flex-end",
+    alignItems: "center",
     justifyContent: "space-between",
   },
-  memberInfo: {},
+  memberInfo: { flexShrink: 1 },
   memberTierLabel: {
     fontFamily: "LatoBold",
     fontSize: 11,
@@ -362,14 +511,23 @@ const styles = StyleSheet.create({
   },
   memberAvatarRing: {
     padding: 3,
+    marginTop: 20,
     borderRadius: 54,
     backgroundColor: GOLD,
+    alignSelf: "center",
+    flexShrink: 0,
     _web: { boxShadow: "0 8px 20px rgba(0,0,0,0.35)" as any },
+  },
+  memberAvatarRingDesktop: {
+    marginTop: 0,
+    marginLeft: 32,
   },
 
   actionCol: {
     flexDirection: "column",
     gap: 16,
+  },
+  actionColDesktop: {
     _web: { height: "100%" as any },
   },
   actionCard: {
@@ -484,6 +642,19 @@ const styles = StyleSheet.create({
     fontSize: 8,
     color: DARK,
     letterSpacing: 1,
+  },
+  lockBadge: {
+    position: "absolute",
+    top: 10,
+    right: 10,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: "rgba(14,10,22,0.85)",
+    borderWidth: 1,
+    borderColor: "rgba(242,201,76,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   durationPill: {
     position: "absolute",

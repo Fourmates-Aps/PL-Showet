@@ -19,7 +19,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const handleIsSignedIn = async (session: Session) => {
     if (__DEV__) {
-      console.info("[accessToken]:", session.access_token);
+      // console.info("[accessToken]:", session.access_token);
     } else {
       tracking.identify(session.user.id);
     }

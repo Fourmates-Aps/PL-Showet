@@ -145,7 +145,7 @@ export default function TabLayoutWeb() {
             <Text style={styles.userName} numberOfLines={1}>
               {profile?.public_name ?? '—'}
             </Text>
-            <Text style={styles.userTier}>{profile?.is_member ? 'Premium medlem' : 'Gratis medlem'}</Text>
+            <Text style={styles.userTier}>{profile?.is_member ? 'Premium medlem' : 'Gratis bruger'}</Text>
           </View>
           <IconChevronDown size={14} color={GRAY} />
         </Pressable>
