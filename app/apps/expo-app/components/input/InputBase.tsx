@@ -10,7 +10,6 @@ import { Text } from "../text/Text";
 import { InputBaseProps } from "./types";
 import { StyleSheet, UnistylesVariants } from "react-native-unistyles";
 import { Row } from "../Row";
-import { Gradient } from "../Gradient";
 
 // const ICON_SIZE: IIconSize = 3;
 
@@ -49,7 +48,6 @@ export const InputBase: React.FC<InputBaseProps> = ({
       )}
 
       <View style={[styles.inputContainer, contentStyle]}>
-        <Gradient.Input style={styles.background} />
         <View style={styles.content}>{children}</View>
       </View>
 
@@ -71,50 +69,37 @@ const styles = StyleSheet.create((theme) => ({
     marginRight: theme.spacing.core[25],
     fontSize: theme.font.size[4],
   },
-  background: {
-    ...StyleSheet.absoluteFillObject,
-    borderRadius: theme.dimension.borderRadius.medium,
-    // borderCurve: "continuous",
-  },
   content: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     ...StyleSheet.absoluteFillObject,
   },
+  /* A tonal "glass" field that lives on the app's purple surface: a faint light
+     fill over a hairline border, rather than the old raised light-grey chip.
+     Focus lifts the fill and draws a gold ring; errors draw a red one. */
   inputContainer: {
     height: theme.dimension.core[400],
-    boxShadow: theme.shadow.input,
-    borderRadius: theme.dimension.borderRadius.medium,
-    // boxShadow: `0 3px 8px #BAB0BD44`,
-
-    // borderWidth: 1,
-    // borderColor: "#CCBED0",
-    // boxShadow: `0 3px 8px #BAB0BD44`,
-
-    // borderRadius: theme.dimension.borderRadius.small,
-    // borderWidth: 1,
-    // borderBottomWidth: 4,
-    // borderColor: "#BDAEC1",
-
-    // borderRadius: theme.dimension.borderRadius.medium,
-    // borderWidth: 2,
-    // borderBottomWidth: 6,
-    // borderColor: "#BDAEC1",
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(246,236,249,0.14)",
 
     variants: {
       status: {
         focus: {
-          // borderColor: Color["gray-400"],
-          // borderWidth: 1.5,
+          backgroundColor: "rgba(255,255,255,0.08)",
+          borderColor: theme.color.foreground.secondary,
+          boxShadow: `0 0 0 3px ${theme.color.foreground.secondary}33`,
         },
-        disabled: {},
+        disabled: {
+          opacity: 0.5,
+        },
         error: {
-          // borderColor: Color["red-500"],
+          borderColor: theme.color.foreground.attention,
+          boxShadow: `0 0 0 3px ${theme.color.foreground.attention}26`,
         },
-        default: {
-          // borderColor: Color["gray-600"],
-        },
+        default: {},
       },
     },
   },

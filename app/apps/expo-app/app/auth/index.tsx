@@ -1,14 +1,14 @@
 import { isEmailRegistered, signInWithEmail } from "@/auth";
 import { useSupabaseSignInSuccess } from "@/auth/useSupabaseSignInSuccess";
-import { BottomOverlay } from "@/components/BottomOverlay";
+import { AuthHeader } from "@/components/auth/AuthHeader";
+import { AuthScreen } from "@/components/auth/AuthScreen";
+import { AuthStepRail } from "@/components/auth/AuthStepRail";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/input/Input";
 import { isEveryFieldValid } from "@/components/input/isEveryFieldValid";
 import { InputOnChangeValue } from "@/components/input/types";
 import { useForm } from "@/components/input/useForm";
 import { Link } from "@/components/Link";
-import { Screen } from "@/components/Screen";
-import { Text } from "@/components/text/Text";
 import { showToast } from "@/components/Toast";
 import { motion } from "@/theme/motion";
 import { track } from "@/tracking";
@@ -143,24 +143,27 @@ export default function SignInScreen() {
   const isSubmitDisabled = (isPasswordVisible && !isEveryFieldValid(form.field)) || (!isPasswordVisible && !form.field.email.valid);
 
   return (
-    <Screen scrollEnabled={true} keyboardShouldPersistTaps="handled" variant="modal">
-      {/* <Text>{form.input}</Text> */}
-      <Text variant="smallTitle">Bliv en del af fællesskabet</Text>
+    <AuthScreen
+      action={
+        <Button onPress={form.handleSubmit} variant="primary" disabled={isSubmitDisabled} loading={isAwaitingResponse}>
+          {isPasswordVisible ? "Log ind" : "Fortsæt"}
+        </Button>
+      }
+    >
+      <AuthHeader
+        eyebrow="PL Showet · Klubhuset"
+        title="Velkommen i klubhuset"
+        subtitle="Log ind eller opret dig med din email — vi finder ud af resten."
+      />
+
+      <AuthStepRail active={isPasswordVisible ? 1 : 0} />
 
       <Input {...form.field.email} label="Email" returnKeyType={isPasswordVisible ? "next" : "done"} submitBehavior="submit" autoFocus={false} />
 
       <Animated.View style={animatedPasswordContainerStyle} pointerEvents={isPasswordVisible ? "auto" : "none"}>
-        <Input {...form.field.password} label="Password" />
+        <Input {...form.field.password} label="Adgangskode" />
         <Link href={`/auth/recover?email=${form.field.email.value}`}>Glemt adgangskode?</Link>
       </Animated.View>
-      <BottomOverlay>
-        <Button onPress={form.handleSubmit} variant="primary" disabled={isSubmitDisabled} loading={isAwaitingResponse}>
-          Kom i gang
-        </Button>
-        {/* <Link href="/" align="center" size={3} color="secondary">
-          Problemer med at logge ind?
-        </Link> */}
-      </BottomOverlay>
-    </Screen>
+    </AuthScreen>
   );
 }

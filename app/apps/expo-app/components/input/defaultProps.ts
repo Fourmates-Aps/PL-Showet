@@ -75,6 +75,15 @@ export const defaultPropsByType: Record<InputType, TextInputProps | PickerItemPr
     keyboardType: "number-pad",
     placeholder: undefined,
   } as TextInputProps,
+  year: {
+    autoCorrect: false,
+    autoComplete: "off",
+    keyboardType: "number-pad",
+    textContentType: "none",
+    inputMode: "numeric",
+    maxLength: 4,
+    placeholder: "Fx 1995",
+  } as TextInputProps,
   select: {} as PickerItemProps,
   textarea: {} as TextInputProps,
   search: {

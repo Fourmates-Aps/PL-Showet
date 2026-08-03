@@ -1,7 +1,16 @@
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
 import { PickerItemProps, PickerProps } from "@react-native-picker/picker";
 import { Ref } from "react";
-import { AccessibilityState, NativeSyntheticEvent, StyleProp, TextInput, TextInputEndEditingEventData, TextInputProps, TextInputSubmitEditingEventData, ViewStyle } from "react-native";
+import {
+  AccessibilityState,
+  NativeSyntheticEvent,
+  StyleProp,
+  TextInput,
+  TextInputEndEditingEventData,
+  TextInputProps,
+  TextInputSubmitEditingEventData,
+  ViewStyle,
+} from "react-native";
 
 export interface InputBaseProps {
   style?: StyleProp<ViewStyle>;
@@ -26,7 +35,8 @@ export type TextInputType =
   | "name"
   | "text"
   | "username"
-  | "numeric";
+  | "numeric"
+  | "year";
 export type InputType = TextInputType | "select" | "search" | "textarea";
 // export type InputType = TextInputType;
 
@@ -116,18 +126,24 @@ export type InputState = Pick<InputBaseProps, "errorMessage"> & {
   valid: boolean;
 };
 
-export interface InputProps extends Omit<InputBaseProps, "children">, Omit<TextInputProps, "style" | "status" | "onChangeText" | "contentStyle"> {
+export interface InputProps
+  extends Omit<InputBaseProps, "children">,
+    Omit<TextInputProps, "style" | "status" | "onChangeText" | "contentStyle"> {
   name: string;
   multiline?: undefined;
   secureTextEntry?: undefined;
   type: InputType;
+  /** Whether the current value passes validation — drives the inline valid affirmation. */
+  valid?: boolean;
   onEndEditing: (event: InputOnEndEditing) => void;
   onSubmitEditing: (event: InputOnSubmitEditing) => void;
   onChangeValue: (event: InputOnChangeValue) => void;
   ref?: Ref<TextInput>;
 }
 
-export interface TextareaProps extends Omit<InputBaseProps, "children">, Omit<TextInputProps, "style" | "status" | "onChangeText" | "contentStyle"> {
+export interface TextareaProps
+  extends Omit<InputBaseProps, "children">,
+    Omit<TextInputProps, "style" | "status" | "onChangeText" | "contentStyle"> {
   name: string;
   onEndEditing: (event: InputOnEndEditing) => void;
   onSubmitEditing: (event: InputOnSubmitEditing) => void;

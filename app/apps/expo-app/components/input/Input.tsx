@@ -1,7 +1,6 @@
 import { font } from "@/theme/font";
-import { wait } from "@/utils/wait";
 import { useState } from "react";
-import { FocusEvent, TextInput as RNTextInput } from "react-native";
+import { FocusEvent, TextInput as RNTextInput, View } from "react-native";
 import { StyleSheet, UnistylesRuntime } from "react-native-unistyles";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icon/Icon";
@@ -22,6 +21,7 @@ export const Input = ({
   value,
   required,
   disabled,
+  valid,
   ref,
   ...props
 }: InputProps) => {
@@ -29,20 +29,12 @@ export const Input = ({
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const isPasswordType = ["password", "password-new"].includes(type);
+  /* Affirm a completed field once it passes validation. Password fields keep the
+     eye toggle in the trailing slot instead, so they opt out. */
+  const showValidCheck = !isPasswordType && !!valid && !errorMessage && !!value && value.length > 0;
 
-  const toggleIsPasswordVisible = () => {
-    if (!isPasswordVisible) {
-      showPassword();
-    } else {
-      setIsPasswordVisible(false);
-    }
-  };
-
-  const showPassword = async () => {
-    setIsPasswordVisible(true);
-    await wait(1500);
-    setIsPasswordVisible(false);
-  };
+  /* Plain persistent toggle: reveal stays until the user taps the eye again. */
+  const toggleIsPasswordVisible = () => setIsPasswordVisible((visible) => !visible);
 
   const handleFocus = (e: FocusEvent) => {
     if (typeof onFocus === "function") onFocus(e);
@@ -51,16 +43,12 @@ export const Input = ({
   };
 
   const handleEndEditing = (e: InputOnEndEditing) => {
-    if (isPasswordType) setIsPasswordVisible(false);
-
     onEndEditing(e);
 
     setIsFocused(false);
   };
 
   const handleSubmitEditing = (e: InputOnSubmitEditing) => {
-    if (isPasswordType) setIsPasswordVisible(false);
-
     onSubmitEditing(e);
 
     setIsFocused(false);
@@ -90,19 +78,28 @@ export const Input = ({
         onChangeText={onChangeValue}
         onEndEditing={handleEndEditing}
         onSubmitEditing={handleSubmitEditing}
-        selectionColor={theme.color.foreground.input}
-        cursorColor={theme.color.foreground.input}
+        selectionColor={theme.color.foreground.secondary}
+        cursorColor={theme.color.foreground.primary}
         placeholderTextColor={theme.color.foreground.placeholder}
-        secureTextEntry={isPasswordType && !isPasswordVisible}
         maxFontSizeMultiplier={font.multiplier.input}
         value={value}
         {...props}
+        /* Must come after {...props}: defaultPropsByType hard-codes
+           secureTextEntry:true for password fields, so the toggle only takes
+           effect when the computed value wins the spread. */
+        secureTextEntry={isPasswordType && !isPasswordVisible}
       />
 
       {isPasswordType && !!value && value.length > 0 && (
         <Pressable onPress={toggleIsPasswordVisible} style={styles.eyeContainer}>
-          <Icon name={isPasswordVisible ? "EyeClosed" : "Eye"} size="xs" color="input" />
+          <Icon name={isPasswordVisible ? "EyeClosed" : "Eye"} size="xs" color="tertiary" />
         </Pressable>
+      )}
+
+      {showValidCheck && (
+        <View style={styles.validContainer}>
+          <Icon name="Check" size="xs" color="success" strokeWidth={2.4} />
+        </View>
       )}
     </InputBase>
   );
@@ -115,12 +112,15 @@ const styles = StyleSheet.create((theme) => ({
     flexGrow: 1,
     flexBasis: 1,
     height: "100%",
-    color: theme.color.foreground.input,
-    paddingHorizontal: theme.spacing.form.input.paddingHorizontal,
+    color: theme.color.foreground.primary,
+    paddingHorizontal: theme.spacing.core[100],
     borderRadius: theme.dimension.borderRadius.medium,
     overflow: "hidden",
   },
   eyeContainer: {
+    marginHorizontal: theme.spacing.form.input.paddingHorizontal,
+  },
+  validContainer: {
     marginHorizontal: theme.spacing.form.input.paddingHorizontal,
   },
 }));

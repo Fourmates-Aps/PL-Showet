@@ -1,24 +1,24 @@
 import { Session } from "@/auth/types";
 import { updatePassword } from "@/auth/updatePassword";
 import { useSupabaseSignInSuccess } from "@/auth/useSupabaseSignInSuccess";
-import { BottomOverlay } from "@/components/BottomOverlay";
+import { AuthHeader } from "@/components/auth/AuthHeader";
+import { AuthScreen } from "@/components/auth/AuthScreen";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/input/Input";
 import { useForm } from "@/components/input/useForm";
-import { Screen } from "@/components/Screen";
-import { Text } from "@/components/text/Text";
 import { showToast } from "@/components/Toast";
 import { log } from "@/logging";
 // eslint-disable-next-line no-restricted-imports
 import { supabase } from "@/supabase/client";
 import { useHashParams } from "@/utils/useRouteId";
 import { User } from "@supabase/supabase-js";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native-unistyles";
 
 function Reset() {
   const { access_token, refresh_token } = useHashParams();
   const [handleSupabaseSignInSuccess] = useSupabaseSignInSuccess();
+  const [isAwaitingResponse, setIsAwaitingResponse] = useState(false);
 
   const sessionRef = useRef<Session | null>(null);
   const userRef = useRef<User | null>(null);
@@ -40,12 +40,17 @@ function Reset() {
       },
     ] as const,
     onSubmit: async (credentials) => {
+      if (!form.field.password.valid) return;
+
+      setIsAwaitingResponse(true);
+
       try {
         const session = sessionRef.current;
         const user = userRef.current;
 
         if (!session || !user) {
           log("Kunne ikke hente bruger", { session, user });
+          showToast({ text: "Linket er udløbet. Bed om et nyt.", status: "error" });
           return;
         }
 
@@ -54,6 +59,8 @@ function Reset() {
       } catch (error) {
         if (!(error instanceof Error)) return;
         showToast({ text: error.message, status: "error" });
+      } finally {
+        setIsAwaitingResponse(false);
       }
     },
   });
@@ -73,18 +80,18 @@ function Reset() {
   }, [access_token, refresh_token]);
 
   return (
-    <Screen keyboardShouldPersistTaps="handled" variant="modal">
-      <Text variant="smallTitle">Nulstil adgangskode</Text>
+    <AuthScreen
+      action={
+        <Button onPress={form.handleSubmit} variant="primary" disabled={!form.field.password.valid} loading={isAwaitingResponse}>
+          Nulstil adgangskode
+        </Button>
+      }
+    >
+      <AuthHeader eyebrow="Ny adgangskode" title="Vælg en ny adgangskode" subtitle="Mindst 8 tegn med både bogstaver og tal." />
 
       <Input {...form.field.email} style={styles.hidden} />
       <Input {...form.field.password} label="Adgangskode" />
-
-      <BottomOverlay>
-        <Button onPress={form.handleSubmit} variant="primary">
-          Nulstil
-        </Button>
-      </BottomOverlay>
-    </Screen>
+    </AuthScreen>
   );
 }
 

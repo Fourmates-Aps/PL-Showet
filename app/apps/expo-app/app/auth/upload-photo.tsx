@@ -1,8 +1,7 @@
+import { AuthHeader } from "@/components/auth/AuthHeader";
 import { BottomOverlay } from "@/components/BottomOverlay";
 import { Button } from "@/components/Button";
-import { TOTAL_DURATION } from "@/components/onboarding/Universe";
 import { UploadAvatar, useUploadAvatar } from "@/components/profile/UploadAvatar";
-import { RevealText } from "@/components/Reveal";
 import { Screen } from "@/components/Screen";
 import { PressableText } from "@/components/text/PressableText";
 import { useDispatch } from "@/redux";
@@ -31,9 +30,7 @@ const UploadPhoto = () => {
 
   return (
     <Screen contentContainerStyle={styles.screen} scrollEnabled={false} variant="modal">
-      <RevealText delay={TOTAL_DURATION} textProps={{ align: "center", variant: "bold" }}>
-        {["Upload et profilbillede", "og vis hvordan du støtter dit hold"]}
-      </RevealText>
+      <AuthHeader eyebrow="Sidste trin" title="Vis dit ansigt" subtitle="Upload et profilbillede og vis, hvem du hepper på." />
       <View style={styles.content}>
         {/* <Universe /> */}
         <UploadAvatar image={image} isLoading={isLoading} pickImage={pickImage} />

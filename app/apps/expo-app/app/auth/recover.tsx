@@ -1,17 +1,18 @@
 import { sendPasswordRecoveryEmail } from "@/auth/sendPasswordRecoveryEmail";
-import { BottomOverlay } from "@/components/BottomOverlay";
+import { AuthHeader } from "@/components/auth/AuthHeader";
+import { AuthScreen } from "@/components/auth/AuthScreen";
 import { Button } from "@/components/Button";
 import { Input } from "@/components/input/Input";
 import { useForm } from "@/components/input/useForm";
-import { Screen } from "@/components/Screen";
-import { Text } from "@/components/text/Text";
 import { showToast } from "@/components/Toast";
 import { track } from "@/tracking";
 import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
 import { router } from "expo-router";
+import { useState } from "react";
 
 function Recover() {
   const { email } = useExtractedLocalSearchParams();
+  const [isAwaitingResponse, setIsAwaitingResponse] = useState(false);
 
   const form = useForm({
     config: {
@@ -26,6 +27,10 @@ function Recover() {
       },
     ] as const,
     onSubmit: async (credentials) => {
+      if (!form.field.email.valid) return;
+
+      setIsAwaitingResponse(true);
+
       try {
         const { error } = await sendPasswordRecoveryEmail(credentials);
 
@@ -43,22 +48,28 @@ function Recover() {
         if (!(error instanceof Error)) return;
 
         showToast({ text: error.message, status: "error" });
+      } finally {
+        setIsAwaitingResponse(false);
       }
     },
   });
 
   return (
-    <Screen keyboardShouldPersistTaps="handled" variant="modal">
-      <Text variant="smallTitle">Gendan adgangskode</Text>
+    <AuthScreen
+      action={
+        <Button onPress={form.handleSubmit} variant="primary" disabled={!form.field.email.valid} loading={isAwaitingResponse}>
+          Send link
+        </Button>
+      }
+    >
+      <AuthHeader
+        eyebrow="Glemt adgangskode"
+        title="Vi hjælper dig ind"
+        subtitle="Skriv din email, så sender vi et link til at nulstille din adgangskode."
+      />
 
       <Input {...form.field.email} label="Email" autoFocus={false} />
-
-      <BottomOverlay>
-        <Button onPress={form.handleSubmit} variant="primary">
-          Gendan
-        </Button>
-      </BottomOverlay>
-    </Screen>
+    </AuthScreen>
   );
 }
 
