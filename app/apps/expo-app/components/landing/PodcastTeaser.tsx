@@ -142,7 +142,7 @@ const styles = StyleSheet.create({
     fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 3,
-    color: '#DFB50C',
+    color: '#D0AE55',
     marginBottom: 12,
     textTransform: 'uppercase',
   },
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   headerCtaLine: {
     height: 1,
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     width: '100%',
   },
 
@@ -271,7 +271,7 @@ const styles = StyleSheet.create({
     fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 3,
-    color: '#DFB50C',
+    color: '#D0AE55',
     textTransform: 'uppercase',
   },
   ctaBannerText: {
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
   },
   ctaBannerButton: {
     marginTop: 8,
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 13,
     paddingHorizontal: 28,

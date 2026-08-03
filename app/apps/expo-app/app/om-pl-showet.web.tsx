@@ -1,4 +1,4 @@
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import {
@@ -32,6 +32,11 @@ const Story = () => {
   return (
     <View style={styles.section}>
       <View style={styles.storyInner}>
+        <Image
+          source={{ uri: '/images/app/become-member-3.jpg' }}
+          style={styles.storyImage}
+          resizeMode="cover"
+        />
         <Text style={styles.kicker}>VORES HISTORIE</Text>
         <Text style={[styles.storyHeading, isDesktop && styles.storyHeadingDesktop]}>
           FANPERSPEKTIVET PÅ PREMIER LEAGUE
@@ -61,7 +66,7 @@ const Offerings = () => {
           {OFFERINGS.map((o) => (
             <View key={o.title} style={[styles.card, isDesktop && styles.cardDesktop]}>
               <View style={styles.cardIcon}>
-                <o.Icon size={26} color="#DFB50C" />
+                <o.Icon size={26} color="#D0AE55" />
               </View>
               <Text style={styles.cardTitle}>{o.title}</Text>
               <Text style={styles.cardDesc}>{o.desc}</Text>
@@ -111,7 +116,7 @@ const styles = StyleSheet.create({
   kicker: {
     fontFamily: 'InterBold',
     fontSize: 11,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 2,
     marginBottom: 14,
   },
@@ -122,6 +127,13 @@ const styles = StyleSheet.create({
       width: '100%',
       paddingHorizontal: 16,
     },
+  },
+  storyImage: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    borderRadius: 12,
+    marginBottom: 36,
+    backgroundColor: '#130019',
   },
   storyHeading: {
     fontFamily: 'Anton',
@@ -183,7 +195,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   cta: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 14,
     paddingHorizontal: 28,

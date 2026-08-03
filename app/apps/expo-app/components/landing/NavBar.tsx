@@ -31,12 +31,14 @@ export const NavBar = () => {
   return (
     <View style={styles.container}>
       <View style={styles.inner}>
-        <Pressable onPress={() => go('/welcome')} accessibilityRole="link" aria-label="PL Showet — forside">
-          <Image
-            source={{ uri: '/images/plshowetTopLogo.png' }}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+        <Pressable
+          onPress={() => go('/welcome')}
+          style={styles.brand}
+          accessibilityRole="link"
+          aria-label="PL Showet — forside"
+        >
+          <Image source={{ uri: '/images/pllogo.png' }} style={styles.logo} resizeMode="contain" />
+          <Text style={styles.brandText}>PL Showet</Text>
         </Pressable>
 
         {isDesktop && (
@@ -115,9 +117,20 @@ const styles = StyleSheet.create({
       paddingHorizontal: 40,
     },
   },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   logo: {
-    width: 110,
-    height: 44,
+    width: 34,
+    height: 40,
+  },
+  brandText: {
+    fontFamily: 'InterBold',
+    fontSize: 18,
+    color: '#FAF9FB',
+    letterSpacing: 0.2,
   },
   navLinks: {
     flexDirection: 'row',
@@ -158,7 +171,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
   },
   memberBtn: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingHorizontal: 16,
     paddingVertical: 8,

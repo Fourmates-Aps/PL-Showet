@@ -30,33 +30,23 @@ export const Hero = () => {
         <View style={[styles.leftCol, isDesktop && styles.leftColDesktop]}>
           <View ref={titleRef}>
             <Text style={[styles.headline, isDesktop && styles.headlineDesktop]}>
-              FANPERSPEKTIVET
+              Velkommen til det danske{' '}
+              <Text style={styles.headlineGold}>Premier League-klubhus!</Text>
             </Text>
-            <View style={styles.h2Row}>
-              <Text style={[styles.headline, isDesktop && styles.headlineDesktop]}>PÅ </Text>
-              <Text
-                style={[
-                  styles.headline,
-                  styles.headlineGold,
-                  isDesktop && styles.headlineDesktop,
-                ]}
-              >
-                PREMIER LEAGUE
-              </Text>
-            </View>
           </View>
 
           <Text ref={subRef} style={[styles.sub, isDesktop && styles.subDesktop]}>
-            PL Showet er for dig, der lever og ånder for engelsk fodbold. Dybe analyser, skarpe
-            meninger og masser af passion – hver uge.
+            PL Showet er for dig, der lever og ånder for engelsk fodbold. Vi giver dig ugentlige
+            analyser på lyd & video, fanperspektiver, underholdning, events & meget mere. Få adgang
+            til det hele, som medlem!
           </Text>
 
           <View ref={ctaRef} style={[styles.ctaRow, isDesktop && styles.ctaRowDesktop]}>
             <Pressable style={styles.primaryBtn} onPress={() => router.push('/auth')}>
-              <Text style={styles.primaryBtnText}>BLIV MEDLEM</Text>
+              <Text style={styles.primaryBtnText}>Bliv medlem</Text>
             </Pressable>
             <Pressable style={styles.ghostBtn} onPress={() => router.push('/auth')}>
-              <Text style={styles.ghostBtnText}>HØR SENESTE AFSNIT</Text>
+              <Text style={styles.ghostBtnText}>Login</Text>
             </Pressable>
           </View>
         </View>
@@ -65,7 +55,7 @@ export const Hero = () => {
         {isDesktop && (
           <View style={styles.rightCol}>
             <Image
-              source={{ uri: '/images/app/become-member-3.jpg' }}
+              source={{ uri: '/images/app/pls-hosts.png' }}
               style={styles.rightImg}
               resizeMode="cover"
             />
@@ -158,22 +148,22 @@ const styles = StyleSheet.create({
   // ── Headline ─────────────────────────────────────────
   headline: {
     fontFamily: 'Anton',
-    fontSize: 38,
+    fontSize: 30,
     color: '#FAF9FB',
-    lineHeight: 44,
-    letterSpacing: -0.5,
+    lineHeight: 36,
+    letterSpacing: -0.3,
   },
   headlineDesktop: {
-    fontSize: 72,
-    lineHeight: 78,
-    letterSpacing: -1.5,
+    fontSize: 46,
+    lineHeight: 52,
+    letterSpacing: -0.8,
   },
   h2Row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
   },
   headlineGold: {
-    color: '#DFB50C',
+    color: '#D0AE55',
   },
 
   // ── Sub ──────────────────────────────────────────────
@@ -184,7 +174,7 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     marginTop: 22,
     marginBottom: 36,
-    maxWidth: 400,
+    maxWidth: 480,
   },
   subDesktop: {
     fontSize: 16,
@@ -203,7 +193,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryBtn: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 14,
     paddingHorizontal: 28,

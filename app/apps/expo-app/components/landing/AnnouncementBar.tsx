@@ -39,7 +39,7 @@ export const AnnouncementBar = () => {
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
   ctaText: {
     fontFamily: 'InterSemiBold',
     fontSize: 11,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 1,
   },
   link: {

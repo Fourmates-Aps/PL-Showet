@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     fontFamily: 'InterSemiBold',
     fontSize: 12,
     letterSpacing: 2,
-    color: '#DFB50C',
+    color: '#D0AE55',
     marginBottom: 12,
   },
   heading: {

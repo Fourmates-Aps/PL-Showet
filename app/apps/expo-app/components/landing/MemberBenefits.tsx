@@ -1,73 +1,50 @@
-import { Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { Image, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
-import { router } from 'expo-router';
-import {
-  IconAdOff,
-  IconBallFootball,
-  IconHeadphones,
-  IconPlane,
-  IconTrophy,
-} from '@tabler/icons-react-native';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 
-const BENEFITS = [
-  {
-    Icon: IconHeadphones,
-    label: 'EKSKLUSIVE PODCASTS',
-    desc: 'Flere ugentlige afsnit kun for medlemmer.',
-  },
-  {
-    Icon: IconTrophy,
-    label: 'KONKURRENCER HVER UGE',
-    desc: 'Vind fede præmier fra Premier League.',
-  },
-  {
-    Icon: IconBallFootball,
-    label: 'FIXTURES GÆTTESPIL',
-    desc: 'Dyst mod andre fans i vores gættespil.',
-  },
-  {
-    Icon: IconPlane,
-    label: 'REJSER MED RABAT',
-    desc: 'Op til 10% rabat på fodboldrejser.',
-  },
-  {
-    Icon: IconAdOff,
-    label: 'INGEN REKLAMER',
-    desc: 'Nyd indholdet uden forstyrrelser.',
-  },
+const GOLD = '#D0AE55';
+
+// Per-benefit imagery. Swap any `image` path to change a card's graphic.
+// `fit: 'contain'` is for transparent/cut-out art (e.g. the plane) so the whole
+// object shows on the dark card; photos default to 'cover'.
+type Benefit = { image: string; text: string; fit?: 'cover' | 'contain'; scale?: number };
+
+const BENEFITS: Benefit[] = [
+  { image: '/images/app/pls-hosts.png', text: 'Adgang til alt eksklusivt indhold – både på lyd & video.' },
+  { image: '/images/app/win-shirts.png', text: 'Deltagelse i lodtrækninger om fodboldtrøjer – hver uge!' },
+  { image: '/images/app/fixtures.png', text: 'Få adgang til alle fordelene i vores gættespil Fixtures.' },
+  { image: '/images/app/plane-sunset.jpg', text: 'Spar op til 10% på fodboldrejser til England.' },
+  { image: '/images/app/mystery-box.png', text: 'Spar 10% på mystery boxes & vintage fodboldtrøjer.' },
+  { image: '/images/app/wine.jpg', text: 'Skarpe barpriser til vores events!' },
 ];
 
 export const MemberBenefits = () => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
-  const leftRef = useScrollFade({ y: 32 });
-  const rightRef = useScrollFade({ y: 32, delay: 0.12 });
+  const panelRef = useScrollFade({ y: 32 });
 
   return (
     <View style={styles.container}>
-      <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
-        {/* Left */}
-        <View ref={leftRef} style={[styles.leftCol, isDesktop && styles.leftColDesktop]}>
-          <Text style={[styles.heading, isDesktop && styles.headingDesktop]}>
-            {'BLIV MEDLEM\nOG FÅ EKSKLUSIVE\n'}
-            <Text style={styles.headingGold}>FORDELE</Text>
-          </Text>
-          <Pressable style={styles.cta} onPress={() => router.push('/auth')}>
-            <Text style={styles.ctaText}>SE ALLE FORDELE</Text>
-          </Pressable>
-        </View>
+      <View ref={panelRef} style={[styles.panel, isDesktop && styles.panelDesktop]}>
+        <Text style={[styles.title, isDesktop && styles.titleDesktop]}>
+          Bliv medlem og få eksklusive <Text style={styles.titleGold}>fordele</Text>
+        </Text>
 
-        {/* Benefit cards */}
-        <View ref={rightRef} style={[styles.cards, isDesktop && styles.cardsDesktop]}>
-          {BENEFITS.map((b) => (
-            <View key={b.label} style={[styles.card, isDesktop && styles.cardDesktop]}>
-              <View style={styles.cardIcon}>
-                <b.Icon size={26} color="#DFB50C" />
+        <View style={styles.cardsRow}>
+          {BENEFITS.map((b, i) => (
+            <View key={b.text} style={[styles.card, isDesktop && styles.cardDesktop]}>
+              <View style={styles.imageWrap}>
+                <Image
+                  source={{ uri: b.image }}
+                  style={[styles.image, b.scale ? { transform: [{ scale: b.scale }] } : null]}
+                  resizeMode={b.fit ?? 'cover'}
+                />
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{i + 1}</Text>
+                </View>
               </View>
-              <Text style={styles.cardLabel}>{b.label}</Text>
-              <Text style={styles.cardDesc}>{b.desc}</Text>
+              <Text style={styles.cardText}>{b.text}</Text>
             </View>
           ))}
         </View>
@@ -79,97 +56,102 @@ export const MemberBenefits = () => {
 const styles = StyleSheet.create({
   container: {
     backgroundColor: '#0D0013',
-    paddingVertical: 72,
+    paddingVertical: 64,
     paddingHorizontal: 24,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.05)',
   },
-  inner: {
-    flexDirection: 'column',
-    gap: 40,
-  },
-  innerDesktop: {
+  panel: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(208,174,85,0.18)',
+    backgroundColor: '#140019',
+    padding: 24,
     _web: {
-      maxWidth: 1280,
+      maxWidth: 1180,
       marginHorizontal: 'auto' as any,
       width: '100%',
-      paddingHorizontal: 40,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 60,
+      background: 'linear-gradient(150deg, #1c0a26 0%, #12001a 55%, #0d0013 100%)' as any,
     },
-    flexDirection: 'row',
-    alignItems: 'center',
   },
-  leftCol: {},
-  leftColDesktop: {
-    _web: { width: 240, flexShrink: 0 },
+  panelDesktop: {
+    _web: { padding: 40 },
   },
-  heading: {
+  title: {
     fontFamily: 'Anton',
-    fontSize: 26,
+    fontSize: 24,
     color: '#FAF9FB',
-    lineHeight: 34,
-    marginBottom: 28,
+    lineHeight: 30,
+    marginBottom: 24,
   },
-  headingDesktop: {
+  titleDesktop: {
     fontSize: 30,
-    lineHeight: 38,
+    lineHeight: 36,
+    marginBottom: 32,
   },
-  headingGold: {
-    color: '#DFB50C',
+  titleGold: {
+    color: GOLD,
   },
-  cta: {
-    borderWidth: 1,
-    borderColor: '#DFB50C',
-    borderRadius: 3,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    alignSelf: 'flex-start',
-  },
-  ctaText: {
-    fontFamily: 'InterSemiBold',
-    fontSize: 11,
-    color: '#DFB50C',
-    letterSpacing: 1,
-  },
-  cards: {
-    flexDirection: 'column',
-    gap: 10,
-    flex: 1,
-  },
-  cardsDesktop: {
+  cardsRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
+    flexWrap: 'wrap',
+    gap: 14,
   },
   card: {
-    backgroundColor: '#130019',
-    borderRadius: 4,
-    padding: 18,
+    flexGrow: 1,
+    flexBasis: 150,
+    minWidth: 140,
+    backgroundColor: '#0D0013',
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.07)',
+    borderColor: 'rgba(255,255,255,0.08)',
+    padding: 10,
   },
   cardDesktop: {
-    flex: 1,
-    minWidth: 0,
+    // Exactly six across on desktop (5 gaps of 14px), no grow/shrink so the
+    // last card can't wrap onto its own row and stretch full-width.
+    _web: {
+      flexBasis: 'calc((100% - 70px) / 6)' as any,
+      maxWidth: 'calc((100% - 70px) / 6)' as any,
+      flexGrow: 0,
+      flexShrink: 0,
+    },
   },
-  cardIcon: {
-    fontSize: 26,
-    marginBottom: 10,
+  imageWrap: {
+    position: 'relative',
+    width: '100%',
+    aspectRatio: 1,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: '#08000c',
+    marginBottom: 14,
   },
-  cardLabel: {
-    fontFamily: 'InterSemiBold',
-    fontSize: 9,
-    color: '#DFB50C',
-    letterSpacing: 1.5,
-    marginBottom: 8,
-    textTransform: 'uppercase',
+  image: {
+    width: '100%',
+    height: '100%',
   },
-  cardDesc: {
-    fontFamily: 'Inter',
+  badge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    backgroundColor: GOLD,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeText: {
+    fontFamily: 'InterBold',
     fontSize: 12,
-    color: 'rgba(250,249,251,0.5)',
-    lineHeight: 19,
+    color: '#0D0013',
+  },
+  cardText: {
+    fontFamily: 'Inter',
+    fontSize: 12.5,
+    color: 'rgba(250,249,251,0.62)',
+    lineHeight: 18,
+    paddingHorizontal: 4,
+    paddingBottom: 4,
   },
 });

@@ -109,7 +109,7 @@ const HowItWorks = () => {
           {STEPS.map((s, i) => (
             <View key={s.title} style={[styles.step, isDesktop && styles.stepDesktop]}>
               <View style={styles.stepIcon}>
-                <s.Icon size={26} color="#DFB50C" />
+                <s.Icon size={26} color="#D0AE55" />
               </View>
               <Text style={styles.stepNumber}>{`0${i + 1}`}</Text>
               <Text style={styles.stepTitle}>{s.title}</Text>
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
   stepsKicker: {
     fontFamily: 'InterBold',
     fontSize: 11,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 2,
     textAlign: 'center',
     marginBottom: 14,
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     lineHeight: 23,
   },
   cta: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 14,
     paddingHorizontal: 28,

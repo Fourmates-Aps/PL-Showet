@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 3,
-    color: '#DFB50C',
+    color: '#D0AE55',
     marginBottom: 20,
     textTransform: 'uppercase',
   },
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   },
   ctaLine: {
     height: 1,
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     width: '100%',
   },
 });

@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontFamily: 'InterBold',
     fontSize: 11,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 2,
     marginBottom: 16,
   },
@@ -135,7 +135,7 @@ const styles = StyleSheet.create({
     maxWidth: 520,
   },
   cta: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 14,
     paddingHorizontal: 26,

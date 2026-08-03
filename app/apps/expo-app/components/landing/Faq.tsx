@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
     lineHeight: 26,
   },
   iconOpen: {
-    color: '#DFB50C',
+    color: '#D0AE55',
   },
   a: {
     fontFamily: 'Inter',

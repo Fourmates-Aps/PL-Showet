@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   primaryBtn: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 13,
     paddingHorizontal: 24,
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   discountBadge: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 8,
     paddingHorizontal: 14,

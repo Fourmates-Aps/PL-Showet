@@ -4,6 +4,8 @@ import { router } from 'expo-router';
 import { IconArrowRight, IconLock, IconPlayerPlayFilled } from '@tabler/icons-react-native';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 
+const GOLD = '#D0AE55';
+
 const EPISODES = [
   {
     id: 1,
@@ -62,10 +64,14 @@ const EpisodeCard = ({ ep }: { ep: Episode }) => (
     <View style={styles.imgWrap}>
       <Image source={{ uri: ep.image }} style={styles.img} resizeMode="cover" />
       <View style={styles.imgOverlay} />
-      <View style={[styles.badge, { backgroundColor: ep.badgeBg }]}>
-        <Text style={styles.badgeText}>{ep.badge}</Text>
-        {ep.premium && <IconLock size={10} color="#FAF9FB" />}
+      <View style={[styles.badge, { backgroundColor: ep.premium ? GOLD : ep.badgeBg }]}>
+        <Text style={[styles.badgeText, ep.premium && styles.badgeTextDark]}>{ep.badge}</Text>
       </View>
+      {ep.premium && (
+        <View style={styles.lockCorner}>
+          <IconLock size={14} color={GOLD} />
+        </View>
+      )}
       <View style={styles.imgBottom}>
         <View style={styles.playBtn}>
           <IconPlayerPlayFilled size={15} color="#0D0013" />
@@ -102,7 +108,7 @@ export const PodcastSection = () => {
           <Text style={[styles.sectionTitle, isDesktop && styles.sectionTitleDesktop]}>
             NYESTE PODCASTS
           </Text>
-          <Pressable onPress={() => router.push('/auth')} style={styles.seeAllRow}>
+          <Pressable onPress={() => router.push('/podcasts')} style={styles.seeAllRow}>
             <Text style={styles.seeAll}>SE ALLE PODCASTS</Text>
             <IconArrowRight size={13} color="rgba(250,249,251,0.45)" />
           </Pressable>
@@ -113,6 +119,11 @@ export const PodcastSection = () => {
             <EpisodeCard key={ep.id} ep={ep} />
           ))}
         </View>
+
+        <Pressable style={styles.seeAllBtn} onPress={() => router.push('/podcasts')}>
+          <Text style={styles.seeAllBtnText}>Se alle podcasts</Text>
+          <IconArrowRight size={15} color="#0D0013" />
+        </Pressable>
       </View>
     </View>
   );
@@ -158,6 +169,24 @@ const styles = StyleSheet.create({
     fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: 'rgba(250,249,251,0.45)',
+    letterSpacing: 0.8,
+  },
+  seeAllBtn: {
+    alignSelf: 'center',
+    marginTop: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: GOLD,
+    borderRadius: 3,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    _web: { cursor: 'pointer' as any },
+  },
+  seeAllBtnText: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 13,
+    color: '#0D0013',
     letterSpacing: 0.8,
   },
   grid: {
@@ -212,8 +241,21 @@ const styles = StyleSheet.create({
     color: '#FAF9FB',
     letterSpacing: 0.8,
   },
-  lock: {
-    fontSize: 9,
+  badgeTextDark: {
+    color: '#0D0013',
+  },
+  lockCorner: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(208,174,85,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   imgBottom: {
     position: 'absolute',

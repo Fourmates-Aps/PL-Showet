@@ -117,7 +117,7 @@ const Advantages = () => {
           {ADVANTAGES.map((a) => (
             <View key={a.title} style={[styles.card, isDesktop && styles.cardDesktop]}>
               <View style={styles.cardIcon}>
-                <a.Icon size={28} color="#DFB50C" />
+                <a.Icon size={28} color="#D0AE55" />
               </View>
               <Text style={styles.cardTitle}>{a.title}</Text>
               <Text style={styles.cardDesc}>{a.desc}</Text>
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
   heroKicker: {
     fontFamily: 'InterSemiBold',
     fontSize: 11,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 2,
     marginBottom: 16,
   },
@@ -313,7 +313,7 @@ const styles = StyleSheet.create({
 
   // Shared buttons
   primaryBtn: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 14,
     paddingHorizontal: 26,
@@ -358,7 +358,7 @@ const styles = StyleSheet.create({
   sectionKicker: {
     fontFamily: 'InterSemiBold',
     fontSize: 11,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 2,
     textAlign: 'center',
     marginBottom: 14,
@@ -470,7 +470,7 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   discountBadge: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 10,
     paddingHorizontal: 16,
@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
   comingBadge: {
     fontFamily: 'InterSemiBold',
     fontSize: 11,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 2,
     marginBottom: 16,
   },

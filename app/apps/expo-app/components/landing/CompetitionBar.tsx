@@ -13,7 +13,7 @@ export const CompetitionBar = () => {
         {/* Left: icon + text */}
         <View style={styles.leftSection}>
           <View style={styles.crownCircle}>
-            <IconTrophy size={24} color="#DFB50C" />
+            <IconTrophy size={24} color="#D0AE55" />
           </View>
           <View>
             <Text style={styles.kompLabel}>KONKURRENCE</Text>
@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: 26,
     borderWidth: 2,
-    borderColor: '#DFB50C',
+    borderColor: '#D0AE55',
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   kompLabel: {
     fontFamily: 'InterSemiBold',
     fontSize: 9,
-    color: '#DFB50C',
+    color: '#D0AE55',
     letterSpacing: 2,
     textTransform: 'uppercase',
     marginBottom: 4,
@@ -141,7 +141,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   cta: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 12,
     paddingHorizontal: 22,

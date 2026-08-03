@@ -27,7 +27,7 @@ const FeatureList = () => (
   <View style={styles.features}>
     {FEATURES.map((f) => (
       <View key={f} style={styles.featureRow}>
-        <IconCheck size={17} color="#DFB50C" />
+        <IconCheck size={17} color="#D0AE55" />
         <Text style={styles.featureText}>{f}</Text>
       </View>
     ))}
@@ -178,12 +178,12 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   cardHighlighted: {
-    borderColor: '#DFB50C',
+    borderColor: '#D0AE55',
     borderWidth: 2,
   },
   ribbon: {
     alignSelf: 'flex-start',
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 5,
     paddingHorizontal: 10,
@@ -242,13 +242,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cta: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 14,
     alignItems: 'center',
   },
   ctaHighlighted: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
   },
   ctaText: {
     fontFamily: 'InterBold',

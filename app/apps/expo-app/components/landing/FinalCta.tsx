@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
     fontFamily: 'InterSemiBold',
     fontSize: 10,
     letterSpacing: 4,
-    color: '#DFB50C',
+    color: '#D0AE55',
     marginBottom: 24,
     textTransform: 'uppercase',
   },
@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryButton: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 4,
     paddingVertical: 15,
     paddingHorizontal: 32,

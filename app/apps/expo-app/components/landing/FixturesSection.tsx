@@ -176,7 +176,7 @@ const styles = StyleSheet.create({
     maxWidth: 270,
   },
   cta: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 13,
     paddingHorizontal: 22,

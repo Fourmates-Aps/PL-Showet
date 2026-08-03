@@ -236,7 +236,7 @@ const styles: Record<string, CSSProperties> = {
   paywallTitle: { fontFamily: 'Anton', fontSize: 16, letterSpacing: 0.3 },
   paywallSub: { fontSize: 13, opacity: 0.6, marginTop: 2 },
   paywallBtn: {
-    background: '#DFB50C',
+    background: '#D0AE55',
     color: '#0D0013',
     border: 'none',
     borderRadius: 3,
@@ -272,7 +272,7 @@ const styles: Record<string, CSSProperties> = {
     height: 44,
     borderRadius: '50%',
     border: 'none',
-    background: '#DFB50C',
+    background: '#D0AE55',
     color: '#130019',
     cursor: 'pointer',
     fontSize: 18,
@@ -305,7 +305,7 @@ const styles: Record<string, CSSProperties> = {
   },
   seekRow: { display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 120 },
   time: { fontSize: 12, opacity: 0.7, fontVariantNumeric: 'tabular-nums' },
-  range: { flex: 1, accentColor: '#DFB50C', cursor: 'pointer' },
+  range: { flex: 1, accentColor: '#D0AE55', cursor: 'pointer' },
   closeBtn: {
     background: 'transparent',
     border: 'none',
