@@ -3,25 +3,34 @@ import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import { IconMenu2, IconSearch, IconX } from '@tabler/icons-react-native';
+import { useSelector } from '@/redux';
+import { userSelectors } from '@/redux/user.slice';
 
-const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'PRISER', 'OM PL SHOWET'];
+const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'BLIV MEDLEM', 'OM PL SHOWET'];
 
-// Each nav link points at its public marketing page. Auth is only reached at the
-// real member content behind those pages, not from the nav itself.
+// Marketing links point at their public pages. FIXTURES is resolved per-user in
+// the component (see `routeFor`): the game route is protected, so a logged-out
+// visitor is sent to login rather than bounced to /welcome by the auth guard.
 const NAV_ROUTES: Record<string, string> = {
   PODCASTS: '/podcasts',
-  FIXTURES: '/oplev-fixtures',
   REJSER: '/oplev-rejser',
-  PRISER: '/priser',
+  'BLIV MEDLEM': '/priser',
   'OM PL SHOWET': '/om-pl-showet',
 };
-
-const navTarget = (link: string) => NAV_ROUTES[link] ?? '/auth';
 
 export const NavBar = () => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 1024;
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // Only send users to the protected game once it will actually render — same
+  // condition the root guard uses (app/_layout.tsx).
+  const isSignedIn = useSelector(userSelectors.selectIsSignedIn);
+  const didCompleteOnboarding = useSelector(userSelectors.selectDidCompleteOnboarding);
+  const canPlay = isSignedIn && didCompleteOnboarding;
+
+  const routeFor = (link: string) =>
+    link === 'FIXTURES' ? (canPlay ? '/fixtures' : '/auth') : (NAV_ROUTES[link] ?? '/auth');
 
   const go = (href: string) => {
     setMenuOpen(false);
@@ -44,7 +53,7 @@ export const NavBar = () => {
         {isDesktop && (
           <View style={styles.navLinks}>
             {NAV_LINKS.map((link) => (
-              <Pressable key={link} onPress={() => go(navTarget(link))} style={styles.navItem}>
+              <Pressable key={link} onPress={() => go(routeFor(link))} style={styles.navItem}>
                 <Text style={styles.navText}>{link}</Text>
               </Pressable>
             ))}
@@ -84,7 +93,7 @@ export const NavBar = () => {
       {!isDesktop && menuOpen && (
         <View style={styles.mobileMenu}>
           {NAV_LINKS.map((link) => (
-            <Pressable key={link} onPress={() => go(navTarget(link))} style={styles.mobileItem}>
+            <Pressable key={link} onPress={() => go(routeFor(link))} style={styles.mobileItem}>
               <Text style={styles.mobileText}>{link}</Text>
             </Pressable>
           ))}

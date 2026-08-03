@@ -1,16 +1,16 @@
 import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
-import { IconPlane } from '@tabler/icons-react-native';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 
-const TEAMS = [
-  { abbr: 'LIV', color: '#C8102E', name: 'LIVERPOOL' },
-  { abbr: 'MU', color: '#DA291C', name: 'MAN UNITED' },
-  { abbr: 'ARS', color: '#EF0107', name: 'ARSENAL' },
-  { abbr: 'CHE', color: '#034694', name: 'CHELSEA' },
-  { abbr: 'TOT', color: '#132257', name: 'TOTTENHAM' },
-  { abbr: 'MCI', color: '#6CABDD', name: 'MAN CITY' },
+// Partners shown in the strip at the bottom of the section. `logo` points at a
+// transparent PNG (light-on-dark) when we have one; otherwise the name renders
+// as a text wordmark until the brand asset is added.
+const PARTNERS: { name: string; logo?: string }[] = [
+  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png' },
+  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/oip.webp' },
+  { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png' },
+  { name: 'Telmore', logo: '/images/app/sponsors/telmore.png' },
 ];
 
 export const TravelSection = () => {
@@ -24,44 +24,48 @@ export const TravelSection = () => {
       <Image source={{ uri: '/images/app/on-tour.jpg' }} style={styles.bg} resizeMode="cover" />
       <View style={styles.overlay} />
 
-      <View ref={contentRef} style={[styles.inner, isDesktop && styles.innerDesktop]}>
-        {/* Left */}
-        <View style={[styles.leftCol, isDesktop && styles.leftColDesktop]}>
-          <Text style={[styles.heading, isDesktop && styles.headingDesktop]}>
-            {'REJSER TIL\nPREMIER LEAGUE'}
-          </Text>
-          <Text style={styles.sub}>
-            Oplev magien live på Englands største stadioner. Som medlem af PL Showet får du op til
-            10% rabat på rejser gennem Travel Sense.
-          </Text>
-          <View style={styles.btnRow}>
+      <View ref={contentRef} style={styles.content}>
+        <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
+          {/* Left */}
+          <View style={[styles.leftCol, isDesktop && styles.leftColDesktop]}>
+            <Text style={[styles.heading, isDesktop && styles.headingDesktop]}>
+              {'REJSER TIL\nPREMIER LEAGUE'}
+            </Text>
+            <Text style={styles.sub}>
+              Oplev magien live på Englands største stadioner. Som medlem af PL Showet får du op til
+              10% rabat på rejser gennem Travel Sense.
+            </Text>
             <Pressable style={styles.primaryBtn} onPress={() => router.push('/oplev-rejser')}>
-              <Text style={styles.primaryBtnText}>SE REJSER</Text>
+              <Text style={styles.primaryBtnText}>Se rejser</Text>
             </Pressable>
-            <Pressable style={styles.ghostBtn} onPress={() => router.push('/oplev-rejser')}>
-              <Text style={styles.ghostBtnText}>SÅDAN FÅR DU RABAT</Text>
-            </Pressable>
+          </View>
+
+          {/* Right: Travel Sense */}
+          <View style={[styles.rightCol, isDesktop && styles.rightColDesktop]}>
+            <View style={styles.travelSense}>
+              <Image
+                source={{ uri: '/images/app/sponsors/travelsense.png' }}
+                style={styles.travelSenseLogo}
+                resizeMode="contain"
+              />
+              <Text style={styles.travelSenseTag}>PL SHOWETS REJSEPARTNER</Text>
+            </View>
           </View>
         </View>
 
-        {/* Right */}
-        <View style={[styles.rightCol, isDesktop && styles.rightColDesktop]}>
-          <View style={styles.discountCard}>
-            <View style={styles.brandRow}>
-              <Text style={styles.discountBrand}>travel sense</Text>
-              <IconPlane size={16} color="#FAF9FB" />
-            </View>
-            <View style={styles.discountBadge}>
-              <Text style={styles.discountBadgeText}>OP TIL{'\n'}10% RABAT{'\n'}SOM MEDLEM</Text>
-            </View>
-          </View>
-          <View style={styles.teamRow}>
-            {TEAMS.map((t) => (
-              <View key={t.abbr} style={[styles.teamCircle, { backgroundColor: t.color }]}>
-                <Text style={styles.teamAbbr}>{t.abbr}</Text>
-                <Text style={styles.teamName}>{t.name}</Text>
-              </View>
-            ))}
+        {/* Partner strip */}
+        <View style={styles.partners}>
+          <Text style={styles.partnersLabel}>I SAMARBEJDE MED</Text>
+          <View style={styles.partnerRow}>
+            {PARTNERS.map((p) =>
+              p.logo ? (
+                <Image key={p.name} source={{ uri: p.logo }} style={styles.partnerLogo} resizeMode="contain" />
+              ) : (
+                <Text key={p.name} style={styles.partnerName}>
+                  {p.name}
+                </Text>
+              ),
+            )}
           </View>
         </View>
       </View>
@@ -94,18 +98,22 @@ const styles = StyleSheet.create({
     bottom: 0,
     backgroundColor: 'rgba(13,0,19,0.84)',
   },
-  inner: {
+  content: {
     position: 'relative',
     zIndex: 2,
-    flexDirection: 'column',
-    gap: 48,
-  },
-  innerDesktop: {
     _web: {
       maxWidth: 1280,
       marginHorizontal: 'auto' as any,
       width: '100%',
       paddingHorizontal: 40,
+    },
+  },
+  inner: {
+    flexDirection: 'column',
+    gap: 48,
+  },
+  innerDesktop: {
+    _web: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 60,
@@ -115,7 +123,7 @@ const styles = StyleSheet.create({
   },
   leftCol: {},
   leftColDesktop: {
-    _web: { width: '50%' as any, flexShrink: 0 },
+    _web: { width: '55%' as any, flexShrink: 0 },
   },
   heading: {
     fontFamily: 'Anton',
@@ -134,105 +142,78 @@ const styles = StyleSheet.create({
     color: 'rgba(250,249,251,0.55)',
     lineHeight: 26,
     marginBottom: 36,
-    maxWidth: 440,
-  },
-  btnRow: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-    flexWrap: 'wrap',
+    maxWidth: 460,
   },
   primaryBtn: {
     backgroundColor: '#D0AE55',
     borderRadius: 3,
-    paddingVertical: 13,
-    paddingHorizontal: 24,
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    alignSelf: 'flex-start',
   },
   primaryBtnText: {
     fontFamily: 'InterSemiBold',
-    fontSize: 12,
+    fontSize: 13,
     color: '#0D0013',
-    letterSpacing: 1,
-  },
-  ghostBtn: {
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-    borderRadius: 3,
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-  },
-  ghostBtnText: {
-    fontFamily: 'InterSemiBold',
-    fontSize: 12,
-    color: 'rgba(250,249,251,0.6)',
-    letterSpacing: 0.5,
+    letterSpacing: 0.8,
   },
   rightCol: {
     flex: 1,
-    gap: 28,
   },
   rightColDesktop: {
     alignItems: 'flex-end',
   },
-  discountCard: {
+  travelSense: {
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-    borderRadius: 4,
-    padding: 20,
-    alignItems: 'flex-end',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(13,0,19,0.5)',
-  },
-  brandRow: {
-    flexDirection: 'row',
+    borderColor: 'rgba(208,174,85,0.35)',
+    borderRadius: 8,
+    paddingVertical: 28,
+    paddingHorizontal: 40,
     alignItems: 'center',
     gap: 8,
+    backgroundColor: 'rgba(13,0,19,0.45)',
   },
-  discountBrand: {
-    fontFamily: 'InterSemiBold',
-    fontSize: 16,
-    color: '#FAF9FB',
-    letterSpacing: 0.5,
+  travelSenseLogo: {
+    width: 210,
+    height: 46,
+    marginBottom: 4,
   },
-  discountBadge: {
-    backgroundColor: '#D0AE55',
-    borderRadius: 3,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    alignItems: 'center',
-  },
-  discountBadgeText: {
-    fontFamily: 'InterSemiBold',
-    fontSize: 11,
-    color: '#0D0013',
-    textAlign: 'center',
-    lineHeight: 18,
-    letterSpacing: 0.5,
-  },
-  teamRow: {
-    flexDirection: 'row',
-    gap: 10,
-    flexWrap: 'wrap',
-  },
-  teamCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 1,
-  },
-  teamAbbr: {
+  travelSenseTag: {
     fontFamily: 'InterSemiBold',
     fontSize: 10,
-    color: '#FAF9FB',
+    color: '#D0AE55',
+    letterSpacing: 2,
+  },
+  partners: {
+    marginTop: 56,
+    paddingTop: 32,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.1)',
+    alignItems: 'center',
+    gap: 20,
+  },
+  partnersLabel: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 10,
+    color: 'rgba(250,249,251,0.4)',
+    letterSpacing: 2.5,
+  },
+  partnerRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    columnGap: 40,
+    rowGap: 20,
+  },
+  partnerName: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 18,
+    color: 'rgba(250,249,251,0.75)',
     letterSpacing: 0.3,
   },
-  teamName: {
-    fontFamily: 'Inter',
-    fontSize: 5,
-    color: 'rgba(255,255,255,0.5)',
-    letterSpacing: 0.2,
+  partnerLogo: {
+    width: 130,
+    height: 42,
   },
 });

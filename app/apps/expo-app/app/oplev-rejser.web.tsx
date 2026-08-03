@@ -23,6 +23,24 @@ const OG_IMAGE = 'https://plshowet.dk/images/app/on-tour.jpg';
 
 const goToAuth = () => router.push('/auth');
 
+// ── Travel deals (API-ready) ─────────────────────────────────────────────
+// Integration slot for the Travel Sense / internal trips API, rendered directly
+// beneath the hero picture. To go live, replace `TRIPS` with the API result —
+// e.g. `const { data: trips = [] } = useTravelDeals()` inside <TravelDeals /> —
+// and the card grid renders automatically. Until then the section shows a
+// "kommer snart" placeholder.
+interface Trip {
+  id: string;
+  title: string;
+  stadium?: string;
+  date?: string;
+  price?: string;
+  image?: string;
+  url?: string;
+}
+
+const TRIPS: Trip[] = [];
+
 const ADVANTAGES = [
   {
     Icon: IconDiscount2,
@@ -56,13 +74,13 @@ const ADVANTAGES = [
   },
 ];
 
-const TEAMS = [
-  { abbr: 'LIV', color: '#C8102E', name: 'LIVERPOOL' },
-  { abbr: 'MU', color: '#DA291C', name: 'MAN UNITED' },
-  { abbr: 'ARS', color: '#EF0107', name: 'ARSENAL' },
-  { abbr: 'CHE', color: '#034694', name: 'CHELSEA' },
-  { abbr: 'TOT', color: '#132257', name: 'TOTTENHAM' },
-  { abbr: 'MCI', color: '#6CABDD', name: 'MAN CITY' },
+const GOLD = '#D0AE55';
+
+const PARTNERS: { name: string; logo: string }[] = [
+  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png' },
+  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/oip.webp' },
+  { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png' },
+  { name: 'Telmore', logo: '/images/app/sponsors/telmore.png' },
 ];
 
 const Hero = () => {
@@ -104,25 +122,27 @@ const Advantages = () => {
 
   return (
     <View style={styles.section}>
-      <View ref={contentRef} style={styles.sectionInner}>
-        <Text style={styles.sectionKicker}>DERFOR MEDLEMSKAB</Text>
-        <Text style={[styles.sectionHeading, isDesktop && styles.sectionHeadingDesktop]}>
-          FORDELE PÅ DINE REJSER
-        </Text>
-        <Text style={styles.sectionSub}>
-          Et medlemskab af PL Showet er din genvej til billigere og bedre fodboldrejser.
-        </Text>
+      <View ref={contentRef} style={styles.advWrap}>
+        <View style={[styles.advPanel, isDesktop && styles.advPanelDesktop]}>
+          <Text style={styles.advKicker}>DERFOR MEDLEMSKAB</Text>
+          <Text style={[styles.advTitle, isDesktop && styles.advTitleDesktop]}>
+            Fordele på dine <Text style={styles.advTitleGold}>rejser</Text>
+          </Text>
 
-        <View style={styles.grid}>
-          {ADVANTAGES.map((a) => (
-            <View key={a.title} style={[styles.card, isDesktop && styles.cardDesktop]}>
-              <View style={styles.cardIcon}>
-                <a.Icon size={28} color="#D0AE55" />
+          <View style={styles.advRow}>
+            {ADVANTAGES.map((a, i) => (
+              <View key={a.title} style={[styles.advCard, isDesktop && styles.advCardDesktop]}>
+                <View style={styles.advBadge}>
+                  <Text style={styles.advBadgeText}>{i + 1}</Text>
+                </View>
+                <View style={styles.advDisc}>
+                  <a.Icon size={28} color={GOLD} />
+                </View>
+                <Text style={styles.advCardTitle}>{a.title}</Text>
+                <Text style={styles.advCardDesc}>{a.desc}</Text>
               </View>
-              <Text style={styles.cardTitle}>{a.title}</Text>
-              <Text style={styles.cardDesc}>{a.desc}</Text>
-            </View>
-          ))}
+            ))}
+          </View>
         </View>
       </View>
     </View>
@@ -138,10 +158,11 @@ const PartnerBand = () => {
     <View style={styles.partner}>
       <View ref={contentRef} style={[styles.partnerInner, isDesktop && styles.partnerInnerDesktop]}>
         <View style={styles.partnerLeft}>
-          <View style={styles.partnerBrandRow}>
-            <Text style={styles.partnerBrand}>travel sense</Text>
-            <IconPlane size={20} color="#FAF9FB" />
-          </View>
+          <Image
+            source={{ uri: '/images/app/sponsors/travelsense.png' }}
+            style={styles.partnerLogoLg}
+            resizeMode="contain"
+          />
           <Text style={styles.partnerText}>
             Vi samarbejder med Travel Sense om at give dig de bedste priser og oplevelser på
             fodboldrejser til England.
@@ -151,34 +172,88 @@ const PartnerBand = () => {
           </View>
         </View>
 
-        <View style={styles.teamRow}>
-          {TEAMS.map((t) => (
-            <View key={t.abbr} style={[styles.teamCircle, { backgroundColor: t.color }]}>
-              <Text style={styles.teamAbbr}>{t.abbr}</Text>
-              <Text style={styles.teamName}>{t.name}</Text>
-            </View>
-          ))}
+        <View style={styles.partnerRight}>
+          <Text style={styles.partnersLabel}>I SAMARBEJDE MED</Text>
+          <View style={styles.partnersRow}>
+            {PARTNERS.map((p) => (
+              <Image key={p.name} source={{ uri: p.logo }} style={styles.sponsorLogo} resizeMode="contain" />
+            ))}
+          </View>
         </View>
       </View>
     </View>
   );
 };
 
-const ComingSoon = () => {
+const TripCard = ({ trip }: { trip: Trip }) => (
+  <Pressable style={styles.tripCard} onPress={() => (trip.url ? router.push(trip.url as any) : goToAuth())}>
+    <View style={styles.tripImgWrap}>
+      {trip.image ? (
+        <Image source={{ uri: trip.image }} style={styles.tripImg} resizeMode="cover" />
+      ) : (
+        <View style={styles.tripImgFallback}>
+          <IconPlane size={26} color="#D0AE55" />
+        </View>
+      )}
+    </View>
+    <View style={styles.tripBody}>
+      <Text style={styles.cardTitle}>{trip.title}</Text>
+      {!!(trip.stadium || trip.date) && (
+        <Text style={styles.tripMeta}>{[trip.stadium, trip.date].filter(Boolean).join(' · ')}</Text>
+      )}
+      <View style={styles.tripFooter}>
+        {!!trip.price && <Text style={styles.tripPrice}>{trip.price}</Text>}
+        <View style={styles.tripBtn}>
+          <Text style={styles.tripBtnText}>SE REJSE</Text>
+        </View>
+      </View>
+    </View>
+  </Pressable>
+);
+
+// Rendered right beneath the hero — the live-trips slot. Wire the API into
+// `trips` (see the Trip integration note above); an empty list shows the
+// placeholder below.
+const TravelDeals = () => {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const contentRef = useScrollFade({ y: 40 });
+
+  const trips = TRIPS;
+  const hasTrips = trips.length > 0;
 
   return (
     <View style={styles.section}>
-      <View ref={contentRef} style={styles.comingCard}>
-        <Text style={styles.comingBadge}>KOMMER SNART</Text>
-        <Text style={styles.comingHeading}>Book din rejse direkte her</Text>
-        <Text style={styles.comingSub}>
-          Vi er ved at koble live rejsedata på. Snart kan du browse, sammenligne og booke rejser til
-          Premier League direkte fra denne side.
+      <View ref={contentRef} style={styles.sectionInner}>
+        <Text style={styles.sectionKicker}>KOMMENDE REJSER</Text>
+        <Text style={[styles.sectionHeading, isDesktop && styles.sectionHeadingDesktop]}>
+          BOOK DIN NÆSTE FODBOLDREJSE
         </Text>
-        <Pressable style={styles.primaryBtn} onPress={goToAuth}>
-          <Text style={styles.primaryBtnText}>BLIV MEDLEM OG FÅ BESKED</Text>
-        </Pressable>
+        <Text style={styles.sectionSub}>
+          Live rejser fra vores partner Travel Sense — browse, sammenlign og book direkte her.
+        </Text>
+
+        {hasTrips ? (
+          <View style={styles.grid}>
+            {trips.map((t) => (
+              <View key={t.id} style={[styles.tripItem, isDesktop && styles.cardDesktop]}>
+                <TripCard trip={t} />
+              </View>
+            ))}
+          </View>
+        ) : (
+          <View style={styles.comingCard}>
+            <Text style={styles.comingBadge}>KOMMER SNART</Text>
+            <Text style={styles.comingHeading}>Live rejser lige om lidt</Text>
+            <Text style={styles.comingSub}>
+              Vi er ved at koble Travel Sense-rejser på, så du kan browse, sammenligne og booke
+              direkte fra denne side.
+            </Text>
+            <Pressable style={styles.primaryBtn} onPress={goToAuth}>
+              <Text style={styles.primaryBtnText}>BLIV MEDLEM OG FÅ BESKED</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -224,9 +299,9 @@ export default function OplevRejserPage() {
       <AnnouncementBar />
       <NavBar />
       <Hero />
+      <TravelDeals />
       <Advantages />
       <PartnerBand />
-      <ComingSoon />
       <FinalCta />
       <LandingFooter />
     </ScrollView>
@@ -545,6 +620,192 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 520,
     marginBottom: 30,
+  },
+
+  // Advantages panel (MemberBenefits-style)
+  advWrap: {
+    _web: { maxWidth: 1180, marginHorizontal: 'auto' as any, width: '100%', paddingHorizontal: 16 },
+  },
+  advPanel: {
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(208,174,85,0.18)',
+    backgroundColor: '#140019',
+    padding: 24,
+    _web: { background: 'linear-gradient(150deg, #1c0a26 0%, #12001a 55%, #0d0013 100%)' as any },
+  },
+  advPanelDesktop: {
+    _web: { padding: 40 },
+  },
+  advKicker: {
+    fontFamily: 'InterBold',
+    fontSize: 11,
+    color: '#D0AE55',
+    letterSpacing: 2,
+    marginBottom: 12,
+  },
+  advTitle: {
+    fontFamily: 'Anton',
+    fontSize: 26,
+    color: '#FAF9FB',
+    lineHeight: 32,
+    marginBottom: 28,
+  },
+  advTitleDesktop: {
+    fontSize: 34,
+    lineHeight: 40,
+  },
+  advTitleGold: {
+    color: '#D0AE55',
+  },
+  advRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  advCard: {
+    position: 'relative',
+    flexGrow: 1,
+    flexBasis: 240,
+    minWidth: 220,
+    backgroundColor: '#0D0013',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    padding: 22,
+  },
+  advCardDesktop: {
+    _web: {
+      flexBasis: 'calc((100% - 32px) / 3)' as any,
+      maxWidth: 'calc((100% - 32px) / 3)' as any,
+      flexGrow: 0,
+    },
+  },
+  advBadge: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    backgroundColor: '#D0AE55',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  advBadgeText: {
+    fontFamily: 'InterBold',
+    fontSize: 12,
+    color: '#0D0013',
+  },
+  advDisc: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(208,174,85,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(208,174,85,0.28)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 16,
+  },
+  advCardTitle: {
+    fontFamily: 'Anton',
+    fontSize: 18,
+    color: '#FAF9FB',
+    marginBottom: 8,
+  },
+  advCardDesc: {
+    fontFamily: 'Inter',
+    fontSize: 13.5,
+    color: 'rgba(250,249,251,0.55)',
+    lineHeight: 21,
+  },
+
+  // Partner band — Travel Sense logo + sponsor strip
+  partnerLogoLg: {
+    width: 220,
+    height: 46,
+    marginBottom: 16,
+    alignSelf: 'flex-start',
+  },
+  partnerRight: {
+    gap: 18,
+  },
+  partnersLabel: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 10,
+    color: 'rgba(250,249,251,0.4)',
+    letterSpacing: 2.5,
+  },
+  partnersRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 28,
+  },
+  sponsorLogo: {
+    width: 116,
+    height: 38,
+  },
+
+  // Travel deal cards (populated once the API is wired)
+  tripItem: {
+    width: '100%',
+  },
+  tripCard: {
+    backgroundColor: '#130019',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.08)',
+    borderRadius: 10,
+    overflow: 'hidden',
+    _web: { cursor: 'pointer' as any },
+  },
+  tripImgWrap: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    backgroundColor: '#1A0028',
+  },
+  tripImg: {
+    width: '100%',
+    height: '100%',
+  },
+  tripImgFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tripBody: {
+    padding: 18,
+  },
+  tripMeta: {
+    fontFamily: 'Inter',
+    fontSize: 13,
+    color: 'rgba(250,249,251,0.5)',
+    marginTop: 6,
+  },
+  tripFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 16,
+  },
+  tripPrice: {
+    fontFamily: 'Anton',
+    fontSize: 18,
+    color: '#FAF9FB',
+  },
+  tripBtn: {
+    backgroundColor: '#D0AE55',
+    borderRadius: 3,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+  },
+  tripBtnText: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 11,
+    color: '#0D0013',
+    letterSpacing: 0.8,
   },
 
   // Final CTA

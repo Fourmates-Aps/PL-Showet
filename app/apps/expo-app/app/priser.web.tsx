@@ -4,6 +4,8 @@ import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import { IconCheck } from '@tabler/icons-react-native';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
+import { MemberBenefits } from '@/components/landing/MemberBenefits';
+import { MembershipComparison } from '@/components/landing/MembershipComparison';
 import { initializePurchases } from '@/services/subscription/initialize';
 import { usePackages } from '@/services/subscription/usePackages';
 
@@ -132,14 +134,16 @@ const Plans = () => {
 export default function PriserPage() {
   return (
     <PageShell
-      metaTitle="Priser & Medlemskab — PL Showet"
-      metaDescription="Bliv medlem af PL Showet: alle podcasts, fixtures-gættespil, konkurrencer og rejserabatter. Se priser her."
+      metaTitle="Bliv medlem — PL Showet"
+      metaDescription="Bliv medlem af PL Showet: alle podcasts, eksklusive afsnit, fixtures-gættespil, konkurrencer, rejserabatter og meget mere."
     >
       <PageHero
         eyebrow="MEDLEMSKAB"
         title={'BLIV MEDLEM\nAF PL SHOWET'}
         subtitle="Én pris — alt indholdet. Vælg månedligt eller årligt og bliv en del af klubhuset."
       />
+      <MemberBenefits />
+      <MembershipComparison />
       <Plans />
     </PageShell>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports -- landing pages use RN Text directly (see ContentGrid/ContentCard); the themed @/components/text/Text is variant-driven and wrong for plain chip/sort labels.
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { IconArrowsSort, IconCheck, IconChevronDown, IconSearch, IconX } from '@tabler/icons-react-native';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
@@ -70,13 +70,32 @@ const matchesFilters = (e: Episode, selected: Set<FilterKey>) => {
   return accessOk && formatOk && featuredOk;
 };
 
-const isFeatured = (e: Episode) => !!e.premium || !!e.featured;
-
-// Premium/featured episodes first, newest-first order preserved within each group.
-const featuredFirst = (list: Episode[]) => [...list.filter(isFeatured), ...list.filter((e) => !isFeatured(e))];
-
 const matchesQuery = (e: Episode, q: string) =>
   e.title?.toLowerCase().includes(q) || e.tag?.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q);
+
+type Category = 'pl' | 'transfer' | 'clubhouse' | 'special';
+
+const CATEGORIES: { key: Category; label: string }[] = [
+  { key: 'pl', label: 'PL Showet' },
+  { key: 'transfer', label: 'Transfer Showet' },
+  { key: 'clubhouse', label: 'Clubhouse' },
+  { key: 'special', label: 'Specials & Extra' },
+];
+
+const CATEGORY_FALLBACK = '/images/app/pls-hosts.png';
+
+// Best-effort bucketing of an episode into one of the four shows via its
+// collection/tag. Transfer is tested first so "Transfer Showet" doesn't fall
+// into the generic "…Showet" (PL Showet) bucket; anything unmatched lands in
+// Specials & Extra.
+const categoryOf = (e: Episode): Category => {
+  const s = `${e.collection ?? ''} ${e.tag ?? ''}`.toLowerCase();
+  if (s.includes('transfer')) return 'transfer';
+  if (s.includes('clubhouse') || s.includes('club house')) return 'clubhouse';
+  if (s.includes('special') || s.includes('extra') || s.includes('on-tour') || s.includes('on tour')) return 'special';
+  if (s.includes('showet') || s.includes('pl-showet') || s.includes('pl showet')) return 'pl';
+  return 'special';
+};
 
 const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) => {
   const [open, setOpen] = useState(false);
@@ -136,6 +155,8 @@ export default function PodcastsPage() {
   const [selected, setSelected] = useState<Set<FilterKey>>(new Set());
   const [sort, setSort] = useState<SortKey>('newest');
 
+  const [category, setCategory] = useState<Category | null>(null);
+
   const episodes = useMemo(() => data ?? [], [data]);
   const q = query.trim().toLowerCase();
 
@@ -147,30 +168,61 @@ export default function PodcastsPage() {
       return next;
     });
 
-  // Filter (faceted) → search → sort.
+  // One tile per show, using the first episode's artwork from that bucket.
+  const tiles = useMemo(
+    () =>
+      CATEGORIES.map((c) => {
+        const inCat = episodes.filter((e) => categoryOf(e) === c.key);
+        const withImg = inCat.find((e) => e.image);
+        return { ...c, image: withImg?.image ?? CATEGORY_FALLBACK, count: inCat.length };
+      }),
+    [episodes],
+  );
+
+  // Category tile → faceted filters → search → sort (newest first by default).
   const results = useMemo(() => {
-    const filtered = episodes.filter((e) => matchesFilters(e, selected) && (!q || matchesQuery(e, q)));
+    const filtered = episodes.filter(
+      (e) => (!category || categoryOf(e) === category) && matchesFilters(e, selected) && (!q || matchesQuery(e, q)),
+    );
     return [...filtered].sort(sorters[sort]);
-  }, [episodes, selected, q, sort]);
+  }, [episodes, category, selected, q, sort]);
 
-  // The featured/rest split is the default browse view; any search, filter, or
-  // non-default sort collapses into a single ordered results grid.
-  const isBrowsing = !q && selected.size === 0 && sort === 'newest';
-  const featured = useMemo(() => episodes.filter(isFeatured), [episodes]);
-  const rest = useMemo(() => featuredFirst(episodes.filter((e) => !isFeatured(e))), [episodes]);
-
-  const resultsHeading = q ? `SØGERESULTATER (${results.length})` : `RESULTATER (${results.length})`;
+  const activeCat = CATEGORIES.find((c) => c.key === category);
+  const heading = activeCat ? activeCat.label.toUpperCase() : 'ALLE AFSNIT';
 
   return (
     <PageShell
       metaTitle="Podcasts — PL Showet"
       metaDescription="Ugentlige Premier League-podcasts fra PL Showet: dybe analyser, skarpe meninger og masser af passion."
     >
-      <PageHero
-        eyebrow="LYT MED"
-        title={'PODCASTS\nFRA PL SHOWET'}
-        subtitle="Ugentlige afsnit med dybe analyser, skarpe meninger og masser af Premier League-passion. Lyt gratis — premium-afsnit får en 30 sekunders forhåndsvisning."
-      />
+      <PageHero title="PODCASTS" hideCta />
+
+      {/* Category tiles */}
+      <View style={styles.catWrap}>
+        <View style={styles.catInner}>
+          <View style={styles.catRow}>
+            {tiles.map((t) => {
+              const active = category === t.key;
+              return (
+                <Pressable
+                  key={t.key}
+                  onPress={() => setCategory(active ? null : t.key)}
+                  style={[styles.catTile, active && styles.catTileActive]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active }}
+                >
+                  <Image source={{ uri: t.image }} style={styles.catImg} resizeMode="cover" />
+                  <View style={styles.catOverlay} />
+                  <View style={styles.catLabelWrap}>
+                    <Text style={styles.catLabel}>{t.label}</Text>
+                    <Text style={styles.catCount}>{t.count} afsnit</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </View>
 
       <View style={styles.searchWrap}>
         <View style={styles.searchInner}>
@@ -210,8 +262,15 @@ export default function PodcastsPage() {
               </View>
             ))}
 
-            {selected.size > 0 && (
-              <Pressable onPress={() => setSelected(new Set())} style={styles.clearChip} accessibilityRole="button">
+            {(selected.size > 0 || !!category) && (
+              <Pressable
+                onPress={() => {
+                  setSelected(new Set());
+                  setCategory(null);
+                }}
+                style={styles.clearChip}
+                accessibilityRole="button"
+              >
                 <IconX size={13} color="rgba(250,249,251,0.7)" />
                 <Text style={styles.clearChipText}>Ryd filtre</Text>
               </Pressable>
@@ -220,32 +279,13 @@ export default function PodcastsPage() {
         </View>
       </View>
 
-      {isLoading ? (
-        <ContentGridSection items={[]} isLoading heading="ALLE AFSNIT" emptyText="" />
-      ) : isBrowsing ? (
-        <>
-          {featured.length > 0 && (
-            <ContentGridSection items={featured} isLoading={false} heading="FREMHÆVET" emptyText="" onItemPress={playEpisode} />
-          )}
-          {rest.length > 0 && (
-            <ContentGridSection
-              items={rest}
-              isLoading={false}
-              heading="ALLE AFSNIT"
-              emptyText="Der er ingen afsnit at vise lige nu."
-              onItemPress={playEpisode}
-            />
-          )}
-        </>
-      ) : (
-        <ContentGridSection
-          items={results}
-          isLoading={false}
-          heading={resultsHeading}
-          emptyText="Ingen afsnit matcher dine filtre."
-          onItemPress={playEpisode}
-        />
-      )}
+      <ContentGridSection
+        items={results}
+        isLoading={isLoading}
+        heading={heading}
+        emptyText="Ingen afsnit matcher dine filtre."
+        onItemPress={playEpisode}
+      />
 
       {/* Keep the last row clear of the docked player. */}
       {!!playing && <View style={{ height: 150 }} />}
@@ -254,6 +294,79 @@ export default function PodcastsPage() {
 }
 
 const styles = StyleSheet.create({
+  catWrap: {
+    backgroundColor: '#0D0013',
+    paddingTop: 40,
+    paddingHorizontal: 24,
+  },
+  catInner: {
+    _web: {
+      maxWidth: 1280,
+      marginHorizontal: 'auto' as unknown as number,
+      width: '100%',
+      paddingHorizontal: 16,
+    },
+  },
+  catRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  catTile: {
+    flexGrow: 1,
+    flexBasis: 200,
+    minWidth: 180,
+    aspectRatio: 16 / 10,
+    borderRadius: 12,
+    overflow: 'hidden',
+    position: 'relative',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.08)',
+    _web: { cursor: 'pointer' as unknown as undefined },
+  },
+  catTileActive: {
+    borderColor: '#D0AE55',
+  },
+  catImg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  catOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(13,0,19,0.45)',
+    _web: {
+      background: 'linear-gradient(to top, rgba(13,0,19,0.92) 0%, rgba(13,0,19,0.15) 55%, rgba(13,0,19,0.1) 100%)' as unknown as undefined,
+    },
+  },
+  catLabelWrap: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 12,
+  },
+  catLabel: {
+    fontFamily: 'Anton',
+    fontSize: 18,
+    color: '#FAF9FB',
+    letterSpacing: 0.3,
+  },
+  catCount: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 10,
+    color: '#D0AE55',
+    letterSpacing: 0.5,
+    marginTop: 2,
+    textTransform: 'uppercase',
+  },
   searchWrap: {
     backgroundColor: '#0D0013',
     paddingTop: 40,

@@ -36,16 +36,18 @@ export const PageShell = ({ metaTitle, metaDescription, children }: PageShellPro
 );
 
 interface PageHeroProps {
-  eyebrow: string;
+  eyebrow?: string;
   /** Supports \n. */
   title: string;
-  subtitle: string;
+  subtitle?: string;
   ctaLabel?: string;
   bgImage?: string;
+  /** Hide the membership CTA (e.g. on the Podcasts page). */
+  hideCta?: boolean;
 }
 
 /** Mobile-first hero band used at the top of every marketing page. */
-export const PageHero = ({ eyebrow, title, subtitle, ctaLabel = 'BLIV MEDLEM', bgImage }: PageHeroProps) => {
+export const PageHero = ({ eyebrow, title, subtitle, ctaLabel = 'BLIV MEDLEM', bgImage, hideCta }: PageHeroProps) => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const heroRef = useScrollFade({ y: 32 });
@@ -55,12 +57,14 @@ export const PageHero = ({ eyebrow, title, subtitle, ctaLabel = 'BLIV MEDLEM', b
       {!!bgImage && <Image source={{ uri: bgImage }} style={styles.heroBg} resizeMode="cover" />}
       {!!bgImage && <View style={styles.heroOverlay} />}
       <View ref={heroRef} style={styles.heroInner}>
-        <Text style={styles.eyebrow}>{eyebrow}</Text>
+        {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
         <Text style={[styles.title, isDesktop && styles.titleDesktop]}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
-        <Pressable style={styles.cta} onPress={goToAuth}>
-          <Text style={styles.ctaText}>{ctaLabel}</Text>
-        </Pressable>
+        {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        {!hideCta && (
+          <Pressable style={styles.cta} onPress={goToAuth}>
+            <Text style={styles.ctaText}>{ctaLabel}</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );

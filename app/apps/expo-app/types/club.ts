@@ -48,13 +48,11 @@ export const clubs: Record<ClubName, Club> = {
     id: 15,
     databaseId: "f353cd814984",
     colors: {
-      // stops: [0.2, 0.4, 0.6, 0.75, 0.9, 1],
-      // background: ["#980B4B", "#9B3881", "#9758AD", "#8D78CD", "#8297E0", "#7DB4E8"],
-      backgroundOpacity: 0.275,
-      background: ["#94C1EB", "#B0D1EE"],
+      backgroundOpacity: 0.3,
+      background: ["#3D0020", "#670E36"],
       stops: [0, 1],
-      foreground: "#670e36",
-      submission: "#5f96c8"
+      foreground: "#95BFE8",
+      submission: "#3d0020"
     },
   },
   "BOU": {
@@ -91,12 +89,11 @@ export const clubs: Record<ClubName, Club> = {
     id: 78,
     databaseId: "5ca9b8f7ca77",
     colors: {
-      backgroundOpacity: 0.4,
-      // background: ["#FFFFFF", "#FFF7DA", "#FFEFB5", "#FFE78F", "#FFDF68", "#FFD738"],
-      // background: ["#FFD738", "#FFDF68", "#FFE78F", "#FFEFB5", "#FFF7DA", "#FFFFFF"],
-      background: ["#B8D9FF", "#BFDBFC", "#C5DDF9", "#CBDFF5", "#D1E0F2", "#D7E2EF"],
-      foreground: "#0052AD",
-      submission: "#90b5df",
+      backgroundOpacity: 0.35,
+      background: ["#003A73", "#0154A4"],
+      stops: [0, 1],
+      foreground: colors.core["neutral-100"],
+      submission: "#003a73",
     },
   },
   "BUR": {
@@ -119,10 +116,11 @@ export const clubs: Record<ClubName, Club> = {
     id: 18,
     databaseId: "57607a088495",
     colors: {
-      backgroundOpacity: 0.1,
-      background: ["#064691", "#0858B6"],
+      backgroundOpacity: 0.2,
+      background: ["#001C8C", "#0A2FC0"],
       stops: [0, 1],
-      foreground: colors.core["neutral-100"],
+      foreground: "#FCE300",
+      submission: "#001c8c",
     },
   },
   "CRY": {
@@ -171,8 +169,8 @@ export const clubs: Record<ClubName, Club> = {
     id: 116,
     databaseId: "0a38b8ca350f",
     colors: {
-      backgroundOpacity: 0.12,
-      background: ["#003399", "#0050EF"],
+      backgroundOpacity: 0.15,
+      background: ["#183F6B", "#2461A1"],
       stops: [0, 1],
       foreground: colors.core["neutral-100"],
     },
@@ -212,10 +210,11 @@ export const clubs: Record<ClubName, Club> = {
     id: 8,
     databaseId: "eef78964ad70",
     colors: {
-      backgroundOpacity: 0.4,
-      background: ["#C20000", "#C80202", "#CE0505", "#D40707", "#DA0A0A", "#DF0D0D"],
+      backgroundOpacity: 0.45,
+      background: ["#6A0A1E", "#930926"],
+      stops: [0, 1],
       foreground: colors.core["neutral-100"],
-      submission: "#6b0000"
+      submission: "#5a0016"
     },
   },
   "LUT": {
@@ -265,9 +264,9 @@ export const clubs: Record<ClubName, Club> = {
     id: 20,
     databaseId: "1d1f5b4d29be",
     colors: {
-      backgroundOpacity: 0.15,
-      background: ["#212121", "#B0B0B0"],
-      stops: [0.1, 1],
+      backgroundOpacity: 0.55,
+      background: ["#000000", "#171717"],
+      stops: [0, 1],
       foreground: colors.core["neutral-100"],
     },
   },
@@ -398,11 +397,11 @@ export const clubs: Record<ClubName, Club> = {
     id: 24,
     databaseId: "XXXXXXX",
     colors: {
-      backgroundOpacity: 0.3,
-      background: ["#3BA0DB", "#6FBCE8"],
+      backgroundOpacity: 0.35,
+      background: ["#0179AE", "#12A6E0"],
       stops: [0, 1],
-      foreground: colors.core["neutral-100"],
-      submission: "#1f6f9e",
+      foreground: "#16284A",
+      submission: "#0179ae",
     },
   },
   "HUL": {
