@@ -5,6 +5,8 @@ import { IconHeadphones, IconLock, IconPlayerPlayFilled, IconVideo } from '@tabl
 import { Episode } from '@/types/Content';
 import { formatTime } from '@/utils/formatTime';
 
+const GOLD = '#D0AE55';
+
 const goToAuth = () => router.push('/auth');
 
 /** An episode is "video" when it is video-typed or carries a video track. */
@@ -39,25 +41,36 @@ export const ContentCard = ({ item, onPress }: { item: Episode; onPress?: (item:
         <View style={styles.imgOverlay} />
 
         <View style={[styles.badge, item.premium ? styles.badgePremium : styles.badgeDefault]}>
-          {item.premium && <IconLock size={10} color="#FAF9FB" />}
-          <Text style={styles.badgeText}>{item.premium ? 'PREMIUM' : seriesLabel(item)}</Text>
+          <Text style={[styles.badgeText, item.premium && styles.badgeTextDark]}>
+            {item.premium ? 'PREMIUM' : seriesLabel(item)}
+          </Text>
         </View>
 
-        {/* Always-visible format badge so audio vs. video is clear before playing. */}
-        <View style={styles.formatBadge}>
-          {isVideo ? <IconVideo size={12} color="#FAF9FB" /> : <IconHeadphones size={12} color="#FAF9FB" />}
-          <Text style={styles.formatBadgeText}>{isVideo ? 'VIDEO' : 'LYD'}</Text>
-        </View>
+        {/* Gold-ringed lock corner for premium content — matches the landing
+            page's podcast cards (components/landing/PodcastSection.tsx). */}
+        {item.premium && (
+          <View style={styles.lockCorner}>
+            <IconLock size={14} color={GOLD} />
+          </View>
+        )}
 
         <View style={styles.imgBottom}>
           <View style={styles.playBtn}>
             <IconPlayerPlayFilled size={15} color="#0D0013" />
           </View>
-          {item.duration > 0 && (
-            <View style={styles.durationPill}>
-              <Text style={styles.durationText}>{formatTime(item.duration)}</Text>
+          <View style={styles.metaRow}>
+            {/* Format badge (audio vs. video) lives in the bottom row so the
+                top-right corner is free for the premium lock. */}
+            <View style={styles.formatBadge}>
+              {isVideo ? <IconVideo size={12} color="#FAF9FB" /> : <IconHeadphones size={12} color="#FAF9FB" />}
+              <Text style={styles.formatBadgeText}>{isVideo ? 'VIDEO' : 'LYD'}</Text>
             </View>
-          )}
+            {item.duration > 0 && (
+              <View style={styles.durationPill}>
+                <Text style={styles.durationText}>{formatTime(item.duration)}</Text>
+              </View>
+            )}
+          </View>
         </View>
       </View>
 
@@ -125,7 +138,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#1A6B60',
   },
   badgePremium: {
-    backgroundColor: '#2D0539',
+    backgroundColor: GOLD,
   },
   badgeText: {
     fontFamily: 'InterBold',
@@ -133,10 +146,23 @@ const styles = StyleSheet.create({
     color: '#FAF9FB',
     letterSpacing: 0.8,
   },
-  formatBadge: {
+  badgeTextDark: {
+    color: '#0D0013',
+  },
+  lockCorner: {
     position: 'absolute',
     top: 10,
     right: 10,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(208,174,85,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  formatBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
@@ -159,6 +185,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   playBtn: {
     width: 36,

@@ -18,7 +18,17 @@ const fallbackClub = (shortName?: string | null): Club => ({
   },
 });
 
+// The fixtures feed uses an alternate tri-code for some clubs than the key they
+// live under in the `clubs` map. Coventry ships as "CVC" in the feed but is
+// keyed "COV" — without this alias it misses the map and falls back to the grey
+// placeholder instead of its cyan/navy colours. The chip still shows the raw
+// feed code ("CVC"); only the colour lookup is normalised.
+const CLUB_ALIASES: Record<string, ClubName> = {
+  CVC: "COV",
+};
+
 export const getClub = (shortName: ClubName | string | null): Club => {
   if (!shortName) return fallbackClub();
-  return clubs[shortName as ClubName] ?? fallbackClub(shortName);
+  const key = (CLUB_ALIASES[shortName] ?? shortName) as ClubName;
+  return clubs[key] ?? fallbackClub(shortName);
 };

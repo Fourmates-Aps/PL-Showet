@@ -188,6 +188,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#0D0013',
     letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   grid: {
     flexDirection: 'column',

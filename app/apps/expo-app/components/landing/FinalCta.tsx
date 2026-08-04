@@ -84,6 +84,7 @@ const styles = StyleSheet.create({
     color: '#130019',
     fontSize: 15,
     letterSpacing: 0.5,
+    textTransform: 'uppercase',
   },
   ghostButton: {
     paddingVertical: 15,
@@ -97,5 +98,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Inter',
     color: 'rgba(250,249,251,0.6)',
     fontSize: 15,
+    textTransform: 'uppercase',
   },
 });

@@ -150,5 +150,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#0D0013',
     letterSpacing: 1,
+    textTransform: 'uppercase',
   },
 });

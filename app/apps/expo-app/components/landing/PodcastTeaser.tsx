@@ -294,5 +294,6 @@ const styles = StyleSheet.create({
     color: '#0D0013',
     fontSize: 14,
     letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
 });

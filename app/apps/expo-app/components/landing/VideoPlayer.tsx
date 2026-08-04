@@ -27,6 +27,7 @@ const PREVIEW_SECONDS = 30;
 const ACCENT = "#FF3366";
 const IDLE_MS = 2600;
 const WIDE_BP = 960;
+const PHONE_BP = 600;
 
 /** An episode plays as video when it is video-typed or carries a video track. */
 const hasVideo = (e: Episode) => e.content_type === "Video" || !!e.video_playback_id;
@@ -119,6 +120,9 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
   const [previewEnded, setPreviewEnded] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [isWide, setIsWide] = useState(() => typeof window !== "undefined" && window.innerWidth >= WIDE_BP);
+  // Phone-width: trim the control row (drop PiP, tighten spacing/padding) so no
+  // button overflows the screen edge.
+  const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.innerWidth < PHONE_BP);
 
   const { data: videos } = usePublicVideos();
   const { data: podcasts } = usePublicPodcasts();
@@ -194,7 +198,10 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
 
   /* Responsive: rail sits beside the video on wide screens, below on narrow. */
   useEffect(() => {
-    const onResize = () => setIsWide(window.innerWidth >= WIDE_BP);
+    const onResize = () => {
+      setIsWide(window.innerWidth >= WIDE_BP);
+      setIsPhone(window.innerWidth < PHONE_BP);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -342,7 +349,7 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
   const overlayControls = !isFullscreen || controlsVisible || !isPlaying || scrubbing || showSpeedMenu;
 
   return (
-    <div style={styles.backdrop} onClick={close}>
+    <div style={{ ...styles.backdrop, padding: isPhone ? 8 : 24 }} onClick={close}>
       <style>{`@keyframes vp-spin{to{transform:rotate(360deg)}}@keyframes vp-pulse{0%,100%{opacity:.6;transform:scale(.92)}50%{opacity:1;transform:scale(1)}}`}</style>
       <div style={{ ...styles.theater, flexDirection: isWide ? "row" : "column" }} onClick={(e) => e.stopPropagation()}>
         <div
@@ -448,7 +455,7 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
               <div style={{ ...styles.seekKnob, left: `${playedPct}%`, opacity: overlayControls ? 1 : 0 }} />
             </div>
 
-            <div style={styles.controls}>
+            <div style={{ ...styles.controls, gap: isPhone ? 0 : 4 }}>
               <button type="button" onClick={togglePlay} aria-label={isPlaying ? "Pause" : "Afspil"} style={styles.iconBtn}>
                 {isPlaying ? <IconPlayerPauseFilled size={24} color="#FFFFFF" /> : <IconPlayerPlayFilled size={24} color="#FFFFFF" />}
               </button>
@@ -512,9 +519,13 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
 
               {speed !== 1 && <div style={styles.speedBadge}>{speed}×</div>}
 
-              <button type="button" onClick={togglePip} aria-label="Billede-i-billede" style={styles.iconBtn}>
-                <IconPictureInPicture size={22} color="#FFFFFF" />
-              </button>
+              {/* PiP is desktop-only — it's rarely usable on phones and its
+                  removal keeps the control row from overflowing narrow screens. */}
+              {!isPhone && (
+                <button type="button" onClick={togglePip} aria-label="Billede-i-billede" style={styles.iconBtn}>
+                  <IconPictureInPicture size={22} color="#FFFFFF" />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={toggleFullscreen}

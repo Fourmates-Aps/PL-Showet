@@ -5,12 +5,18 @@ import { useScrollFade } from '@/components/landing/useScrollFade';
 
 // Partners shown in the strip at the bottom of the section. `logo` points at a
 // transparent PNG (light-on-dark) when we have one; otherwise the name renders
-// as a text wordmark until the brand asset is added.
-const PARTNERS: { name: string; logo?: string }[] = [
-  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png' },
-  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/Shop-designs.png' },
-  { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png' },
-  { name: 'Telmore', logo: '/images/app/sponsors/telmore.png' },
+// as a text wordmark until the brand asset is added. Each logo carries its own
+// width/height (matched to its real crop) rather than a shared box — the source
+// files have very different aspect ratios and padding, so a single fixed box
+// made some render tiny and others fill it edge-to-edge.
+const PARTNERS: { name: string; logo?: string; width?: number; height?: number }[] = [
+  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png', width: 104, height: 41 },
+  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/Shop-designs.png', width: 104, height: 56 },
+  { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png', width: 152, height: 28 },
+  { name: 'Power', logo: '/images/app/sponsors/power.png', width: 132, height: 39 },
+  // Official Telmore vector wordmark (telmore.dk/telmore-logo.svg), fill baked
+  // to the brand pink #F6A5D7.
+  { name: 'Telmore', logo: '/images/app/sponsors/telmore.svg', width: 232, height: 28 },
 ];
 
 export const TravelSection = () => {
@@ -59,7 +65,12 @@ export const TravelSection = () => {
           <View style={styles.partnerRow}>
             {PARTNERS.map((p) =>
               p.logo ? (
-                <Image key={p.name} source={{ uri: p.logo }} style={styles.partnerLogo} resizeMode="contain" />
+                <Image
+                  key={p.name}
+                  source={{ uri: p.logo }}
+                  style={[styles.partnerLogo, { width: p.width, height: p.height }]}
+                  resizeMode="contain"
+                />
               ) : (
                 <Text key={p.name} style={styles.partnerName}>
                   {p.name}
@@ -156,6 +167,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#0D0013',
     letterSpacing: 0.8,
+    textTransform: 'uppercase',
   },
   rightCol: {
     flex: 1,
@@ -213,7 +225,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.3,
   },
   partnerLogo: {
-    width: 130,
-    height: 42,
+    // width/height set per-partner inline (see PARTNERS) — the source logos
+    // have very different aspect ratios.
   },
 });

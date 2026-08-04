@@ -8,6 +8,9 @@ import { PLAYBACK_SPEEDS } from '@/redux/mediaPlayer.slice';
 /** Free preview length (seconds) for premium episodes on the public route. */
 const PREVIEW_SECONDS = 30;
 
+/** Below this width the single control row can't fit; the dock stacks instead. */
+const NARROW_BP = 720;
+
 const fmt = (seconds: number) => {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
   const m = Math.floor(seconds / 60);
@@ -38,6 +41,15 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
   const [duration, setDuration] = useState(0);
   const [previewEnded, setPreviewEnded] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [isNarrow, setIsNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_BP);
+
+  // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
+  // mobile so no control ever overflows the screen edge.
+  useEffect(() => {
+    const onResize = () => setIsNarrow(window.innerWidth < NARROW_BP);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   const isPreview = !!episode.premium;
   const src = `https://stream.mux.com/${episode.playback_id}.m3u8`;
@@ -154,56 +166,102 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
         </div>
       )}
 
-      <div style={styles.bar}>
-        <img src={artwork} alt="" width={44} height={44} style={styles.art} />
-
-        <div style={styles.meta}>
-          <div style={styles.title}>{episode.title}</div>
-          <div style={styles.sub}>{isPreview ? 'FORHÅNDSVISNING · 30 SEK' : (episode.tag ?? 'PODCAST')}</div>
-        </div>
-
-        <button type="button" onClick={() => skip(-15)} aria-label="15 sekunder tilbage" style={styles.skipBtn}>
-          <IconRewindBackward15 size={22} color="#FAF9FB" />
-        </button>
-
-        <button
-          type="button"
-          onClick={togglePlay}
-          aria-label={isPlaying ? 'Pause' : 'Afspil'}
-          style={styles.playBtn}
-        >
-          {isLoading ? '…' : previewEnded ? '🔒' : isPlaying ? '❚❚' : '►'}
-        </button>
-
-        <button type="button" onClick={() => skip(15)} aria-label="15 sekunder frem" style={styles.skipBtn}>
-          <IconRewindForward15 size={22} color="#FAF9FB" />
-        </button>
-
-        <button type="button" onClick={cycleSpeed} aria-label="Afspilningshastighed" style={styles.speedBtn}>
-          {`${speed}×`}
-        </button>
-
-        <div style={styles.seekRow}>
-          <span style={styles.time}>{fmt(progress)}</span>
-          <input
-            type="range"
-            min={0}
-            max={seekMax}
-            step={1}
-            value={Math.min(progress, seekMax)}
-            onChange={(e) => onSeek(Number(e.target.value))}
-            style={styles.range}
-            aria-label="Søgning"
-          />
-          <span style={styles.time}>{fmt(seekMax)}</span>
-        </div>
-
-        <button type="button" onClick={onClose} aria-label="Luk afspiller" style={styles.closeBtn}>
-          ✕
-        </button>
-      </div>
+      {renderBar()}
     </div>
   );
+
+  function renderBar() {
+    const art = <img src={artwork} alt="" width={44} height={44} style={styles.art} />;
+
+    const meta = (
+      <div style={styles.meta}>
+        <div style={styles.title}>{episode.title}</div>
+        <div style={styles.sub}>{isPreview ? 'FORHÅNDSVISNING · 30 SEK' : (episode.tag ?? 'PODCAST')}</div>
+      </div>
+    );
+
+    const skipBack = (
+      <button type="button" onClick={() => skip(-15)} aria-label="15 sekunder tilbage" style={styles.skipBtn}>
+        <IconRewindBackward15 size={22} color="#FAF9FB" />
+      </button>
+    );
+
+    const play = (
+      <button type="button" onClick={togglePlay} aria-label={isPlaying ? 'Pause' : 'Afspil'} style={styles.playBtn}>
+        {isLoading ? '…' : previewEnded ? '🔒' : isPlaying ? '❚❚' : '►'}
+      </button>
+    );
+
+    const skipFwd = (
+      <button type="button" onClick={() => skip(15)} aria-label="15 sekunder frem" style={styles.skipBtn}>
+        <IconRewindForward15 size={22} color="#FAF9FB" />
+      </button>
+    );
+
+    const speedBtn = (
+      <button type="button" onClick={cycleSpeed} aria-label="Afspilningshastighed" style={styles.speedBtn}>
+        {`${speed}×`}
+      </button>
+    );
+
+    const seek = (
+      <div style={styles.seekRow}>
+        <span style={styles.time}>{fmt(progress)}</span>
+        <input
+          type="range"
+          min={0}
+          max={seekMax}
+          step={1}
+          value={Math.min(progress, seekMax)}
+          onChange={(e) => onSeek(Number(e.target.value))}
+          style={styles.range}
+          aria-label="Søgning"
+        />
+        <span style={styles.time}>{fmt(seekMax)}</span>
+      </div>
+    );
+
+    const closeBtn = (
+      <button type="button" onClick={onClose} aria-label="Luk afspiller" style={styles.closeBtn}>
+        ✕
+      </button>
+    );
+
+    if (isNarrow) {
+      // Stacked: info row, then seek, then centred transport — nothing overflows.
+      return (
+        <div style={styles.barNarrow}>
+          <div style={styles.infoRow}>
+            <div style={styles.infoLeft}>
+              {art}
+              {meta}
+            </div>
+            {closeBtn}
+          </div>
+          {seek}
+          <div style={styles.transportRow}>
+            {skipBack}
+            {play}
+            {skipFwd}
+            {speedBtn}
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div style={styles.bar}>
+        {art}
+        {meta}
+        {skipBack}
+        {play}
+        {skipFwd}
+        {speedBtn}
+        {seek}
+        {closeBtn}
+      </div>
+    );
+  }
 };
 
 const styles: Record<string, CSSProperties> = {
@@ -256,6 +314,35 @@ const styles: Record<string, CSSProperties> = {
     width: '100%',
     margin: '0 auto',
     boxSizing: 'border-box',
+  },
+  barNarrow: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+    padding: '10px 14px calc(10px + env(safe-area-inset-bottom))',
+    width: '100%',
+    margin: '0 auto',
+    boxSizing: 'border-box',
+  },
+  infoRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    width: '100%',
+  },
+  infoLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 12,
+    minWidth: 0,
+    flex: 1,
+  },
+  transportRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 18,
   },
   art: { borderRadius: 8, objectFit: 'cover', background: '#1a1020', flexShrink: 0 },
   meta: { minWidth: 0, flex: '0 1 220px' },

@@ -1,4 +1,5 @@
-import { ClubName, clubs } from "@/types/club";
+import { ClubName } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { isWeb } from "@/utils/isIOS";
 import { LinearGradient as ExpoLinearGradient, LinearGradientProps } from "expo-linear-gradient";
 import { PropsWithChildren, ReactNode } from "react";
@@ -26,7 +27,12 @@ export const Background = ({ children, shortName, isHome = true, style, start, e
     style,
   ];
 
-  if (!shortName || !clubs?.[shortName]) {
+  // Resolve through getClub so alternate feed codes (e.g. Coventry "CVC" → "COV")
+  // get their real colours. getClub returns a placeholder Club (id 0) for codes
+  // it can't resolve — keep the EmptyFixtures gradient for those, as before.
+  const club = shortName ? getClub(shortName) : null;
+
+  if (!club || club.id === 0) {
     return (
       <Gradient.EmptyFixtures
         style={styles}
@@ -43,8 +49,8 @@ export const Background = ({ children, shortName, isHome = true, style, start, e
     <LinearGradient
       /** Inline for web support */
       style={styles}
-      colors={clubs[shortName].colors.background}
-      locations={clubs[shortName].colors.stops}
+      colors={club.colors.background}
+      locations={club.colors.stops}
       start={start ?? { x: isHome ? 0 : 1, y: 0 }}
       end={end ?? { x: isHome ? 1 : 0, y: 0 }}
     >

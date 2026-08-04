@@ -28,6 +28,9 @@ import type { Content } from "../content/types";
 
 export type MediaType = "Audio" | "Video";
 
+/** Below this width the single control row can't fit; the dock stacks instead. */
+const NARROW_BP = 720;
+
 type MediaPlayerContextType = {
   bottomSheetRef: null;
   Chromecast: {
@@ -341,8 +344,17 @@ const WebPlayerBar = ({
 }: WebPlayerBarProps) => {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [isNarrow, setIsNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < NARROW_BP);
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
+
+  // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
+  // mobile so no control ever overflows the screen edge.
+  useEffect(() => {
+    const onResize = () => setIsNarrow(window.innerWidth < NARROW_BP);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   /* For signed (premium) content, mint a short-lived Mux token before building the URL. */
   const [token, setToken] = useState<string | undefined>();
@@ -461,6 +473,202 @@ const WebPlayerBar = ({
         onEnded={onEnded}
       />
 
+      {renderBar()}
+    </div>
+  );
+
+  function renderBar() {
+    const art = (
+      <img
+        src={artwork}
+        alt=""
+        width={44}
+        height={44}
+        style={{ borderRadius: 8, objectFit: "cover", background: "#1a1020", flexShrink: 0 }}
+      />
+    );
+
+    const meta = (
+      <div style={{ minWidth: 0, flex: "0 1 220px" }}>
+        <div
+          style={{
+            fontWeight: 700,
+            fontSize: 14,
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {media.title}
+        </div>
+        <div style={{ fontSize: 12, opacity: 0.6 }}>{media.collection ?? (isVideo ? "Video" : "Podcast")}</div>
+      </div>
+    );
+
+    const skipBack = (
+      <button
+        type="button"
+        onClick={() => skip(-15)}
+        aria-label="15 sekunder tilbage"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 36,
+          height: 36,
+          border: "none",
+          background: "transparent",
+          color: "#FAF9FB",
+          cursor: "pointer",
+          flexShrink: 0,
+        }}
+      >
+        <IconRewindBackward15 size={22} color="#FAF9FB" />
+      </button>
+    );
+
+    const play = (
+      <button
+        type="button"
+        onClick={onTogglePlay}
+        aria-label={isPlaying ? "Pause" : "Afspil"}
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: "50%",
+          border: "none",
+          background: "#DFB50C",
+          color: "#130019",
+          cursor: "pointer",
+          fontSize: 18,
+          flexShrink: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        {isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+      </button>
+    );
+
+    const skipFwd = (
+      <button
+        type="button"
+        onClick={() => skip(15)}
+        aria-label="15 sekunder frem"
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 36,
+          height: 36,
+          border: "none",
+          background: "transparent",
+          color: "#FAF9FB",
+          cursor: "pointer",
+          flexShrink: 0,
+        }}
+      >
+        <IconRewindForward15 size={22} color="#FAF9FB" />
+      </button>
+    );
+
+    const speedBtn = (
+      <button
+        type="button"
+        onClick={onCycleSpeed}
+        aria-label="Afspilningshastighed"
+        style={{
+          minWidth: 40,
+          height: 30,
+          border: "1px solid rgba(255,255,255,0.22)",
+          borderRadius: 15,
+          background: "transparent",
+          color: "#FAF9FB",
+          cursor: "pointer",
+          fontSize: 12,
+          fontWeight: 700,
+          flexShrink: 0,
+          fontVariantNumeric: "tabular-nums",
+        }}
+      >
+        {`${speed}×`}
+      </button>
+    );
+
+    const seek = (
+      <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 120 }}>
+        <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(progress)}</span>
+        <input
+          type="range"
+          min={0}
+          max={duration || 0}
+          step={1}
+          value={Math.min(progress, duration || 0)}
+          onChange={(e) => {
+            const t = Number(e.target.value);
+            setProgress(t);
+            onSeek(t);
+          }}
+          style={{ flex: 1, accentColor: "#DFB50C", cursor: "pointer" }}
+          aria-label="Søgning"
+        />
+        <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(duration)}</span>
+      </div>
+    );
+
+    const closeBtn = (
+      <button
+        type="button"
+        onClick={onStop}
+        aria-label="Luk afspiller"
+        style={{
+          background: "transparent",
+          border: "none",
+          color: "#FAF9FB",
+          opacity: 0.6,
+          cursor: "pointer",
+          fontSize: 20,
+          flexShrink: 0,
+        }}
+      >
+        ✕
+      </button>
+    );
+
+    if (isNarrow) {
+      // Stacked: info row, then seek, then centred transport — nothing overflows.
+      return (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 12,
+            padding: "10px 14px",
+            width: "100%",
+            margin: "0 auto",
+            boxSizing: "border-box",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
+              {art}
+              {meta}
+            </div>
+            {closeBtn}
+          </div>
+          {seek}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 18 }}>
+            {skipBack}
+            {play}
+            {skipFwd}
+            {speedBtn}
+          </div>
+        </div>
+      );
+    }
+
+    return (
       <div
         style={{
           display: "flex",
@@ -473,148 +681,15 @@ const WebPlayerBar = ({
           boxSizing: "border-box",
         }}
       >
-        <img
-          src={artwork}
-          alt=""
-          width={44}
-          height={44}
-          style={{ borderRadius: 8, objectFit: "cover", background: "#1a1020", flexShrink: 0 }}
-        />
-
-        <div style={{ minWidth: 0, flex: "0 1 220px" }}>
-          <div
-            style={{
-              fontWeight: 700,
-              fontSize: 14,
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-            }}
-          >
-            {media.title}
-          </div>
-          <div style={{ fontSize: 12, opacity: 0.6 }}>{media.collection ?? (isVideo ? "Video" : "Podcast")}</div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => skip(-15)}
-          aria-label="15 sekunder tilbage"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 36,
-            height: 36,
-            border: "none",
-            background: "transparent",
-            color: "#FAF9FB",
-            cursor: "pointer",
-            flexShrink: 0,
-          }}
-        >
-          <IconRewindBackward15 size={22} color="#FAF9FB" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onTogglePlay}
-          aria-label={isPlaying ? "Pause" : "Afspil"}
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: "50%",
-            border: "none",
-            background: "#DFB50C",
-            color: "#130019",
-            cursor: "pointer",
-            fontSize: 18,
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          {isLoading ? "…" : isPlaying ? "❚❚" : "►"}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => skip(15)}
-          aria-label="15 sekunder frem"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            width: 36,
-            height: 36,
-            border: "none",
-            background: "transparent",
-            color: "#FAF9FB",
-            cursor: "pointer",
-            flexShrink: 0,
-          }}
-        >
-          <IconRewindForward15 size={22} color="#FAF9FB" />
-        </button>
-
-        <button
-          type="button"
-          onClick={onCycleSpeed}
-          aria-label="Afspilningshastighed"
-          style={{
-            minWidth: 40,
-            height: 30,
-            border: "1px solid rgba(255,255,255,0.22)",
-            borderRadius: 15,
-            background: "transparent",
-            color: "#FAF9FB",
-            cursor: "pointer",
-            fontSize: 12,
-            fontWeight: 700,
-            flexShrink: 0,
-            fontVariantNumeric: "tabular-nums",
-          }}
-        >
-          {`${speed}×`}
-        </button>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 120 }}>
-          <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(progress)}</span>
-          <input
-            type="range"
-            min={0}
-            max={duration || 0}
-            step={1}
-            value={Math.min(progress, duration || 0)}
-            onChange={(e) => {
-              const t = Number(e.target.value);
-              setProgress(t);
-              onSeek(t);
-            }}
-            style={{ flex: 1, accentColor: "#DFB50C", cursor: "pointer" }}
-            aria-label="Søgning"
-          />
-          <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(duration)}</span>
-        </div>
-
-        <button
-          type="button"
-          onClick={onStop}
-          aria-label="Luk afspiller"
-          style={{
-            background: "transparent",
-            border: "none",
-            color: "#FAF9FB",
-            opacity: 0.6,
-            cursor: "pointer",
-            fontSize: 20,
-            flexShrink: 0,
-          }}
-        >
-          ✕
-        </button>
+        {art}
+        {meta}
+        {skipBack}
+        {play}
+        {skipFwd}
+        {speedBtn}
+        {seek}
+        {closeBtn}
       </div>
-    </div>
-  );
+    );
+  }
 };

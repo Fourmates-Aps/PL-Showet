@@ -76,11 +76,16 @@ const ADVANTAGES = [
 
 const GOLD = '#D0AE55';
 
-const PARTNERS: { name: string; logo: string }[] = [
-  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png' },
-  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/Shop-designs.png' },
-  { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png' },
-  { name: 'Telmore', logo: '/images/app/sponsors/telmore.png' },
+// Each logo carries its own width/height (matched to its real crop) rather than
+// a shared box — the source files have very different aspect ratios, so a single
+// fixed box made some render tiny and others fill it edge-to-edge. Same treatment
+// as the landing hero's partner strip (components/landing/TravelSection.tsx).
+const PARTNERS: { name: string; logo: string; width: number; height: number }[] = [
+  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png', width: 96, height: 38 },
+  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/Shop-designs.png', width: 92, height: 49 },
+  { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png', width: 140, height: 26 },
+  { name: 'Power', logo: '/images/app/sponsors/power.png', width: 122, height: 36 },
+  { name: 'Telmore', logo: '/images/app/sponsors/telmore.svg', width: 200, height: 24 },
 ];
 
 const Hero = () => {
@@ -176,7 +181,12 @@ const PartnerBand = () => {
           <Text style={styles.partnersLabel}>I SAMARBEJDE MED</Text>
           <View style={styles.partnersRow}>
             {PARTNERS.map((p) => (
-              <Image key={p.name} source={{ uri: p.logo }} style={styles.sponsorLogo} resizeMode="contain" />
+              <Image
+                key={p.name}
+                source={{ uri: p.logo }}
+                style={[styles.sponsorLogo, { width: p.width, height: p.height }]}
+                resizeMode="contain"
+              />
             ))}
           </View>
         </View>
@@ -744,8 +754,8 @@ const styles = StyleSheet.create({
     gap: 28,
   },
   sponsorLogo: {
-    width: 116,
-    height: 38,
+    // width/height set per-partner inline (see PARTNERS) — the source logos
+    // have very different aspect ratios.
   },
 
   // Travel deal cards (populated once the API is wired)
