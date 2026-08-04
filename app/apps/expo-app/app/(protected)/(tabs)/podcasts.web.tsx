@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
-import { IconLock, IconPlayerPlayFilled } from "@tabler/icons-react-native";
+import { IconArrowsSort, IconCheck, IconChevronDown, IconLock, IconPlayerPlayFilled, IconSearch, IconX } from "@tabler/icons-react-native";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
 const DARK = "#0E0A16";
@@ -39,6 +39,141 @@ const getDate = (item: Episode | Collection): string | null => {
   const iso = isCollection(item) ? item.episodes[0]?.created_at : item.created_at;
   if (!iso) return null;
   return new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
+};
+
+// ── Filtering / sorting (ported from the public oplev-podcasts page) ──────────
+type FilterKey = "free" | "premium" | "featured" | "audio" | "video";
+type SortKey = "newest" | "oldest" | "longest" | "title";
+
+const predicates: Record<FilterKey, (e: Episode) => boolean> = {
+  free: (e) => !e.premium,
+  premium: (e) => !!e.premium,
+  featured: (e) => !!e.featured,
+  audio: (e) => !hasVideo(e),
+  video: (e) => hasVideo(e),
+};
+
+// Faceted filtering: OR within a group, AND across groups.
+const ACCESS_KEYS: FilterKey[] = ["free", "premium"];
+const FORMAT_KEYS: FilterKey[] = ["audio", "video"];
+
+const FILTER_GROUPS: { title: string; chips: { key: FilterKey; label: string }[] }[] = [
+  {
+    title: "Adgang",
+    chips: [
+      { key: "free", label: "Gratis" },
+      { key: "premium", label: "Premium" },
+      { key: "featured", label: "Fremhævet" },
+    ],
+  },
+  {
+    title: "Format",
+    chips: [
+      { key: "audio", label: "Kun lyd" },
+      { key: "video", label: "Kun video" },
+    ],
+  },
+];
+
+const SORTS: { key: SortKey; label: string }[] = [
+  { key: "newest", label: "Nyeste først" },
+  { key: "oldest", label: "Ældste først" },
+  { key: "longest", label: "Længste" },
+  { key: "title", label: "Titel (A–Å)" },
+];
+
+const sorters: Record<SortKey, (a: Episode, b: Episode) => number> = {
+  newest: (a, b) => +new Date(b.created_at) - +new Date(a.created_at),
+  oldest: (a, b) => +new Date(a.created_at) - +new Date(b.created_at),
+  longest: (a, b) => (b.duration || 0) - (a.duration || 0),
+  title: (a, b) => (a.title || "").localeCompare(b.title || "", "da"),
+};
+
+const matchesFilters = (e: Episode, selected: Set<FilterKey>) => {
+  if (selected.size === 0) return true;
+  const accessSel = ACCESS_KEYS.filter((k) => selected.has(k));
+  const formatSel = FORMAT_KEYS.filter((k) => selected.has(k));
+  const accessOk = accessSel.length === 0 || accessSel.some((k) => predicates[k](e));
+  const formatOk = formatSel.length === 0 || formatSel.some((k) => predicates[k](e));
+  const featuredOk = !selected.has("featured") || predicates.featured(e);
+  return accessOk && formatOk && featuredOk;
+};
+
+const matchesQuery = (e: Episode, q: string) =>
+  e.title?.toLowerCase().includes(q) || e.tag?.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q);
+
+type Category = "pl" | "transfer" | "clubhouse" | "special";
+
+const CATEGORIES: { key: Category; label: string }[] = [
+  { key: "pl", label: "PL Showet" },
+  { key: "transfer", label: "Transfer Showet" },
+  { key: "clubhouse", label: "Clubhouse" },
+  { key: "special", label: "Specials & Extra" },
+];
+
+const CATEGORY_FALLBACK = "/images/app/pls-hosts.png";
+
+// Best-effort bucketing of an episode into one of the four shows via its
+// collection/tag. Transfer is tested first so "Transfer Showet" doesn't fall
+// into the generic "…Showet" (PL Showet) bucket; anything unmatched lands in
+// Specials & Extra.
+const categoryOf = (e: Episode): Category => {
+  const s = `${e.collection ?? ""} ${e.tag ?? ""}`.toLowerCase();
+  if (s.includes("transfer")) return "transfer";
+  if (s.includes("clubhouse") || s.includes("club house")) return "clubhouse";
+  if (s.includes("special") || s.includes("extra") || s.includes("on-tour") || s.includes("on tour")) return "special";
+  if (s.includes("showet") || s.includes("pl-showet") || s.includes("pl showet")) return "pl";
+  return "special";
+};
+
+const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) => {
+  const [open, setOpen] = useState(false);
+  const current = SORTS.find((s) => s.key === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = () => setOpen(false);
+    document.addEventListener("click", onDoc);
+    return () => document.removeEventListener("click", onDoc);
+  }, [open]);
+
+  return (
+    <View style={styles.sortWrap}>
+      <Pressable
+        style={styles.sortBtn}
+        onPress={(e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+      >
+        <IconArrowsSort size={15} color={GRAY} />
+        <Text style={styles.sortBtnText}>{current?.label}</Text>
+        <IconChevronDown size={14} color={GRAY} />
+      </Pressable>
+
+      {open && (
+        <View style={styles.sortMenu}>
+          {SORTS.map((s) => {
+            const active = s.key === value;
+            return (
+              <Pressable
+                key={s.key}
+                style={styles.sortItem}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  onChange(s.key);
+                  setOpen(false);
+                }}
+              >
+                <Text style={[styles.sortItemText, active && styles.sortItemTextActive]}>{s.label}</Text>
+                {active && <IconCheck size={15} color={GOLD} />}
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+    </View>
+  );
 };
 
 const EpisodeCard = ({
@@ -103,8 +238,58 @@ export default function PodcastsPage() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
-  const isMember = !!profile?.is_member;
-  const contentItems = rawItems.filter((item) => isEpisode(item) || isCollection(item)) as (Episode | Collection)[];
+  const isMember = !!profile?.is_member || !!profile?.is_legacy_member;
+
+  // Show individual episodes (not collections). A collection card would badge as
+  // premium yet play its newest — currently free — episode, so a non-member heard
+  // premium content "in full". Flattening means each card carries its own premium
+  // flag: premium episodes render locked and hit the 30s preview cap on play.
+  const episodes = useMemo(() => {
+    const flat: Episode[] = [];
+    const seen = new Set<number>();
+    for (const item of rawItems) {
+      if (isCollection(item)) {
+        for (const ep of item.episodes) if (!seen.has(ep.id)) (seen.add(ep.id), flat.push(ep));
+      } else if (isEpisode(item) && !seen.has(item.id)) {
+        seen.add(item.id);
+        flat.push(item);
+      }
+    }
+    return flat.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+  }, [rawItems]);
+
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Set<FilterKey>>(new Set());
+  const [sort, setSort] = useState<SortKey>("newest");
+  const [category, setCategory] = useState<Category | null>(null);
+  const q = query.trim().toLowerCase();
+
+  const toggleFilter = (key: FilterKey) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
+  // One tile per show, using the first episode's artwork from that bucket.
+  const tiles = useMemo(
+    () =>
+      CATEGORIES.map((c) => {
+        const inCat = episodes.filter((e) => categoryOf(e) === c.key);
+        const withImg = inCat.find((e) => e.image);
+        return { ...c, image: withImg?.image ?? CATEGORY_FALLBACK, count: inCat.length };
+      }),
+    [episodes],
+  );
+
+  // Category tile → faceted filters → search → sort.
+  const results = useMemo(() => {
+    const filtered = episodes.filter(
+      (e) => (!category || categoryOf(e) === category) && matchesFilters(e, selected) && (!q || matchesQuery(e, q)),
+    );
+    return [...filtered].sort(sorters[sort]);
+  }, [episodes, category, selected, q, sort]);
 
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
@@ -120,14 +305,91 @@ export default function PodcastsPage() {
         <Text style={styles.h1}>Podcasts</Text>
         <Text style={styles.subtitle}>Alle afsnit af PL Showet — analyser, transferrygter og snak fra klublivet.</Text>
 
+        {/* Category tiles */}
+        <View style={styles.catRow}>
+          {tiles.map((t) => {
+            const active = category === t.key;
+            return (
+              <Pressable
+                key={t.key}
+                onPress={() => setCategory(active ? null : t.key)}
+                style={[styles.catTile, active && styles.catTileActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Image source={{ uri: t.image }} style={styles.catImg} resizeMode="cover" />
+                <View style={styles.catOverlay} />
+                <View style={styles.catLabelWrap}>
+                  <Text style={styles.catLabel}>{t.label}</Text>
+                  <Text style={styles.catCount}>{t.count} afsnit</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        {/* Search + sort */}
+        <View style={styles.topControls}>
+          <View style={styles.searchBox}>
+            <IconSearch size={18} color={GRAY} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Søg efter afsnit…"
+              placeholderTextColor="rgba(156,163,175,0.7)"
+              style={styles.searchInput}
+              returnKeyType="search"
+            />
+          </View>
+          <SortMenu value={sort} onChange={setSort} />
+        </View>
+
+        {/* Filter chips */}
+        <View style={styles.filterRow}>
+          {FILTER_GROUPS.map((group, gi) => (
+            <View key={group.title} style={styles.filterGroup}>
+              {group.chips.map((c) => {
+                const active = selected.has(c.key);
+                return (
+                  <Pressable
+                    key={c.key}
+                    onPress={() => toggleFilter(c.key)}
+                    style={[styles.chip, active && styles.chipActive]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{c.label}</Text>
+                  </Pressable>
+                );
+              })}
+              {gi < FILTER_GROUPS.length - 1 && <View style={styles.groupDivider} />}
+            </View>
+          ))}
+
+          {(selected.size > 0 || !!category) && (
+            <Pressable
+              onPress={() => {
+                setSelected(new Set());
+                setCategory(null);
+              }}
+              style={styles.clearChip}
+              accessibilityRole="button"
+            >
+              <IconX size={13} color={GRAY} />
+              <Text style={styles.clearChipText}>Ryd filtre</Text>
+            </Pressable>
+          )}
+        </View>
+
         {isLoading ? (
           <View style={styles.loadingWrap} />
+        ) : results.length === 0 ? (
+          <Text style={styles.emptyText}>Ingen afsnit matcher dine filtre.</Text>
         ) : (
           <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
-            {contentItems.map((item) => {
-              const key = isEpisode(item) ? `ep-${item.id}` : `col-${item.data.id}`;
-              return <EpisodeCard key={key} item={item} onPlay={handlePlay} isMember={isMember} />;
-            })}
+            {results.map((ep) => (
+              <EpisodeCard key={`ep-${ep.id}`} item={ep} onPlay={handlePlay} isMember={isMember} />
+            ))}
           </View>
         )}
       </View>
@@ -175,11 +437,215 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: GRAY,
     lineHeight: 22,
-    marginBottom: 32,
+    marginBottom: 28,
     maxWidth: 560,
   },
   loadingWrap: {
     height: 200,
+  },
+  emptyText: {
+    fontFamily: "Lato",
+    fontSize: 14,
+    color: GRAY,
+    paddingVertical: 40,
+  },
+
+  // ── Category tiles ───────────────────────────────────────
+  catRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 14,
+    marginBottom: 28,
+  },
+  catTile: {
+    flexGrow: 1,
+    flexBasis: 200,
+    minWidth: 170,
+    aspectRatio: 16 / 9,
+    borderRadius: 12,
+    overflow: "hidden",
+    position: "relative",
+    borderWidth: 2,
+    borderColor: BORDER,
+    _web: { cursor: "pointer" as any },
+  },
+  catTileActive: {
+    borderColor: GOLD,
+  },
+  catImg: {
+    ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
+  },
+  catOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(14,10,22,0.45)",
+    _web: {
+      background: "linear-gradient(to top, rgba(14,10,22,0.94) 0%, rgba(14,10,22,0.2) 55%, rgba(14,10,22,0.12) 100%)" as any,
+    },
+  },
+  catLabelWrap: {
+    position: "absolute",
+    left: 14,
+    right: 14,
+    bottom: 12,
+  },
+  catLabel: {
+    fontFamily: "GoboldBold",
+    fontSize: 16,
+    color: CLOUD,
+    letterSpacing: 0.3,
+  },
+  catCount: {
+    fontFamily: "LatoBold",
+    fontSize: 10,
+    color: GOLD,
+    letterSpacing: 0.5,
+    marginTop: 2,
+    textTransform: "uppercase",
+  },
+
+  // ── Search + sort ────────────────────────────────────────
+  topControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 12,
+    marginBottom: 16,
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    height: 46,
+    flex: 1,
+    minWidth: 240,
+    maxWidth: 460,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: "Lato",
+    fontSize: 15,
+    color: CLOUD,
+    height: "100%",
+    _web: { outlineStyle: "none" as any },
+  },
+  sortWrap: {
+    position: "relative",
+    zIndex: 20,
+  },
+  sortBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: 46,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: PANEL,
+    _web: { cursor: "pointer" as any },
+  },
+  sortBtnText: {
+    fontFamily: "LatoBold",
+    fontSize: 13,
+    color: CLOUD,
+  },
+  sortMenu: {
+    position: "absolute",
+    top: 52,
+    right: 0,
+    minWidth: 200,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 10,
+    paddingVertical: 6,
+    zIndex: 30,
+    _web: { boxShadow: "0 12px 32px rgba(0,0,0,0.5)" as any },
+  },
+  sortItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    _web: { cursor: "pointer" as any },
+  },
+  sortItemText: {
+    fontFamily: "Lato",
+    fontSize: 14,
+    color: GRAY,
+  },
+  sortItemTextActive: {
+    fontFamily: "LatoBold",
+    color: CLOUD,
+  },
+
+  // ── Filter chips ─────────────────────────────────────────
+  filterRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 28,
+  },
+  filterGroup: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+  },
+  groupDivider: {
+    width: 1,
+    height: 20,
+    backgroundColor: BORDER,
+    marginHorizontal: 4,
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    height: 34,
+    justifyContent: "center",
+    backgroundColor: PANEL,
+    _web: { cursor: "pointer" as any },
+  },
+  chipActive: {
+    backgroundColor: GOLD,
+    borderColor: GOLD,
+  },
+  chipText: {
+    fontFamily: "LatoBold",
+    fontSize: 12,
+    letterSpacing: 0.4,
+    color: GRAY,
+  },
+  chipTextActive: {
+    color: DARK,
+  },
+  clearChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    height: 34,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    _web: { cursor: "pointer" as any },
+  },
+  clearChipText: {
+    fontFamily: "LatoBold",
+    fontSize: 12,
+    letterSpacing: 0.4,
+    color: GRAY,
   },
 
   // ── Grid ─────────────────────────────────────────────────

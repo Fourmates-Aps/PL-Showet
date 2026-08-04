@@ -10,7 +10,7 @@ import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
 import { IconArrowRight, IconChevronRight, IconGift, IconLock, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
 import { router } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only feed uses RN Text directly (matches sibling web screens); the themed @/components/text/Text isn't needed here.
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -115,7 +115,23 @@ export default function HomeFeed() {
   const [cardOpen, setCardOpen] = useState(false);
   const [cardHover, setCardHover] = useState(false);
 
-  const contentItems = rawItems.filter((item) => isEpisode(item) || isCollection(item)) as (Episode | Collection)[];
+  // Flatten to individual episodes so each card carries its own premium flag — a
+  // collection card badges premium but plays its newest (often free) episode, so
+  // a non-member could hear premium content "in full". As episodes, premium ones
+  // render locked and hit the 30s preview cap; free ones play in full.
+  const contentItems = useMemo(() => {
+    const flat: Episode[] = [];
+    const seen = new Set<number>();
+    for (const item of rawItems) {
+      if (isCollection(item)) {
+        for (const ep of item.episodes) if (!seen.has(ep.id)) (seen.add(ep.id), flat.push(ep));
+      } else if (isEpisode(item) && !seen.has(item.id)) {
+        seen.add(item.id);
+        flat.push(item);
+      }
+    }
+    return flat.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)).slice(0, 12);
+  }, [rawItems]);
 
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
@@ -258,10 +274,9 @@ export default function HomeFeed() {
           </View>
 
           <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
-            {contentItems.map((item) => {
-              const key = isEpisode(item) ? `ep-${item.id}` : `col-${item.data.id}`;
-              return <EpisodeCard key={key} item={item} onPlay={handlePlay} isMember={isMember} />;
-            })}
+            {contentItems.map((ep) => (
+              <EpisodeCard key={`ep-${ep.id}`} item={ep} onPlay={handlePlay} isMember={isMember} />
+            ))}
           </View>
         </View>
       </ScrollView>

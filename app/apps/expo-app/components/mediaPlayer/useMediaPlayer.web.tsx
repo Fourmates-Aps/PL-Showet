@@ -31,6 +31,11 @@ export type MediaType = "Audio" | "Video";
 /** Below this width the single control row can't fit; the dock stacks instead. */
 const NARROW_BP = 720;
 
+/** Non-members hear the first {@link PREVIEW_SECONDS}s of premium audio, then hit
+ *  the paywall — same UX as the public site. Client-side cap (see the preview
+ *  enforcement note in api/content.ts). */
+const PREVIEW_SECONDS = 30;
+
 type MediaPlayerContextType = {
   bottomSheetRef: null;
   Chromecast: {
@@ -198,11 +203,16 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
   const load = useCallback(
     (next: Content, autoPlay = true) => {
-      const isNotAllowedToPlay = next.premium && !isMember;
+      // Premium audio loads for non-members as a 30s preview (the docked bar caps
+      // it and surfaces the paywall). Premium video still routes straight to the
+      // paywall here — its preview lives in the fullscreen video overlay.
+      const isVideoContent = next.content_type === "Video" || !!next.video_playback_id;
+      const blockAsVideoPaywall = next.premium && !isMember && isVideoContent;
+      const isPreview = next.premium && !isMember;
 
-      track("CONTENT_PLAY_ATTEMPT", { success: !isNotAllowedToPlay, ...next });
+      track("CONTENT_PLAY_ATTEMPT", { success: !blockAsVideoPaywall, preview: isPreview, ...next });
 
-      if (isNotAllowedToPlay) {
+      if (blockAsVideoPaywall) {
         subscribe({ source: "media_player" });
         return;
       }
@@ -270,6 +280,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         mediaElementRef={mediaElementRef}
         media={media}
         isVideo={isVideo}
+        isMember={isMember}
+        onUpgrade={() => subscribe({ source: "media_player" })}
         isOpen={isOpen}
         isPlaying={isPlaying}
         isLoading={isLoading}
@@ -302,6 +314,8 @@ interface WebPlayerBarProps {
   mediaElementRef: React.RefObject<HTMLVideoElement | null>;
   media: Content | null;
   isVideo: boolean;
+  isMember: boolean;
+  onUpgrade: () => void;
   isOpen: boolean;
   isPlaying: boolean;
   isLoading: boolean;
@@ -328,6 +342,8 @@ const WebPlayerBar = ({
   mediaElementRef,
   media,
   isVideo,
+  isMember,
+  onUpgrade,
   isOpen,
   isPlaying,
   isLoading,
@@ -344,6 +360,7 @@ const WebPlayerBar = ({
 }: WebPlayerBarProps) => {
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [previewEnded, setPreviewEnded] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < NARROW_BP);
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
@@ -394,6 +411,7 @@ const WebPlayerBar = ({
     readyFiredRef.current = false;
     setIsLoading(true);
     setProgress(0);
+    setPreviewEnded(false);
 
     const handleReady = () => {
       if (readyFiredRef.current) return;
@@ -429,6 +447,20 @@ const WebPlayerBar = ({
 
   const artwork = media.image ?? `https://image.mux.com/${media.playback_id}/thumbnail.jpg`;
 
+  // Non-members get a 30s preview of premium audio, then the paywall — the same
+  // gate the public player enforces. This is the last line of defence: even if an
+  // upstream guard is bypassed and a premium track reaches the dock, it can't play
+  // in full for a non-member.
+  const isPreviewLocked = !isMember && !!media.premium;
+  const seekMax = isPreviewLocked ? PREVIEW_SECONDS : duration || 0;
+
+  // Member players are minted from the club's gold: a warmer panel, a gold top
+  // edge, a crest-marked status line and a glowing gold play button. Free players
+  // keep the flat, utilitarian dark bar. The one signature is the play button.
+  const GOLD = "#DFB50C";
+  const GOLD_SOFT = "#F4D77A";
+  const iconColor = isMember ? GOLD_SOFT : "#FAF9FB";
+
   return (
     <div
       style={{
@@ -438,10 +470,12 @@ const WebPlayerBar = ({
         // Dock above the bottom tab bar rather than covering it.
         bottom: spacing.navigation.height + spacing.navigation.safeAreaInset,
         zIndex: 1000,
-        background: "#0D0013",
-        borderTop: "1px solid #2a1f33",
+        background: isMember ? "linear-gradient(180deg, #1A0E26 0%, #0D0013 62%)" : "#0D0013",
+        borderTop: isMember ? "1px solid rgba(223,181,12,0.55)" : "1px solid #2a1f33",
         color: "#FAF9FB",
-        boxShadow: "0 -8px 24px rgba(0,0,0,0.45)",
+        boxShadow: isMember
+          ? "0 -10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(244,215,122,0.16)"
+          : "0 -8px 24px rgba(0,0,0,0.45)",
         display: "flex",
         flexDirection: "column",
       }}
@@ -466,12 +500,62 @@ const WebPlayerBar = ({
         onCanPlay={() => setIsLoading(false)}
         onDurationChange={(e) => setDuration((e.target as HTMLVideoElement).duration)}
         onTimeUpdate={(e) => {
-          const t = (e.target as HTMLVideoElement).currentTime;
+          const el = e.target as HTMLVideoElement;
+          const t = el.currentTime;
+          if (isPreviewLocked && t >= PREVIEW_SECONDS) {
+            el.pause();
+            el.currentTime = PREVIEW_SECONDS;
+            setProgress(PREVIEW_SECONDS);
+            setCurrentTime(PREVIEW_SECONDS);
+            setPreviewEnded(true);
+            setIsPlaying(false);
+            return;
+          }
           setProgress(t);
           setCurrentTime(t);
         }}
         onEnded={onEnded}
       />
+
+      {previewEnded && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: "10px 16px",
+            maxWidth: 900,
+            width: "100%",
+            margin: "0 auto",
+            boxSizing: "border-box",
+            borderBottom: "1px solid rgba(223,181,12,0.4)",
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>Forhåndsvisningen er slut</div>
+            <div style={{ fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
+          </div>
+          <button
+            type="button"
+            onClick={onUpgrade}
+            style={{
+              background: "#DFB50C",
+              color: "#0D0013",
+              border: "none",
+              borderRadius: 3,
+              padding: "10px 18px",
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: 1,
+              cursor: "pointer",
+              flexShrink: 0,
+              textTransform: "uppercase",
+            }}
+          >
+            Bliv medlem
+          </button>
+        </div>
+      )}
 
       {renderBar()}
     </div>
@@ -484,10 +568,17 @@ const WebPlayerBar = ({
         alt=""
         width={44}
         height={44}
-        style={{ borderRadius: 8, objectFit: "cover", background: "#1a1020", flexShrink: 0 }}
+        style={{
+          borderRadius: 8,
+          objectFit: "cover",
+          background: "#1a1020",
+          flexShrink: 0,
+          ...(isMember ? { border: `1.5px solid ${GOLD}`, boxShadow: "0 0 12px rgba(223,181,12,0.35)" } : null),
+        }}
       />
     );
 
+    const collection = media.collection ?? (isVideo ? "Video" : "Podcast");
     const meta = (
       <div style={{ minWidth: 0, flex: "0 1 220px" }}>
         <div
@@ -501,7 +592,25 @@ const WebPlayerBar = ({
         >
           {media.title}
         </div>
-        <div style={{ fontSize: 12, opacity: 0.6 }}>{media.collection ?? (isVideo ? "Video" : "Podcast")}</div>
+        {isMember ? (
+          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3, minWidth: 0 }}>
+            <img src="/images/pllogo.png" alt="" width={13} height={13} style={{ objectFit: "contain", flexShrink: 0 }} />
+            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1.2, color: GOLD }}>MEDLEM</span>
+            <span
+              style={{
+                fontSize: 11,
+                opacity: 0.5,
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              · {collection}
+            </span>
+          </div>
+        ) : (
+          <div style={{ fontSize: 12, opacity: 0.6 }}>{collection}</div>
+        )}
       </div>
     );
 
@@ -518,26 +627,31 @@ const WebPlayerBar = ({
           height: 36,
           border: "none",
           background: "transparent",
-          color: "#FAF9FB",
+          color: iconColor,
           cursor: "pointer",
           flexShrink: 0,
         }}
       >
-        <IconRewindBackward15 size={22} color="#FAF9FB" />
+        <IconRewindBackward15 size={22} color={iconColor} />
       </button>
     );
 
     const play = (
       <button
         type="button"
-        onClick={onTogglePlay}
-        aria-label={isPlaying ? "Pause" : "Afspil"}
+        onClick={previewEnded ? onUpgrade : onTogglePlay}
+        aria-label={previewEnded ? "Bliv medlem" : isPlaying ? "Pause" : "Afspil"}
         style={{
           width: 44,
           height: 44,
           borderRadius: "50%",
           border: "none",
-          background: "#DFB50C",
+          // Signature: the member play button is a minted gold coin — gold
+          // gradient, a bright ring and a soft glow. Free players get a flat disc.
+          background: isMember
+            ? "radial-gradient(circle at 34% 28%, #F4D77A 0%, #DFB50C 56%, #B8930A 100%)"
+            : "#DFB50C",
+          boxShadow: isMember ? "0 0 0 1px rgba(244,215,122,0.7), 0 4px 18px rgba(223,181,12,0.5)" : "none",
           color: "#130019",
           cursor: "pointer",
           fontSize: 18,
@@ -547,7 +661,7 @@ const WebPlayerBar = ({
           justifyContent: "center",
         }}
       >
-        {isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+        {previewEnded ? "🔒" : isLoading ? "…" : isPlaying ? "❚❚" : "►"}
       </button>
     );
 
@@ -564,12 +678,12 @@ const WebPlayerBar = ({
           height: 36,
           border: "none",
           background: "transparent",
-          color: "#FAF9FB",
+          color: iconColor,
           cursor: "pointer",
           flexShrink: 0,
         }}
       >
-        <IconRewindForward15 size={22} color="#FAF9FB" />
+        <IconRewindForward15 size={22} color={iconColor} />
       </button>
     );
 
@@ -581,10 +695,10 @@ const WebPlayerBar = ({
         style={{
           minWidth: 40,
           height: 30,
-          border: "1px solid rgba(255,255,255,0.22)",
+          border: isMember ? "1px solid rgba(223,181,12,0.5)" : "1px solid rgba(255,255,255,0.22)",
           borderRadius: 15,
           background: "transparent",
-          color: "#FAF9FB",
+          color: isMember ? GOLD_SOFT : "#FAF9FB",
           cursor: "pointer",
           fontSize: 12,
           fontWeight: 700,
@@ -602,18 +716,20 @@ const WebPlayerBar = ({
         <input
           type="range"
           min={0}
-          max={duration || 0}
+          max={seekMax}
           step={1}
-          value={Math.min(progress, duration || 0)}
+          value={Math.min(progress, seekMax)}
           onChange={(e) => {
-            const t = Number(e.target.value);
+            // In preview the timeline is clamped to the 30s window.
+            const t = Math.min(Number(e.target.value), seekMax);
             setProgress(t);
             onSeek(t);
+            if (isPreviewLocked && t < PREVIEW_SECONDS) setPreviewEnded(false);
           }}
           style={{ flex: 1, accentColor: "#DFB50C", cursor: "pointer" }}
           aria-label="Søgning"
         />
-        <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(duration)}</span>
+        <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(seekMax)}</span>
       </div>
     );
 

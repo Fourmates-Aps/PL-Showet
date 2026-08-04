@@ -5,10 +5,46 @@ import { useQuery } from "@tanstack/react-query";
 
 type PublicContentType = "Audio" | "Video";
 
+// Public/anon reads select an explicit column list that OMITS the premium
+// `signed_playback_id` / `video_signed_playback_id`. Those are the keys to the
+// full premium streams; non-members never need them (the public players only use
+// the public `playback_id` for the 30s preview), so we don't ship them to anon
+// clients. The public `playback_id` is still returned so the preview can play —
+// the 30s cap for premium remains a client-side UX gate. NOTE: this is
+// defense-in-depth, not full enforcement: the `content` table's RLS is
+// `USING (true)`, so a hand-crafted anon query could still request the signed
+// columns, and the public preview stream is the full episode capped in the
+// player. Truly masking the preview server-side needs a separate 30s Mux preview
+// asset per premium episode (a preview_playback_id) — deferred by decision.
+const PUBLIC_CONTENT_COLUMNS = [
+  "blurhash",
+  "collection",
+  "content_type",
+  "created_at",
+  "description",
+  "duration",
+  "episode",
+  "featured",
+  "hidden",
+  "id",
+  "image",
+  "orientation",
+  "playback_id",
+  "premium",
+  "published",
+  "season",
+  "tag",
+  "title",
+  "type",
+  "video_playback_id",
+  "video_premium",
+].join(", ");
+
 /**
  * Anon-safe read of published content for the public marketing pages. The
  * `content` table is readable by all users (RLS `USING (true)`); this only
- * returns published, non-hidden rows and never touches playback/streaming.
+ * returns published, non-hidden rows and excludes the premium signed playback
+ * ids (see {@link PUBLIC_CONTENT_COLUMNS}).
  */
 export const getPublicContent = async ({
   contentType,
@@ -19,7 +55,7 @@ export const getPublicContent = async ({
 }): Promise<Episode[]> => {
   let query = supabase
     .from("content")
-    .select("*")
+    .select(PUBLIC_CONTENT_COLUMNS)
     .eq("published", true)
     .eq("hidden", false)
     .order("created_at", { ascending: false });
@@ -29,7 +65,7 @@ export const getPublicContent = async ({
 
   const { data } = await query.throwOnError();
 
-  return data as Episode[];
+  return data as unknown as Episode[];
 };
 
 export const usePublicPodcasts = () =>

@@ -30,10 +30,6 @@ export const Hero = () => {
 
         <View style={styles.posterContent}>
           <View ref={titleRef}>
-            <View style={styles.kickerRow}>
-              <View style={styles.onAirDot} />
-              <Text style={styles.kicker}>NYT AFSNIT HVER UGE</Text>
-            </View>
             <Text style={styles.posterHeadline}>
               Velkommen til det danske{' '}
               <Text style={styles.headlineGold}>Premier League-klubhus!</Text>
@@ -320,59 +316,39 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'flex-end',
     paddingHorizontal: 24,
-    paddingTop: 48,
-    paddingBottom: 44,
-  },
-  // Signature: an "on-air" status dot — a podcast is on air, refreshed weekly.
-  kickerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    marginBottom: 16,
-  },
-  onAirDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#D0AE55',
-    _web: { boxShadow: '0 0 0 4px rgba(208,174,85,0.18)' as any },
-  },
-  kicker: {
-    fontFamily: 'InterSemiBold',
-    fontSize: 11,
-    letterSpacing: 2.5,
-    color: '#D0AE55',
+    paddingTop: 40,
+    paddingBottom: 34,
   },
   posterHeadline: {
     fontFamily: 'Anton',
-    fontSize: 36,
-    lineHeight: 40,
+    fontSize: 29,
+    lineHeight: 33,
     color: '#FAF9FB',
-    letterSpacing: -0.6,
+    letterSpacing: -0.4,
   },
   posterSub: {
     fontFamily: 'Inter',
-    fontSize: 15,
-    lineHeight: 24,
+    fontSize: 13,
+    lineHeight: 20,
     color: 'rgba(250,249,251,0.72)',
-    marginTop: 16,
-    marginBottom: 30,
+    marginTop: 12,
+    marginBottom: 22,
     maxWidth: 460,
   },
   posterCtaCol: {
-    gap: 12,
+    gap: 10,
   },
   posterPrimaryBtn: {
     backgroundColor: '#D0AE55',
     borderRadius: 4,
-    paddingVertical: 16,
+    paddingVertical: 13,
     alignItems: 'center',
   },
   posterGhostBtn: {
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.3)',
     borderRadius: 4,
-    paddingVertical: 15,
+    paddingVertical: 12,
     alignItems: 'center',
     backgroundColor: 'rgba(255,255,255,0.05)',
   },

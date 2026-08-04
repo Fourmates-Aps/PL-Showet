@@ -4,6 +4,7 @@ import { Episode } from "@/types/Content";
 import { formatDate } from "@/utils/formatDate";
 import { prettyFormatTime } from "@/utils/formatTime";
 import { isWeb } from "@/utils/isIOS";
+import { useIsMember } from "@/utils/useUserProfile";
 import { wait } from "@/utils/wait";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
@@ -100,7 +101,7 @@ export const EpisodeList = ({ style, data, loading }: EpisodeListProps) => {
     transform: [{ translateY: (1 - animatedOpacity.value) * dimension.core[150] }],
   }));
 
-  const userIsMember = true;
+  const userIsMember = useIsMember();
 
   const handlePress = async (episode: Content) => {
     if (!episode.published) return;
