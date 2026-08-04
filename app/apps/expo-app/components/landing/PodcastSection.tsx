@@ -108,7 +108,7 @@ export const PodcastSection = () => {
           <Text style={[styles.sectionTitle, isDesktop && styles.sectionTitleDesktop]}>
             NYESTE PODCASTS
           </Text>
-          <Pressable onPress={() => router.push('/podcasts')} style={styles.seeAllRow}>
+          <Pressable onPress={() => router.push('/oplev-podcasts')} style={styles.seeAllRow}>
             <Text style={styles.seeAll}>SE ALLE PODCASTS</Text>
             <IconArrowRight size={13} color="rgba(250,249,251,0.45)" />
           </Pressable>
@@ -120,7 +120,7 @@ export const PodcastSection = () => {
           ))}
         </View>
 
-        <Pressable style={styles.seeAllBtn} onPress={() => router.push('/podcasts')}>
+        <Pressable style={styles.seeAllBtn} onPress={() => router.push('/oplev-podcasts')}>
           <Text style={styles.seeAllBtnText}>Se alle podcasts</Text>
           <IconArrowRight size={15} color="#0D0013" />
         </Pressable>

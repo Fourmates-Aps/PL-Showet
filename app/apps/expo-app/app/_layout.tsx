@@ -75,7 +75,7 @@ const Layout = () => {
           <Stack.Screen name="welcome" />
           <Stack.Screen name="oplev-rejser" />
           <Stack.Screen name="oplev-fixtures" />
-          <Stack.Screen name="podcasts" />
+          <Stack.Screen name="oplev-podcasts" />
           <Stack.Screen name="priser" />
           <Stack.Screen name="om-pl-showet" />
           <Stack.Screen name="auth" options={{ presentation: "modal" }} />

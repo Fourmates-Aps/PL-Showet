@@ -78,7 +78,7 @@ const GOLD = '#D0AE55';
 
 const PARTNERS: { name: string; logo: string }[] = [
   { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png' },
-  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/oip.webp' },
+  { name: 'The Old Irish Pub', logo: '/images/app/sponsors/Shop-designs.png' },
   { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png' },
   { name: 'Telmore', logo: '/images/app/sponsors/telmore.png' },
 ];

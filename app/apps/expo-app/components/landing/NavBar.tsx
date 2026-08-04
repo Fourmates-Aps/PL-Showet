@@ -12,7 +12,7 @@ const NAV_LINKS = ['PODCASTS', 'FIXTURES', 'REJSER', 'BLIV MEDLEM', 'OM PL SHOWE
 // the component (see `routeFor`): the game route is protected, so a logged-out
 // visitor is sent to login rather than bounced to /welcome by the auth guard.
 const NAV_ROUTES: Record<string, string> = {
-  PODCASTS: '/podcasts',
+  PODCASTS: '/oplev-podcasts',
   REJSER: '/oplev-rejser',
   'BLIV MEDLEM': '/priser',
   'OM PL SHOWET': '/om-pl-showet',
@@ -29,8 +29,11 @@ export const NavBar = () => {
   const didCompleteOnboarding = useSelector(userSelectors.selectDidCompleteOnboarding);
   const canPlay = isSignedIn && didCompleteOnboarding;
 
-  const routeFor = (link: string) =>
-    link === 'FIXTURES' ? (canPlay ? '/fixtures' : '/auth') : (NAV_ROUTES[link] ?? '/auth');
+  const routeFor = (link: string) => {
+    if (link === 'FIXTURES') return canPlay ? '/fixtures' : '/auth';
+    if (link === 'PODCASTS' && canPlay) return '/podcasts';
+    return NAV_ROUTES[link] ?? '/auth';
+  };
 
   const go = (href: string) => {
     setMenuOpen(false);

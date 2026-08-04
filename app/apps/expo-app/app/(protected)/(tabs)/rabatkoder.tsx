@@ -39,7 +39,7 @@ const DEALS: Deal[] = [
   {
     key: "oip",
     name: "OLD IRISH PUB",
-    image: { uri: "/images/app/sponsors/oip.webp" },
+    image: { uri: "/images/app/sponsors/Shop-designs.png" },
     imageMode: "contain",
     imageBg: "#0D0013",
     headline: "PS. Du får første øl/vand gratis på Old Irish Pub hver lørdag inden kl 13!",
