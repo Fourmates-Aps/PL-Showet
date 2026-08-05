@@ -6,17 +6,21 @@ import Svg, { Defs, Path, Text as SvgText, TextPath } from "react-native-svg";
 import QRCode from "react-native-qrcode-svg";
 import { StyleSheet } from "react-native-unistyles";
 import { Text } from "@/components/text/Text";
-import { core } from "@/theme/color/core";
+import { clubs } from "@/types/club";
 import { Profile } from "@/types/Profile";
 
-/* Same layout as the reference card (400×500, spinning seal), but themed to the
-   PL Showet app: a deep-purple surface with a gold membership seal + gold foil
-   strip, echoing the app's purple/gold palette instead of the reference red. */
-const CARD_GRADIENT = [core["purple-900"], core["purple-700"]] as const; // #2D0539 → #56026F
-const STRIP_GRADIENT = [core["gold-700"], core["gold-400"], core["gold-700"]] as const; // gold foil
-const GOLD = core["gold-400"];
-const CLOUD = core["neutral-100"];
-const QR_DARK = core["purple-900"];
+/* Same layout as before (400×500, spinning gold seal, centred photo, gold foil
+   strip, QR panel) — re-themed from the old purple surface to the app's dark +
+   gold dashboard palette, with a faint club-crest watermark and the member
+   number added as premium touches. */
+const DARK = "#0E0A16";
+const PANEL = "#1C1625";
+const GOLD = "#F2C94C";
+const CLOUD = "#FAF9FB";
+
+const CARD_GRADIENT = ["#241F30", DARK] as const; // deep charcoal, replacing the old purple
+const STRIP_GRADIENT = ["#B8930A", GOLD, "#B8930A"] as const; // gold foil
+const QR_DARK = DARK;
 
 const SPIN_MS = 10000;
 
@@ -38,19 +42,26 @@ const initialsOf = (name: string) =>
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
 
+const memberNumberFor = (id?: string | null) => {
+  if (!id) return "#PLS-00000";
+  const n = parseInt(id.replace(/-/g, "").slice(-5), 16) % 100000;
+  return `#PLS-${String(n).padStart(5, "0")}`;
+};
+
 interface MembershipCardProps {
   profile: Profile;
 }
 
 /**
- * Digital PL Klubben membership card. Keeps the reference card's fixed 400×500
- * layout — a badge ring spinning around a static centred photo, a strip, and a
- * light code panel — but themed to the PL Showet app: deep-purple surface, a gold
- * membership seal (gold ring text + gold photo frame) and a gold foil strip. The
- * spin pauses under reduced motion. Native + web.
+ * Digital PL Klubben membership card. Fixed 400×500 layout — a gold badge ring
+ * spinning around a static centred photo, a gold foil strip, and a QR panel —
+ * themed to the PL Showet app's dark + gold dashboard. The spin pauses under
+ * reduced motion. Native + web.
  */
 export const MembershipCard = ({ profile }: MembershipCardProps) => {
   const name = profile.full_name || profile.public_name || "Medlem";
+  const memberNumber = memberNumberFor(profile.id);
+  const fanClub = profile.fan_of ? clubs[profile.fan_of as keyof typeof clubs] : null;
 
   const spin = useSharedValue(0);
   const reducedMotion = useReducedMotion();
@@ -65,6 +76,9 @@ export const MembershipCard = ({ profile }: MembershipCardProps) => {
   return (
     <View style={styles.card}>
       <LinearGradient colors={CARD_GRADIENT} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.bg} />
+
+      {/* Faint club-crest watermark */}
+      {!!fanClub?.logo && <Image source={fanClub.logo} style={styles.watermark} resizeMode="contain" />}
 
       {/* Spinning gold seal ring */}
       <View style={styles.badgeWrap} pointerEvents="none">
@@ -93,11 +107,12 @@ export const MembershipCard = ({ profile }: MembershipCardProps) => {
         )}
       </View>
 
-      {/* Name */}
+      {/* Name + member number */}
       <View style={styles.info} pointerEvents="none">
         <Text style={styles.name} numberOfLines={1}>
           {name}
         </Text>
+        <Text style={styles.memberNo}>{memberNumber}</Text>
       </View>
 
       {/* Gold foil strip */}
@@ -124,12 +139,23 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.09)",
-    backgroundColor: core["purple-900"],
-    boxShadow: "0 20px 52px rgba(13,0,19,0.5)",
+    borderColor: "rgba(242,201,76,0.28)",
+    backgroundColor: DARK,
+    boxShadow: "0 24px 60px rgba(0,0,0,0.55)",
   },
   bg: {
     ...StyleSheet.absoluteFillObject,
+  },
+  watermark: {
+    position: "absolute",
+    top: 214,
+    left: 0,
+    right: 0,
+    alignSelf: "center",
+    width: 220,
+    height: 220,
+    opacity: 0.05,
+    zIndex: 1,
   },
   badgeWrap: {
     position: "absolute",
@@ -157,7 +183,7 @@ const styles = StyleSheet.create({
     borderRadius: PHOTO / 2,
     borderWidth: 3,
     borderColor: GOLD,
-    backgroundColor: core["purple-800"],
+    backgroundColor: PANEL,
   },
   photoFallback: {
     alignItems: "center",
@@ -187,6 +213,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
     color: CLOUD,
   },
+  memberNo: {
+    fontFamily: "InterBold",
+    fontSize: 12,
+    letterSpacing: 2.5,
+    textAlign: "center",
+    color: GOLD,
+    marginTop: 8,
+  },
   strip: {
     position: "absolute",
     bottom: 140,
@@ -202,7 +236,7 @@ const styles = StyleSheet.create({
     fontFamily: "Anton",
     fontSize: 12,
     letterSpacing: 1.2,
-    color: "rgba(45,5,57,0.72)",
+    color: "rgba(14,10,22,0.78)",
     textTransform: "uppercase",
   },
   bottomCode: {
