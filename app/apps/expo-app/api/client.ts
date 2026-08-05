@@ -45,13 +45,17 @@ type ConfigQueryKey =
 type NotificationQueryKey =
   'notifications';
 
+type TravelQueryKey =
+  'travel_deals';
+
 export type QueryKey = [
   FixturesQueryKey |
   SubscriptionQueryKey |
   ProfileQueryKey |
   ContentQueryKey |
   ConfigQueryKey |
-  NotificationQueryKey,
+  NotificationQueryKey |
+  TravelQueryKey,
   ...ReadonlyArray<unknown>
 ];
 
