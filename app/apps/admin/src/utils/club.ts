@@ -26,4 +26,42 @@ export const clubColors = {
   "WAT": "#003399",
   "WHU": "#920232",
   "WOL": "#E3A302",
+  "COV": "#0179AE",
+  "HUL": "#F5A216",
 };
+
+// Code → display name for the `Club` enum. Mirrors apps/expo-app/types/club.ts
+// (kept here because the admin app can't import from the expo workspace).
+export const clubNames: Record<string, string> = {
+  ARS: "Arsenal",
+  AVL: "Aston Villa",
+  BOU: "Bournemouth",
+  BRE: "Brentford",
+  BHA: "Brighton",
+  BUR: "Burnley",
+  CHE: "Chelsea",
+  CRY: "Crystal Palace",
+  EVE: "Everton",
+  FUL: "Fulham",
+  IPS: "Ipswich",
+  LEE: "Leeds",
+  LEI: "Leicester",
+  LIV: "Liverpool",
+  LUT: "Luton",
+  MCI: "Man City",
+  MUN: "Man United",
+  NEW: "Newcastle",
+  NFO: "Nottingham Forest",
+  SHU: "Sheffield United",
+  SOU: "Southampton",
+  STO: "Stoke",
+  SUN: "Sunderland",
+  TOT: "Spurs",
+  WAT: "Watford",
+  WHU: "West Ham",
+  WOL: "Wolves",
+  COV: "Coventry",
+  HUL: "Hull",
+};
+
+export const clubName = (code?: string | null) => (code ? (clubNames[code] ?? code) : "Ukendt");

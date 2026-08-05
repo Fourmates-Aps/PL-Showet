@@ -38,10 +38,26 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Members',
+    url: '/dashboard/members',
+    icon: 'user',
+    shortcut: ['n', 'm'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Fixtures',
     url: '/dashboard/fixtures',
     icon: 'trophy',
     shortcut: ['n', 'f'],
+    isActive: false,
+    items: []
+  },
+  {
+    title: 'Fixtures Stats',
+    url: '/dashboard/fixtures/reporting',
+    icon: 'reportAnalytics',
+    shortcut: ['n', 's'],
     isActive: false,
     items: []
   },
