@@ -605,9 +605,12 @@ const styles = StyleSheet.create({
   },
 
   // ── Grid ─────────────────────────────────────────────────
+  // Mobile-first: single stretched column (cards fill the width). Desktop
+  // switches to an auto-fill CSS grid. The old base used flex-wrap with no card
+  // width, so each card shrank to its title's intrinsic width — inconsistent,
+  // some tiny.
   grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "column",
     gap: 16,
   },
   gridDesktop: {
@@ -636,7 +639,9 @@ const styles = StyleSheet.create({
   cardImageWrap: {
     position: "relative",
     overflow: "hidden",
-    _web: { aspectRatio: "16/10" as any },
+    // Web drives height from the 16:10 aspect ratio so full-width mobile cards and
+    // narrower desktop grid cells both stay proportional; native keeps a fixed height.
+    _web: { aspectRatio: "16/10" as any, height: "auto" as any, width: "100%" as any },
     height: 150,
   },
   cardImage: {

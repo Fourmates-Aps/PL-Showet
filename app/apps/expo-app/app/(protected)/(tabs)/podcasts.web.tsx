@@ -458,9 +458,11 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   catTile: {
+    // flexBasis 150 → phones show a compact 2-up grid; with only four tiles they
+    // still sit on one row on desktop (flexGrow stretches them to fill).
     flexGrow: 1,
-    flexBasis: 200,
-    minWidth: 170,
+    flexBasis: 150,
+    minWidth: 140,
     aspectRatio: 16 / 9,
     borderRadius: 12,
     overflow: "hidden",
@@ -649,9 +651,12 @@ const styles = StyleSheet.create({
   },
 
   // ── Grid ─────────────────────────────────────────────────
+  // Mobile-first: single stretched column (cards fill the width). Desktop
+  // switches to an auto-fill CSS grid. The old base used flex-wrap with no card
+  // width, so each card shrank to its title's intrinsic width — inconsistent,
+  // some tiny.
   grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+    flexDirection: "column",
     gap: 16,
   },
   gridDesktop: {
@@ -680,7 +685,9 @@ const styles = StyleSheet.create({
   cardImageWrap: {
     position: "relative",
     overflow: "hidden",
-    _web: { aspectRatio: "16/10" as any },
+    // Web drives height from the 16:10 aspect ratio so full-width mobile cards and
+    // narrower desktop grid cells both stay proportional; native keeps a fixed height.
+    _web: { aspectRatio: "16/10" as any, height: "auto" as any, width: "100%" as any },
     height: 150,
   },
   cardImage: {
