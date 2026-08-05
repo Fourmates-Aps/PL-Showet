@@ -1,0 +1,231 @@
+import { useMemo } from "react";
+// eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens which use RN Text directly.
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { router } from "expo-router";
+import {
+  useFixturesOverallLeaderboard,
+  useFixturesRoundLeaderboard,
+  useFixturesRounds,
+  useFixturesSeasons,
+  useFixturesStats,
+} from "@/api/fixtures";
+import { useUserProfile, useUserProfileId } from "@/api/profile";
+import { Avatar } from "@/components/Avatar";
+import { ClubName, clubs } from "@/types/club";
+import { FixturesLeagueMember } from "@/types/Fixtures";
+import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
+
+const DARK = "#0E0A16";
+const PANEL = "#1C1625";
+const GOLD = "#F2C94C";
+const GRAY = "#9CA3AF";
+const CLOUD = "#FAF9FB";
+const BORDER = "rgba(255,255,255,0.08)";
+
+const MEDALS: Record<number, string> = { 1: "#F2C94C", 2: "#C4CBD4", 3: "#CD8B54" };
+
+type Board = "overall" | "round";
+
+const Row = ({ item, isSelf, sticky }: { item: FixturesLeagueMember & { isPlaceholder?: boolean }; isSelf?: boolean; sticky?: boolean }) => {
+  const { profile, points, rank } = item;
+  const club = clubs?.[profile?.fan_of as ClubName];
+  const medal = rank ? MEDALS[rank] : undefined;
+
+  return (
+    <View style={[styles.row, isSelf && styles.rowSelf, sticky && styles.rowSticky]}>
+      <View style={styles.rankCol}>
+        <Text style={[styles.rank, medal ? { color: medal } : null]}>{rank ?? "—"}</Text>
+      </View>
+      <Avatar size="m" profile={profile ?? null} />
+      <View style={styles.info}>
+        <Text style={styles.name} numberOfLines={1}>
+          {profile?.public_name ?? "—"}
+          {isSelf ? "  (dig)" : ""}
+        </Text>
+        {!!club && (
+          <Text style={styles.club} numberOfLines={1}>
+            {club.name}
+          </Text>
+        )}
+      </View>
+      <Text style={styles.points}>{points ?? 0}</Text>
+    </View>
+  );
+};
+
+export default function FixturesLeaderboardWeb() {
+  const { type = "overall" } = useExtractedLocalSearchParams() as { type?: Board };
+  const board: Board = type === "round" ? "round" : "overall";
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
+
+  const profileId = useUserProfileId();
+  const { data: profile } = useUserProfile();
+  const { data: seasons } = useFixturesSeasons();
+  const seasonId = seasons?.find((s) => s.active)?.id ?? seasons?.[0]?.id;
+  const { data: activeRounds } = useFixturesRounds(seasonId, true);
+  const roundNumber = activeRounds?.[0]?.number;
+
+  const { data: stats } = useFixturesStats({ userId: profileId, seasonId });
+
+  const overall = useFixturesOverallLeaderboard({ seasonId, roundNumber });
+  const roundBoard = useFixturesRoundLeaderboard({ seasonId, roundNumber });
+  const active = board === "round" ? roundBoard : overall;
+
+  const members = useMemo(() => active.data?.pages?.flat() ?? [], [active.data]);
+
+  const selfStat = useMemo(() => stats?.find((s) => s.round_number === roundNumber), [stats, roundNumber]);
+  const selfRank = board === "round" ? selfStat?.rank : selfStat?.overall_rank;
+  const selfPoints = board === "round" ? selfStat?.points : selfStat?.total_points;
+
+  const selfRow: (FixturesLeagueMember & { isPlaceholder?: boolean }) | null = useMemo(() => {
+    if (!selfRank || selfPoints == null || !profile) return null;
+    return { profile, points: selfPoints, rank: selfRank, user_id: profile.id } as FixturesLeagueMember;
+  }, [profile, selfRank, selfPoints]);
+
+  const selfInList = selfRow && members.some((m) => m.user_id === profile?.id);
+
+  return (
+    <View style={styles.page}>
+      <ScrollView contentContainerStyle={styles.pageContent} onScroll={undefined}>
+        <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
+          <Text style={styles.breadcrumb}>PROFIL / FIXTURES / RANGLISTE</Text>
+          <Text style={styles.h1}>Rangliste</Text>
+          <Text style={styles.subtitle}>Se hvor du ligger — samlet for sæsonen eller for den aktuelle runde.</Text>
+
+          {/* Segmented toggle */}
+          <View style={styles.segment}>
+            {(["overall", "round"] as Board[]).map((b) => {
+              const activeSeg = board === b;
+              return (
+                <Pressable
+                  key={b}
+                  style={[styles.segmentBtn, activeSeg && styles.segmentBtnActive]}
+                  onPress={() => router.replace({ pathname: "/fixtures/leaderboard", params: { type: b } })}
+                >
+                  <Text style={[styles.segmentText, activeSeg && styles.segmentTextActive]}>{b === "overall" ? "Samlet" : "Runde"}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Table */}
+          <View style={styles.table}>
+            <View style={styles.tableHead}>
+              <Text style={[styles.headCell, styles.headRank]}>#</Text>
+              <Text style={[styles.headCell, styles.headName]}>Spiller</Text>
+              <Text style={[styles.headCell, styles.headPoints]}>Point</Text>
+            </View>
+
+            {members.length === 0 ? (
+              <View style={styles.empty}>
+                <Text style={styles.emptyText}>Ingen resultater endnu. Afgiv dit bud for at komme på ranglisten!</Text>
+              </View>
+            ) : (
+              members.map((m, i) => (
+                <Row key={`${board}-${m.user_id ?? i}`} item={m} isSelf={m.user_id === profile?.id} />
+              ))
+            )}
+
+            {active.hasNextPage && (
+              <Pressable style={styles.loadMore} onPress={() => active.fetchNextPage()} disabled={active.isFetching}>
+                <Text style={styles.loadMoreText}>{active.isFetching ? "Henter…" : "Vis flere"}</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Sticky own row */}
+      {selfRow && !selfInList && (
+        <View style={[styles.stickyWrap, isDesktop && styles.stickyWrapDesktop]}>
+          <View style={[styles.inner, isDesktop && styles.innerDesktop, styles.stickyInner]}>
+            <Row item={selfRow} isSelf sticky />
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: DARK },
+  pageContent: { flexGrow: 1, paddingBottom: 120 },
+  inner: { paddingHorizontal: 20, paddingTop: 24 },
+  innerDesktop: {
+    _web: { maxWidth: 820, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 28 },
+  },
+  breadcrumb: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
+  h1: { fontFamily: "GoboldBold", fontSize: 32, color: CLOUD, marginBottom: 10 },
+  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 22, maxWidth: 560 },
+
+  segment: {
+    flexDirection: "row",
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 12,
+    padding: 4,
+    alignSelf: "flex-start",
+    marginBottom: 20,
+  },
+  segmentBtn: { paddingVertical: 8, paddingHorizontal: 22, borderRadius: 9, _web: { cursor: "pointer" as any } },
+  segmentBtnActive: { backgroundColor: GOLD },
+  segmentText: { fontFamily: "LatoBold", fontSize: 13, color: GRAY, letterSpacing: 0.3 },
+  segmentTextActive: { color: DARK },
+
+  table: {
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    overflow: "hidden",
+  },
+  tableHead: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
+    gap: 12,
+  },
+  headCell: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 1.2, color: GRAY, textTransform: "uppercase" },
+  headRank: { width: 32, textAlign: "center" },
+  headName: { flex: 1 },
+  headPoints: { width: 60, textAlign: "right" },
+
+  row: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.04)",
+  },
+  rowSelf: { backgroundColor: "rgba(242,201,76,0.08)" },
+  rowSticky: { borderBottomWidth: 0 },
+  rankCol: { width: 32, alignItems: "center" },
+  rank: { fontFamily: "GoboldBold", fontSize: 16, color: CLOUD },
+  info: { flex: 1, minWidth: 0 },
+  name: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD },
+  club: { fontFamily: "Lato", fontSize: 12, color: GRAY, marginTop: 1 },
+  points: { fontFamily: "GoboldBold", fontSize: 18, color: GOLD, width: 60, textAlign: "right" },
+
+  empty: { padding: 32, alignItems: "center" },
+  emptyText: { fontFamily: "Lato", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 22, maxWidth: 360 },
+
+  loadMore: { paddingVertical: 14, alignItems: "center", _web: { cursor: "pointer" as any } },
+  loadMoreText: { fontFamily: "LatoBold", fontSize: 13, color: GOLD, letterSpacing: 0.5 },
+
+  stickyWrap: {
+    _web: { position: "sticky" as any, bottom: 0 },
+    borderTopWidth: 1,
+    borderTopColor: BORDER,
+    backgroundColor: "rgba(14,10,22,0.96)",
+  },
+  stickyWrapDesktop: {},
+  stickyInner: { paddingTop: 8, paddingBottom: 8 },
+});
