@@ -81,11 +81,12 @@ const GOLD = '#D0AE55';
 // fixed box made some render tiny and others fill it edge-to-edge. Same treatment
 // as the landing hero's partner strip (components/landing/TravelSection.tsx).
 const PARTNERS: { name: string; logo: string; width: number; height: number }[] = [
-  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png', width: 96, height: 38 },
+  { name: 'Power', logo: '/images/app/sponsors/power.png', width: 122, height: 36 },
   { name: 'The Old Irish Pub', logo: '/images/app/sponsors/Shop-designs.png', width: 92, height: 49 },
   { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png', width: 140, height: 26 },
-  { name: 'Power', logo: '/images/app/sponsors/power.png', width: 122, height: 36 },
-  { name: 'Telmore', logo: '/images/app/sponsors/telmore.svg', width: 200, height: 24 },
+  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png', width: 96, height: 38 },
+  // Held a touch smaller so it aligns with the others.
+  { name: 'Telmore', logo: '/images/app/sponsors/telmore.svg', width: 160, height: 20 },
 ];
 
 const Hero = () => {

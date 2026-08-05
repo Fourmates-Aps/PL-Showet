@@ -10,13 +10,13 @@ import { useScrollFade } from '@/components/landing/useScrollFade';
 // files have very different aspect ratios and padding, so a single fixed box
 // made some render tiny and others fill it edge-to-edge.
 const PARTNERS: { name: string; logo?: string; width?: number; height?: number }[] = [
-  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png', width: 104, height: 41 },
+  { name: 'Power', logo: '/images/app/sponsors/power.png', width: 132, height: 39 },
   { name: 'The Old Irish Pub', logo: '/images/app/sponsors/Shop-designs.png', width: 104, height: 56 },
   { name: 'Travel Sense', logo: '/images/app/sponsors/travelsense.png', width: 152, height: 28 },
-  { name: 'Power', logo: '/images/app/sponsors/power.png', width: 132, height: 39 },
+  { name: 'Din Hjemmebane', logo: '/images/app/sponsors/dinhjemmebane.png', width: 104, height: 41 },
   // Official Telmore vector wordmark (telmore.dk/telmore-logo.svg), fill baked
-  // to the brand pink #F6A5D7.
-  { name: 'Telmore', logo: '/images/app/sponsors/telmore.svg', width: 232, height: 28 },
+  // to the brand pink #F6A5D7. Held a touch smaller so it aligns with the others.
+  { name: 'Telmore', logo: '/images/app/sponsors/telmore.svg', width: 186, height: 22 },
 ];
 
 export const TravelSection = () => {
