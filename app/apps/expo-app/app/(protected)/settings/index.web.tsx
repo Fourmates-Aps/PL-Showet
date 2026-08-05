@@ -1,0 +1,234 @@
+// eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens which use RN primitives directly.
+import { Linking, Pressable, Text, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+import { router } from "expo-router";
+import {
+  IconChevronRight,
+  IconCreditCard,
+  IconLock,
+  IconLogout,
+  IconMessageCircle,
+  IconShieldCheck,
+  IconStar,
+  IconUser,
+} from "@tabler/icons-react-native";
+import { Avatar } from "@/components/Avatar";
+import { useProfile, useUserProfileId } from "@/api/profile";
+import { useConfig } from "@/utils/useConfig";
+import { useIsMember } from "@/utils/useUserProfile";
+import { useSubscribe } from "@/services/subscription/useSubscribe";
+import { useSignOut } from "@/auth/signOut";
+
+const DARK = "#0E0A16";
+const PANEL = "#1C1625";
+const GOLD = "#F2C94C";
+const GRAY = "#9CA3AF";
+const CLOUD = "#FAF9FB";
+const RED = "#F87171";
+const BORDER = "rgba(255,255,255,0.08)";
+const GOLD_SOFT = "rgba(242,201,76,0.12)";
+
+type RowProps = {
+  icon: React.ReactNode;
+  label: string;
+  sublabel?: string;
+  onPress: () => void;
+  last?: boolean;
+  accent?: boolean;
+};
+
+const Row = ({ icon, label, sublabel, onPress, last, accent }: RowProps) => (
+  <Pressable style={[styles.row, !last && styles.rowDivider]} onPress={onPress}>
+    <View style={[styles.rowIcon, accent && styles.rowIconAccent]}>{icon}</View>
+    <View style={styles.rowText}>
+      <Text style={[styles.rowLabel, accent && styles.rowLabelAccent]}>{label}</Text>
+      {!!sublabel && <Text style={styles.rowSub}>{sublabel}</Text>}
+    </View>
+    <IconChevronRight size={18} color={GRAY} />
+  </Pressable>
+);
+
+export default function SettingsHubWeb() {
+  const userId = useUserProfileId();
+  const { data: profile } = useProfile(userId);
+  const isMember = useIsMember();
+  const subscribe = useSubscribe();
+  const { signOut } = useSignOut();
+  const { isInAppPurchasesEnabled, isContactSupportEnabled } = useConfig();
+
+  const displayName = profile?.public_name ?? "Bruger";
+  const showMembership = isInAppPurchasesEnabled || isMember;
+
+  const handleMembership = () => {
+    if (isMember) {
+      router.push("/settings/subscription");
+      return;
+    }
+    subscribe({ source: "settings" });
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.h1}>Indstillinger</Text>
+      <Text style={styles.subtitle}>Administrer din profil, dit medlemskab og dine præferencer.</Text>
+
+      {/* Profile summary */}
+      <Pressable style={styles.profileCard} onPress={() => router.push("/settings/account")}>
+        <Avatar profile={profile} size="xxl" />
+        <View style={styles.profileText}>
+          <Text style={styles.profileName} numberOfLines={1}>
+            {displayName}
+          </Text>
+          <View style={[styles.pill, isMember ? styles.pillGold : styles.pillMuted]}>
+            {isMember && <IconShieldCheck size={12} color={DARK} />}
+            <Text style={[styles.pillText, isMember ? styles.pillTextGold : styles.pillTextMuted]}>
+              {isMember ? "Premium medlem" : "Gratis bruger"}
+            </Text>
+          </View>
+        </View>
+        <IconChevronRight size={20} color={GRAY} />
+      </Pressable>
+
+      {/* Konto */}
+      <Text style={styles.groupLabel}>KONTO</Text>
+      <View style={styles.group}>
+        <Row
+          icon={<IconUser size={18} color={GOLD} />}
+          label="Profil"
+          sublabel="Navn, billede og offentlig profil"
+          onPress={() => router.push("/settings/account")}
+        />
+        <Row
+          icon={<IconStar size={18} color={GOLD} />}
+          label="Favorithold"
+          sublabel="Vælg din Premier League-klub"
+          onPress={() => router.push("/settings/select-club")}
+        />
+        <Row
+          icon={<IconLock size={18} color={GOLD} />}
+          label="Adgangskode"
+          sublabel="Skift din adgangskode"
+          onPress={() => router.push("/settings/password")}
+          last
+        />
+      </View>
+
+      {/* Medlemskab */}
+      {showMembership && (
+        <>
+          <Text style={styles.groupLabel}>MEDLEMSKAB</Text>
+          <View style={styles.group}>
+            <Row
+              icon={<IconCreditCard size={18} color={isMember ? GOLD : DARK} />}
+              label={isMember ? "Abonnement" : "Bliv medlem"}
+              sublabel={isMember ? "Administrer dit medlemskab" : "Lås op for alt indhold og 10% rejserabat"}
+              onPress={handleMembership}
+              accent={!isMember}
+              last
+            />
+          </View>
+        </>
+      )}
+
+      {/* Support */}
+      {isContactSupportEnabled && (
+        <>
+          <Text style={styles.groupLabel}>SUPPORT</Text>
+          <View style={styles.group}>
+            <Row
+              icon={<IconMessageCircle size={18} color={GOLD} />}
+              label="Kontakt support"
+              sublabel="Få hjælp fra PL Showet-teamet"
+              onPress={() => router.push("/settings/contact")}
+              last
+            />
+          </View>
+        </>
+      )}
+
+      {/* Legal */}
+      <View style={styles.legalRow}>
+        <Pressable onPress={() => Linking.openURL("https://plshowet.dk/privatlivspolitik/")}>
+          <Text style={styles.legalLink}>Privatlivspolitik</Text>
+        </Pressable>
+        <View style={styles.legalDot} />
+        <Pressable onPress={() => Linking.openURL("https://plshowet.dk/betingelser/")}>
+          <Text style={styles.legalLink}>Betingelser</Text>
+        </Pressable>
+      </View>
+
+      {/* Log out */}
+      <Pressable style={styles.logout} onPress={signOut}>
+        <IconLogout size={18} color={RED} />
+        <Text style={styles.logoutText}>Log ud</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { gap: 0 },
+  h1: { fontFamily: "GoboldBold", fontSize: 30, color: CLOUD, marginBottom: 8 },
+  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 520 },
+
+  // Profile card
+  profileCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    padding: 18,
+    marginBottom: 28,
+    _web: { cursor: "pointer" as any },
+  },
+  profileText: { flex: 1, minWidth: 0, gap: 8 },
+  profileName: { fontFamily: "GoboldBold", fontSize: 20, color: CLOUD },
+  pill: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10, alignSelf: "flex-start" },
+  pillGold: { backgroundColor: GOLD },
+  pillMuted: { backgroundColor: "rgba(255,255,255,0.06)" },
+  pillText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 0.3 },
+  pillTextGold: { color: DARK },
+  pillTextMuted: { color: GRAY },
+
+  // Groups
+  groupLabel: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.6, color: GRAY, marginBottom: 10, marginLeft: 4 },
+  group: {
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    overflow: "hidden",
+    marginBottom: 26,
+  },
+  row: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 15, paddingHorizontal: 16, _web: { cursor: "pointer" as any } },
+  rowDivider: { borderBottomWidth: 1, borderBottomColor: BORDER },
+  rowIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: GOLD_SOFT, alignItems: "center", justifyContent: "center" },
+  rowIconAccent: { backgroundColor: GOLD },
+  rowText: { flex: 1, minWidth: 0 },
+  rowLabel: { fontFamily: "LatoBold", fontSize: 15, color: CLOUD },
+  rowLabelAccent: { color: GOLD },
+  rowSub: { fontFamily: "Lato", fontSize: 12.5, color: GRAY, marginTop: 2 },
+
+  // Legal
+  legalRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 4, marginBottom: 24 },
+  legalLink: { fontFamily: "Lato", fontSize: 13, color: GRAY, textDecorationLine: "underline" },
+  legalDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)" },
+
+  // Log out
+  logout: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "rgba(248,113,113,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(248,113,113,0.28)",
+    borderRadius: 12,
+    paddingVertical: 15,
+    _web: { cursor: "pointer" as any },
+  },
+  logoutText: { fontFamily: "LatoBold", fontSize: 14, color: RED, letterSpacing: 0.3 },
+});
