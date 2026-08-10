@@ -103,7 +103,9 @@ export default function TabLayoutWeb() {
             <Image source={{ uri: '/images/pllogo.png' }} style={styles.topbarCrest} resizeMode="contain" />
             <Text style={styles.topbarWordmark}>PL SHOWET</Text>
           </Pressable>
-          <Avatar profile={profile ?? null} size="s" />
+          <Pressable style={styles.topbarAvatar} onPress={() => router.push('/' as any)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Gå til din profil">
+            <Avatar profile={profile ?? null} size="s" />
+          </Pressable>
         </View>
       )}
 
@@ -421,6 +423,10 @@ const styles = StyleSheet.create({
     fontSize: 13,
     letterSpacing: 0.5,
     color: CLOUD,
+  },
+  topbarAvatar: {
+    borderRadius: 999,
+    _web: { cursor: 'pointer' as any },
   },
 
   // ── Persistent upgrade bar (free users) ──────────────
