@@ -1,6 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
+import { mondayNoonCopenhagen } from '@/lib/draw-schedule';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey =
@@ -29,6 +30,7 @@ async function requireAuth() {
   const { userId } = await auth();
   return !!userId;
 }
+
 
 // GET — all prizes, newest draw first, with winner (if drawn).
 export async function GET() {
@@ -64,20 +66,18 @@ export async function GET() {
 
 function validate(body: Partial<PrizeRow>) {
   const title = (body.title ?? '').trim();
-  const draw_time = body.draw_time ? new Date(body.draw_time) : null;
-  if (!title) return { error: 'Title is required' };
-  if (!draw_time || Number.isNaN(draw_time.getTime())) return { error: 'A valid draw time is required' };
+  if (!title) return { error: 'Title is required' as const };
   return {
     fields: {
       title,
       description: (body.description ?? '').trim(),
-      image: body.image?.trim() || null,
-      draw_time: draw_time.toISOString()
+      image: body.image?.trim() || null
     }
   };
 }
 
-// POST — schedule a new prize.
+// POST — schedule a new prize. The draw always fires the upcoming Monday 12:00
+// (Europe/Copenhagen); it is computed server-side, never taken from the client.
 export async function POST(request: Request) {
   try {
     if (!(await requireAuth())) {
@@ -88,9 +88,15 @@ export async function POST(request: Request) {
     const v = validate(body);
     if (v.error) return NextResponse.json({ error: v.error }, { status: 400 });
 
+    // Queue behind existing scheduled prizes: each takes the next free Monday.
+    const { count } = await supabaseAdmin
+      .from('prizes')
+      .select('id', { head: true, count: 'exact' })
+      .eq('status', 'scheduled');
+
     const { data, error } = await supabaseAdmin
       .from('prizes')
-      .insert({ ...v.fields, status: 'scheduled' })
+      .insert({ ...v.fields, draw_time: mondayNoonCopenhagen(count ?? 0), status: 'scheduled' })
       .select()
       .single();
 
