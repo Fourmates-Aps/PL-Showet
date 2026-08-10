@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Modal, Pressable, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, Modal, Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, G, Path, Text as SvgText } from "react-native-svg";
 import { StyleSheet } from "react-native-unistyles";
@@ -72,9 +72,6 @@ const Wheel = ({ segments, size, rotation }: { segments: WheelSegment[]; size: n
         })}
         <Circle cx={cx} cy={cy} r={r} fill="none" stroke={GOLD} strokeWidth={4} />
         <Circle cx={cx} cy={cy} r={26} fill={DARK} stroke={GOLD} strokeWidth={3} />
-        <SvgText x={cx} y={cy + 5} fill={GOLD} fontSize={15} fontFamily="GoboldBold" textAnchor="middle">
-          PL
-        </SvgText>
       </Svg>
     </Animated.View>
   );
@@ -161,7 +158,12 @@ export default function LykkehjulScreen() {
           <View style={styles.wheelBlock}>
             <View style={styles.wheelWrap}>
               <View style={styles.pointer} />
-              <Wheel segments={segments} size={wheelSize} rotation={rotation} />
+              <View style={{ width: wheelSize, height: wheelSize }}>
+                <Wheel segments={segments} size={wheelSize} rotation={rotation} />
+                <View style={styles.logoHub} pointerEvents="none">
+                  <Image source={{ uri: "/images/pllogo.png" }} style={styles.logoImg} resizeMode="contain" />
+                </View>
+              </View>
             </View>
 
             <Pressable style={[styles.spinBtn, !canSpin && styles.spinBtnDisabled]} onPress={onSpin} disabled={!canSpin}>
@@ -218,6 +220,8 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   wheelBlock: { alignItems: "center", gap: 24, marginTop: 28 },
   wheelWrap: { alignItems: "center", justifyContent: "center", paddingTop: 18 },
+  logoHub: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
+  logoImg: { width: 48, height: 48 },
   pointer: {
     position: "absolute",
     top: 0,

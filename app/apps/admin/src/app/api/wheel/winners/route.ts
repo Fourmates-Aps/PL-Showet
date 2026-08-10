@@ -29,20 +29,21 @@ export async function GET() {
 
     const { data, error } = await supabaseAdmin
       .from('wheel_spins')
-      .select('id, created_at, segment_label, profiles!inner(full_name, fan_of, email)')
+      .select('id, created_at, segment_label, email, profiles!inner(full_name, fan_of, email)')
       .eq('is_win', true)
       .order('created_at', { ascending: false })
       .limit(200);
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
+    // Prefer the email captured on the spin (from auth.users); fall back to profiles.
     const winners: WheelWinner[] = (data ?? []).map((row: any) => ({
       id: row.id,
       created_at: row.created_at,
       segment_label: row.segment_label,
       full_name: row.profiles?.full_name ?? null,
       fan_of: row.profiles?.fan_of ?? null,
-      email: row.profiles?.email ?? null
+      email: row.email || row.profiles?.email || null
     }));
 
     return NextResponse.json({ success: true, data: { winners } });

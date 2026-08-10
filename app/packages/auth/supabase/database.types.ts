@@ -1047,6 +1047,7 @@ export type Database = {
       wheel_spins: {
         Row: {
           created_at: string
+          email: string
           id: string
           is_win: boolean
           segment_id: string | null
@@ -1055,6 +1056,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          email?: string
           id?: string
           is_win?: boolean
           segment_id?: string | null
@@ -1063,6 +1065,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          email?: string
           id?: string
           is_win?: boolean
           segment_id?: string | null

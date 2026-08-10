@@ -19,6 +19,7 @@ create table if not exists public.wheel_spins (
   user_id uuid not null references public.profiles(id) on delete cascade,
   segment_id uuid references public.wheel_segments(id) on delete set null,
   segment_label text not null,
+  email text not null default '',
   is_win boolean not null default false,
   created_at timestamptz not null default now()
 );
@@ -52,6 +53,7 @@ as $$
 declare
   v_user uuid := auth.uid();
   v_is_member boolean;
+  v_email text;
   v_week_start timestamptz := date_trunc('week', now());  -- Monday 00:00
   v_already integer;
   v_total_weight integer;
@@ -62,7 +64,12 @@ begin
     raise exception 'Not authenticated';
   end if;
 
-  select p.is_member into v_is_member from public.profiles p where p.id = v_user;
+  -- Email comes from auth.users (authoritative, same source draw_winner uses);
+  -- profiles.email is not reliably populated.
+  select p.is_member, u.email into v_is_member, v_email
+  from public.profiles p
+  join auth.users u on u.id = p.id
+  where p.id = v_user;
   if coalesce(v_is_member, false) = false then
     raise exception 'Members only';
   end if;
@@ -90,8 +97,8 @@ begin
     order by w.sort_order asc, w.created_at asc
   loop
     if v_roll < v_seg.weight then
-      insert into public.wheel_spins (user_id, segment_id, segment_label, is_win)
-      values (v_user, v_seg.id, v_seg.label, v_seg.is_win);
+      insert into public.wheel_spins (user_id, segment_id, segment_label, email, is_win)
+      values (v_user, v_seg.id, v_seg.label, coalesce(v_email, ''), v_seg.is_win);
       segment_id := v_seg.id;
       label := v_seg.label;
       is_win := v_seg.is_win;
