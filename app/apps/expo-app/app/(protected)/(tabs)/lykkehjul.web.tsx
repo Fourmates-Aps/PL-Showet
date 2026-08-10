@@ -1,13 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
-import Svg, { Circle, Defs, G, LinearGradient as SvgLinearGradient, Path, RadialGradient, Stop } from "react-native-svg";
-import { router } from "expo-router";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withSequence,
+  withTiming,
+  type SharedValue,
+} from "react-native-reanimated";
+import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
+import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
-import { IconClockHour3, IconLock, IconTrophyFilled, IconUsers } from "@tabler/icons-react-native";
+import { IconClockHour3, IconLock, IconPlayerPlayFilled, IconTrophyFilled, IconUsers } from "@tabler/icons-react-native";
 import { useUserProfile } from "@/api/profile";
-import { useCurrentDraw, useDrawHistory, useParticipantCount, type HistoryEntry } from "@/api/draws";
+import { useCurrentDraw, useDrawHistory, useParticipantCount, type HistoryEntry, type Prize } from "@/api/draws";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -16,23 +26,29 @@ const GOLD_LT = "#FBE08A";
 const GOLD_DK = "#B8860B";
 const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
+const CREAM = "#FAF7EE";
 const BORDER = "rgba(255,255,255,0.08)";
 const GREEN = "#4ADE80";
 
-const DECOR = ["#8B1E2D", GOLD, "#2952A3", "#2D7D46", "#5B2A86", GOLD, "#0E7490", "#B8860B"];
 const CONFETTI_COLORS = [GOLD, GREEN, "#F87171", "#2952A3", GOLD_LT, CLOUD];
 
-// ── Helpers ───────────────────────────────────────────────
-const polar = (cx: number, cy: number, r: number, angle: number): [number, number] => {
-  const a = (angle * Math.PI) / 180;
-  return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+// Sample data for the `?demo=1` preview of the mix → draw → open → reveal animation.
+const DEMO_PRIZE: Prize = {
+  id: "demo",
+  title: "Weekly iPhone 17 Pro",
+  description: "Sådan ser en trækning ud!",
+  image: null,
+  draw_time: new Date().toISOString(),
+  status: "drawing",
 };
-const slicePath = (cx: number, cy: number, r: number, start: number, end: number) => {
-  const [x1, y1] = polar(cx, cy, r, start);
-  const [x2, y2] = polar(cx, cy, r, end);
-  return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`;
-};
+const DEMO_WINNER = "Jonas Berg";
+const DEMO_SPIN_MS = 6600;
 
+// Draw beat timings (ms).
+const T_LIFT = 1300;
+const T_OPEN = 3000;
+
+// ── Helpers ───────────────────────────────────────────────
 /** "Jonas Berg" → "Jonas B." — a little privacy on the public reveal. */
 const maskName = (name: string | null): string => {
   if (!name || !name.trim()) return "En heldig vinder";
@@ -56,9 +72,22 @@ const historyDate = (iso: string) =>
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-// ── Countdown ─────────────────────────────────────────────
+// ── Fade-in wrapper (soft cross-fade between phases) ──────
+const FadeIn = ({ children, style }: { children: React.ReactNode; style?: any }) => {
+  const reduced = useReducedMotion();
+  const o = useSharedValue(reduced ? 1 : 0);
+  useEffect(() => {
+    if (!reduced) o.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.quad) });
+  }, [o, reduced]);
+  const st = useAnimatedStyle(() => ({ opacity: o.value }));
+  return <Animated.View style={[style, st]}>{children}</Animated.View>;
+};
+
+// ── Countdown (seconds cell pulses each tick) ─────────────
 const Countdown = ({ target }: { target: number }) => {
+  const reduced = useReducedMotion();
   const [now, setNow] = useState(Date.now());
+  const pulse = useSharedValue(1);
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
@@ -68,63 +97,314 @@ const Countdown = ({ target }: { target: number }) => {
   const h = Math.floor((ms % 86_400_000) / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);
   const s = Math.floor((ms % 60_000) / 1000);
-  const cells = d > 0 ? [[d, "DAGE"], [h, "TIMER"], [m, "MIN"]] : [[h, "TIMER"], [m, "MIN"], [s, "SEK"]];
+  useEffect(() => {
+    if (reduced) return;
+    pulse.value = withSequence(withTiming(1.09, { duration: 110 }), withTiming(1, { duration: 260, easing: Easing.out(Easing.quad) }));
+  }, [s, pulse, reduced]);
+  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+
+  const cells: [number, string, boolean][] =
+    d > 0
+      ? [[d, "DAGE", false], [h, "TIMER", false], [m, "MIN", false]]
+      : [[h, "TIMER", false], [m, "MIN", false], [s, "SEK", true]];
   return (
     <View style={styles.countRow}>
-      {cells.map(([v, label], i) => (
-        <View key={i} style={styles.countCell}>
-          <Text style={styles.countNum}>{pad(v as number)}</Text>
-          <Text style={styles.countLabel}>{label as string}</Text>
-        </View>
+      {cells.map(([v, label, isSec], i) => (
+        <Animated.View key={i} style={[styles.countCell, isSec && pulseStyle]}>
+          <Text style={styles.countNum}>{pad(v)}</Text>
+          <Text style={styles.countLabel}>{label}</Text>
+        </Animated.View>
       ))}
     </View>
   );
 };
 
-// ── Decorative reveal wheel ───────────────────────────────
-const DecorWheel = ({ size, rotation }: { size: number; rotation: SharedValue<number> }) => {
-  const cx = size / 2;
-  const cy = size / 2;
-  const rOuter = size / 2 - 2;
-  const rBezel = rOuter - 7;
-  const rSlice = rOuter - 14;
-  const rHub = size < 300 ? 27 : 32;
-  const n = DECOR.length;
-  const seg = 360 / n;
-  const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rotation.value}deg` }] }));
+// ── Ball / bowl pieces ────────────────────────────────────
+const ballDefs = (id: string) => (
+  <Defs>
+    <RadialGradient id={id} cx="0.38" cy="0.28" r="0.9">
+      <Stop offset="0" stopColor={GOLD_LT} />
+      <Stop offset="0.55" stopColor={GOLD} />
+      <Stop offset="1" stopColor={GOLD_DK} />
+    </RadialGradient>
+  </Defs>
+);
+
+/** A dome (top) or cup (bottom) half of a ball, `w` = 2·`r`. */
+const Hemisphere = ({ w, r, kind }: { w: number; r: number; kind: "dome" | "cup" }) => (
+  <Svg width={w} height={r}>
+    {ballDefs(`hemi-${kind}`)}
+    <Path
+      d={kind === "dome" ? `M0 ${r} A ${r} ${r} 0 0 1 ${w} ${r} Z` : `M0 0 A ${r} ${r} 0 0 0 ${w} 0 Z`}
+      fill={`url(#hemi-${kind})`}
+      stroke="rgba(0,0,0,0.25)"
+      strokeWidth={1}
+    />
+    {kind === "dome" && (
+      <Path d={`M${r * 0.45} ${r * 0.72} A ${r * 0.6} ${r * 0.6} 0 0 1 ${r * 1.05} ${r * 0.32}`} stroke="rgba(255,255,255,0.55)" strokeWidth={2} fill="none" strokeLinecap="round" />
+    )}
+  </Svg>
+);
+
+/** Glass bowl holding the remaining balls; rocks while mixing. */
+const Bowl = ({ size, rock }: { size: number; rock: SharedValue<number> }) => {
+  const S = size;
+  const bw = S * 0.64;
+  const bh = S * 0.34;
+  const cx = S / 2;
+  const br = S * 0.044;
+  const balls = useMemo(() => {
+    const rows = [
+      { y: 0.48, n: 4 },
+      { y: 0.68, n: 5 },
+      { y: 0.86, n: 3 },
+    ];
+    const out: { x: number; y: number }[] = [];
+    for (const row of rows) {
+      const span = bw * 0.72 * (row.n / 5);
+      for (let i = 0; i < row.n; i++) {
+        const x = cx - span / 2 + (row.n === 1 ? span / 2 : (span / (row.n - 1)) * i);
+        out.push({ x, y: 6 + row.y * bh });
+      }
+    }
+    return out;
+  }, [S, bw, bh, cx]);
+
+  const rockStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${rock.value * 2.6}deg` }] }));
 
   return (
-    <Animated.View style={[{ width: size, height: size }, spinStyle]}>
-      <Svg width={size} height={size}>
-        <Defs>
-          <SvgLinearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={GOLD_LT} />
-            <Stop offset="0.5" stopColor={GOLD} />
-            <Stop offset="1" stopColor={GOLD_DK} />
-          </SvgLinearGradient>
-          <RadialGradient id="gloss" cx="0.5" cy="0.32" r="0.72">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity="0.20" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
-          </RadialGradient>
-          <RadialGradient id="hub" cx="0.5" cy="0.4" r="0.6">
-            <Stop offset="0" stopColor="#2A2333" />
-            <Stop offset="1" stopColor={DARK} />
-          </RadialGradient>
-        </Defs>
-
-        {DECOR.map((c, i) => (
-          <Path key={i} d={slicePath(cx, cy, rSlice, i * seg, (i + 1) * seg)} fill={c} stroke="rgba(0,0,0,0.28)" strokeWidth={1.5} />
+    <Animated.View style={rockStyle}>
+      <Svg width={S} height={bh + 12}>
+        {ballDefs("bowlball")}
+        <Path d={`M ${cx - bw / 2} 6 A ${bw / 2} ${bh} 0 0 0 ${cx + bw / 2} 6`} fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" strokeWidth={2} />
+        {balls.map((b, i) => (
+          <Circle key={i} cx={b.x} cy={b.y} r={br} fill="url(#bowlball)" stroke="rgba(0,0,0,0.28)" strokeWidth={0.75} />
         ))}
-        <Circle cx={cx} cy={cy} r={rSlice} fill="url(#gloss)" />
-        <Circle cx={cx} cy={cy} r={rOuter} fill="none" stroke="rgba(0,0,0,0.45)" strokeWidth={2} />
-        <Circle cx={cx} cy={cy} r={rBezel} fill="none" stroke="url(#bezel)" strokeWidth={11} />
-        {DECOR.map((_, i) => {
-          const [px, py] = polar(cx, cy, rBezel, i * seg);
-          return <Circle key={`peg-${i}`} cx={px} cy={py} r={size < 300 ? 3 : 3.6} fill={i % 2 === 0 ? CLOUD : GOLD_DK} stroke="rgba(0,0,0,0.4)" strokeWidth={0.75} />;
-        })}
-        <Circle cx={cx} cy={cy} r={rHub} fill="url(#hub)" stroke="url(#bezel)" strokeWidth={3} />
+        <Ellipse cx={cx} cy={6} rx={bw / 2} ry={S * 0.028} fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth={2} />
       </Svg>
     </Animated.View>
+  );
+};
+
+/** Fan of gold light behind the opening capsule. */
+const Rays = ({ size, progress }: { size: number; progress: SharedValue<number> }) => {
+  const reduced = useReducedMotion();
+  const spin = useSharedValue(0);
+  useEffect(() => {
+    if (!reduced) spin.value = withRepeat(withTiming(360, { duration: 11000, easing: Easing.linear }), -1, false);
+  }, [spin, reduced]);
+  const st = useAnimatedStyle(() => ({ opacity: progress.value * 0.55, transform: [{ rotate: `${spin.value}deg` }, { scale: 0.5 + progress.value * 0.7 }] }));
+  const c = size / 2;
+  const R = size * 0.46;
+  const wq = R * 0.05;
+  const rays = Array.from({ length: 12 }, (_, i) => i * 30);
+  return (
+    <Animated.View pointerEvents="none" style={[{ position: "absolute", width: size, height: size, left: 0, top: 0 }, st]}>
+      <Svg width={size} height={size}>
+        <Defs>
+          <RadialGradient id="ray" cx="0.5" cy="0.5" r="0.5">
+            <Stop offset="0.15" stopColor={GOLD_LT} stopOpacity="0.9" />
+            <Stop offset="1" stopColor={GOLD} stopOpacity="0" />
+          </RadialGradient>
+        </Defs>
+        {rays.map((a) => (
+          <G key={a} rotation={a} origin={`${c}, ${c}`}>
+            <Path d={`M ${c} ${c} L ${c - wq} ${c - R} L ${c + wq} ${c - R} Z`} fill="url(#ray)" />
+          </G>
+        ))}
+      </Svg>
+    </Animated.View>
+  );
+};
+
+/** One-shot diagonal sheen sweeping across a card. */
+const Shimmer = ({ w, h, radius, delay = 300 }: { w: number; h: number; radius: number; delay?: number }) => {
+  const reduced = useReducedMotion();
+  const x = useSharedValue(-1);
+  useEffect(() => {
+    if (!reduced) x.value = withDelay(delay, withTiming(1, { duration: 950, easing: Easing.inOut(Easing.quad) }));
+  }, [x, delay, reduced]);
+  const st = useAnimatedStyle(() => ({ transform: [{ translateX: x.value * w * 1.3 }, { rotate: "18deg" }] }));
+  if (reduced) return null;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", width: w, height: h, borderRadius: radius, overflow: "hidden" }}>
+      <Animated.View style={[{ position: "absolute", top: -h * 0.5, width: w * 0.32, height: h * 2, backgroundColor: "rgba(255,255,255,0.4)" }, st]} />
+    </View>
+  );
+};
+
+/** A ring of gold dust that rises + twinkles around the reveal. */
+const Sparkle = ({ index, size }: { index: number; size: number }) => {
+  const reduced = useReducedMotion();
+  const p = useSharedValue(0);
+  const { x0, drift, s, delay } = useMemo(() => {
+    const a = (index / 7) * Math.PI * 2;
+    return { x0: size / 2 + Math.cos(a) * size * 0.32, drift: Math.sin(a) * 18, s: 3 + (index % 3), delay: 120 + index * 90 };
+  }, [index, size]);
+  useEffect(() => {
+    if (!reduced) p.value = withDelay(delay, withRepeat(withTiming(1, { duration: 1600, easing: Easing.out(Easing.quad) }), -1, false));
+  }, [p, delay, reduced]);
+  const st = useAnimatedStyle(() => ({
+    opacity: Math.sin(p.value * Math.PI),
+    transform: [{ translateX: p.value * drift }, { translateY: -p.value * size * 0.3 }],
+  }));
+  if (reduced) return null;
+  return <Animated.View pointerEvents="none" style={[{ position: "absolute", left: x0, top: size * 0.55, width: s, height: s, borderRadius: s, backgroundColor: GOLD_LT }, st]} />;
+};
+
+// ── State 2: the draw (bowl mixes → ball lifts → capsule hinges open) ─
+const BallDrawing = ({ size }: { size: number }) => {
+  const reduced = useReducedMotion();
+  const S = size;
+  const rBall = S * 0.135;
+  const ballD = rBall * 2;
+  const cardW = rBall * 2.4;
+  const cardH = rBall * 3.2;
+
+  const rock = useSharedValue(0);
+  const lift = useSharedValue(0);
+  const open = useSharedValue(0);
+  const glow = useSharedValue(0.15);
+  const wob = useSharedValue(0);
+  const [stage, setStage] = useState<"mix" | "lift" | "open">(reduced ? "open" : "mix");
+
+  useEffect(() => {
+    if (reduced) {
+      lift.value = 1;
+      open.value = 1;
+      glow.value = 0.6;
+      return;
+    }
+    // Mix: bowl rocks for the first beat.
+    rock.value = withSequence(withRepeat(withTiming(1, { duration: 120, easing: Easing.inOut(Easing.quad) }), 9, true), withTiming(0, { duration: 160 }));
+    // Lift: ball rises with a settle-wobble.
+    lift.value = withDelay(T_LIFT, withTiming(1, { duration: 1400, easing: Easing.out(Easing.cubic) }));
+    wob.value = withDelay(T_LIFT + 300, withSequence(withTiming(1, { duration: 180 }), withTiming(-0.7, { duration: 240 }), withTiming(0, { duration: 320 })));
+    // Open: capsule hinges + card + glow.
+    open.value = withDelay(T_OPEN, withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.cubic) }));
+    glow.value = withDelay(T_OPEN, withRepeat(withTiming(0.9, { duration: 1000, easing: Easing.inOut(Easing.quad) }), -1, true));
+    const t1 = setTimeout(() => setStage("lift"), T_LIFT);
+    const t2 = setTimeout(() => setStage("open"), T_OPEN);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [reduced, rock, lift, open, glow, wob]);
+
+  const assemblyStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: (1 - lift.value) * S * 0.32 }, { rotate: `${wob.value * 7}deg` }],
+  }));
+  const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value, transform: [{ translateY: (1 - lift.value) * S * 0.32 }, { scale: 0.9 + glow.value * 0.25 }] }));
+  const raysProgress = open;
+  const topStyle = useAnimatedStyle(() => ({ opacity: 1 - open.value * 0.05, transform: [{ rotate: `${-open.value * 128}deg` }, { translateY: -open.value * rBall * 0.35 }] }));
+  const cardStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, open.value * 1.7), transform: [{ translateY: -open.value * S * 0.18 }, { scale: 0.7 + open.value * 0.3 }] }));
+
+  return (
+    <>
+      <View style={{ width: S, height: S }}>
+        {/* Light fan behind the capsule */}
+        <Rays size={S} progress={raysProgress} />
+        {/* Glow behind the ball */}
+        <Animated.View
+          style={[
+            { position: "absolute", left: S / 2 - rBall * 1.5, top: S * 0.28 - rBall * 1.5, width: rBall * 3, height: rBall * 3, borderRadius: 999, boxShadow: "0 0 60px 12px rgba(242,201,76,0.5)" },
+            glowStyle,
+          ]}
+        />
+        {/* Bowl + remaining balls */}
+        <View style={{ position: "absolute", left: 0, bottom: 0, width: S, alignItems: "center" }}>
+          <Bowl size={S} rock={rock} />
+        </View>
+        {/* The drawn ball */}
+        <Animated.View style={[{ position: "absolute", left: S / 2 - rBall, top: S * 0.28 - rBall, width: ballD, height: ballD, alignItems: "center" }, assemblyStyle]}>
+          {/* bottom half */}
+          <View style={{ position: "absolute", bottom: 0, width: ballD, height: rBall }}>
+            <Hemisphere w={ballD} r={rBall} kind="cup" />
+          </View>
+          {/* revealed card (glowing, no name yet) */}
+          <Animated.View
+            style={[
+              { position: "absolute", top: rBall - cardH * 0.5, left: (ballD - cardW) / 2, width: cardW, height: cardH, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: CREAM, borderWidth: 1.5, borderColor: GOLD, boxShadow: "0 0 30px rgba(242,201,76,0.75)" },
+              cardStyle,
+            ]}
+          >
+            <Image source={{ uri: "/images/pllogo.png" }} style={{ width: cardW * 0.5, height: cardW * 0.5 }} resizeMode="contain" />
+            <Shimmer w={cardW} h={cardH} radius={10} delay={900} />
+          </Animated.View>
+          {/* top half (hinges up on a back hinge) */}
+          <Animated.View style={[{ position: "absolute", top: 0, width: ballD, height: rBall, transformOrigin: "18% 100%" as any }, topStyle]}>
+            <Hemisphere w={ballD} r={rBall} kind="dome" />
+          </Animated.View>
+        </Animated.View>
+        {stage === "open" && Array.from({ length: 7 }).map((_, i) => <Sparkle key={i} index={i} size={S} />)}
+      </View>
+
+      <Text style={styles.stepTitle}>{stage === "mix" ? "KUGLEN TRÆKKES" : stage === "lift" ? "KUGLEN TRÆKKES" : "BOLDEN ÅBNES"}</Text>
+      <View style={styles.stepRow}>
+        <ActivityIndicator size="small" color={GOLD} />
+        <Text style={styles.stepText}>{stage === "mix" ? "Blander deltagere…" : stage === "lift" ? "Trækker bold…" : "Åbner bolden…"}</Text>
+      </View>
+    </>
+  );
+};
+
+// ── State 3: winner card stands up in the bowl ────────────
+const WinnerReveal = ({ size, winner }: { size: number; winner: string }) => {
+  const reduced = useReducedMotion();
+  const S = size;
+  const cardW = S * 0.44;
+  const cardH = S * 0.6;
+  const reveal = useSharedValue(reduced ? 1 : 0);
+  const ring = useSharedValue(0);
+  const float = useSharedValue(0);
+  const name = useSharedValue(reduced ? 1 : 0);
+
+  useEffect(() => {
+    if (reduced) return;
+    reveal.value = withTiming(1, { duration: 780, easing: Easing.out(Easing.back(1.5)) });
+    ring.value = withDelay(120, withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }));
+    name.value = withDelay(520, withTiming(1, { duration: 420, easing: Easing.out(Easing.back(2)) }));
+    float.value = withDelay(900, withRepeat(withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.quad) }), -1, true));
+  }, [reveal, ring, name, float, reduced]);
+
+  const cardStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, reveal.value * 1.6),
+    transform: [{ translateY: (1 - reveal.value) * S * 0.22 - float.value * 5 }, { scale: 0.82 + reveal.value * 0.18 }],
+  }));
+  const ringStyle = useAnimatedStyle(() => ({ opacity: (1 - ring.value) * 0.7, transform: [{ scale: 0.3 + ring.value * 1.5 }] }));
+  const nameStyle = useAnimatedStyle(() => ({ opacity: name.value, transform: [{ scale: 0.8 + name.value * 0.2 }] }));
+
+  return (
+    <>
+      <View style={{ width: S, height: S }}>
+        <ConfettiBurst />
+        {/* shockwave ring */}
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", left: S / 2 - S * 0.22, top: S * 0.3, width: S * 0.44, height: S * 0.44, borderRadius: 999, borderWidth: 2, borderColor: GOLD }, ringStyle]} />
+        {/* bowl half */}
+        <View style={{ position: "absolute", bottom: S * 0.06, width: S, alignItems: "center" }}>
+          <Hemisphere w={S * 0.52} r={S * 0.26} kind="cup" />
+        </View>
+        {/* standing winner card */}
+        <Animated.View
+          style={[
+            { position: "absolute", left: S / 2 - cardW / 2, bottom: S * 0.14, width: cardW, height: cardH, borderRadius: 14, backgroundColor: CREAM, borderWidth: 2, borderColor: GOLD, alignItems: "center", paddingTop: cardH * 0.13, gap: 10, boxShadow: "0 14px 44px rgba(0,0,0,0.55), 0 0 36px rgba(242,201,76,0.55)" },
+            cardStyle,
+          ]}
+        >
+          <Image source={{ uri: "/images/pllogo.png" }} style={{ width: cardW * 0.34, height: cardW * 0.34 }} resizeMode="contain" />
+          <Animated.View style={nameStyle}>
+            <Text style={styles.winName}>{maskName(winner)}</Text>
+          </Animated.View>
+          <Text style={styles.winSub}>MEDLEM AF PL KLUBBEN</Text>
+          <Shimmer w={cardW} h={cardH} radius={14} delay={700} />
+        </Animated.View>
+        {Array.from({ length: 7 }).map((_, i) => (
+          <Sparkle key={i} index={i} size={S} />
+        ))}
+      </View>
+      <Text style={styles.stepTitle}>VINDEREN ER…</Text>
+      <Text style={styles.resultSub}>Stort tillykke! 🎉 Vinderen kontaktes direkte via email.</Text>
+    </>
   );
 };
 
@@ -140,7 +420,7 @@ const ConfettiPiece = ({ index }: { index: number }) => {
       rotEnd: Math.random() * 720 - 360,
       size: 7 + Math.random() * 6,
       color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
-      delay: Math.random() * 140,
+      delay: Math.random() * 160,
     };
   }, [index]);
   useEffect(() => {
@@ -148,17 +428,21 @@ const ConfettiPiece = ({ index }: { index: number }) => {
   }, [delay, p]);
   const st = useAnimatedStyle(() => ({
     opacity: p.value < 0.8 ? 1 : Math.max(0, 1 - (p.value - 0.8) / 0.2),
-    transform: [{ translateX: p.value * dx }, { translateY: p.value * dy + p.value * p.value * 190 }, { rotate: `${p.value * rotEnd}deg` }],
+    transform: [{ translateX: p.value * dx }, { translateY: p.value * dy + p.value * p.value * 200 }, { rotate: `${p.value * rotEnd}deg` }],
   }));
   return <Animated.View style={[{ position: "absolute", width: size, height: size * 0.6, borderRadius: 2, backgroundColor: color }, st]} />;
 };
-const ConfettiBurst = () => (
-  <View pointerEvents="none" style={styles.confetti}>
-    {Array.from({ length: 22 }).map((_, i) => (
-      <ConfettiPiece key={i} index={i} />
-    ))}
-  </View>
-);
+const ConfettiBurst = () => {
+  const reduced = useReducedMotion();
+  if (reduced) return null;
+  return (
+    <View pointerEvents="none" style={styles.confetti}>
+      {Array.from({ length: 24 }).map((_, i) => (
+        <ConfettiPiece key={i} index={i} />
+      ))}
+    </View>
+  );
+};
 
 // ── Hall of Fame ──────────────────────────────────────────
 const HallOfFame = ({ entries }: { entries: HistoryEntry[] }) => {
@@ -189,7 +473,7 @@ const HallOfFame = ({ entries }: { entries: HistoryEntry[] }) => {
 export default function LykkehjulPage() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 700;
-  const wheelSize = Math.min(isDesktop ? 360 : 300, width - 72);
+  const drawSize = Math.min(isDesktop ? 340 : 300, width - 72);
 
   const { data: profile } = useUserProfile();
   const isMember = !!profile?.is_member;
@@ -208,30 +492,36 @@ export default function LykkehjulPage() {
   }, []);
 
   const drawPassed = prize ? new Date(prize.draw_time).getTime() <= tick : false;
-  const phase: "none" | "countdown" | "drawing" | "result" = useMemo(() => {
+  const realPhase: "none" | "countdown" | "drawing" | "result" = useMemo(() => {
     if (!prize) return "none";
     if (prize.status === "completed" && winner) return "result";
     if (prize.status === "drawing" || (prize.status === "scheduled" && drawPassed)) return "drawing";
     return "countdown";
   }, [prize, winner, drawPassed]);
 
-  // Spin the wheel continuously while the draw is running.
-  const rotation = useSharedValue(0);
-  const spinningRef = useRef(false);
-  useEffect(() => {
-    if (phase === "drawing" && !spinningRef.current) {
-      spinningRef.current = true;
-      rotation.value = withRepeat(withTiming(rotation.value + 360, { duration: 1100, easing: Easing.linear }), -1, false);
-    }
-    if (phase !== "drawing") spinningRef.current = false;
-  }, [phase, rotation]);
+  // Demo preview (?demo=1): play mix → draw → open → reveal without a real draw.
+  const params = useLocalSearchParams<{ demo?: string }>();
+  const demo = params.demo === "1" || params.demo === "true";
+  const [demoRun, setDemoRun] = useState(0);
+  const [demoPhase, setDemoPhase] = useState<"drawing" | "result">("drawing");
 
-  if (isLoading) {
+  const phase = demo ? demoPhase : realPhase;
+  const effPrize = demo ? DEMO_PRIZE : prize;
+  const effWinner = demo ? DEMO_WINNER : winner;
+
+  useEffect(() => {
+    if (!demo) return;
+    setDemoPhase("drawing");
+    const id = setTimeout(() => setDemoPhase("result"), DEMO_SPIN_MS);
+    return () => clearTimeout(id);
+  }, [demo, demoRun]);
+
+  if (isLoading && !demo) {
     return (
       <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
           <Text style={styles.breadcrumb}>PROFIL / LYKKEHJUL</Text>
-          <Text style={styles.h1}>Lykkehjul</Text>
+          <Text style={styles.h1}>Træk vinderen</Text>
           <View style={styles.loading}>
             <ActivityIndicator color={GOLD} />
           </View>
@@ -244,10 +534,10 @@ export default function LykkehjulPage() {
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <Text style={styles.breadcrumb}>PROFIL / LYKKEHJUL</Text>
-        <Text style={styles.h1}>Lykkehjul</Text>
-        <Text style={styles.subtitle}>Hver uge trækker vi en heldig vinder blandt alle medlemmer. Du er automatisk med!</Text>
+        <Text style={styles.h1}>Træk vinderen</Text>
+        <Text style={styles.subtitle}>Hver uge trækker vi lod blandt alle betalende medlemmer. Du er automatisk med!</Text>
 
-        {!isMember ? (
+        {!demo && !isMember ? (
           <View style={styles.lockedCard}>
             <View style={styles.lockedIcon}>
               <IconLock size={24} color={GOLD} />
@@ -258,68 +548,56 @@ export default function LykkehjulPage() {
               <Text style={styles.ctaText}>Bliv medlem</Text>
             </Pressable>
           </View>
-        ) : phase === "none" ? (
+        ) : !demo && phase === "none" ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>Der er ingen aktiv lodtrækning lige nu — hold øje, en ny er på vej!</Text>
           </View>
         ) : (
           <View style={styles.drawCard}>
-            {prize?.image && <Image source={{ uri: prize.image }} style={styles.prizeImage} resizeMode="cover" />}
+            {effPrize?.image && <Image source={{ uri: effPrize.image }} style={styles.prizeImage} resizeMode="cover" />}
             <View style={styles.prizeBody}>
               <Text style={styles.prizeEyebrow}>UGENS PRÆMIE</Text>
-              <Text style={styles.prizeTitle}>{prize?.title}</Text>
-              {!!prize?.description && <Text style={styles.prizeDesc}>{prize.description}</Text>}
+              <Text style={styles.prizeTitle}>{effPrize?.title}</Text>
+              {!!effPrize?.description && <Text style={styles.prizeDesc}>{effPrize.description}</Text>}
 
               {/* State 1 — countdown */}
-              {phase === "countdown" && prize && (
-                <View style={styles.stateBlock}>
+              {phase === "countdown" && effPrize && (
+                <FadeIn style={styles.stateBlock}>
                   <View style={styles.metaRow}>
                     <View style={styles.metaChip}>
                       <IconClockHour3 size={15} color={GOLD} />
-                      <Text style={styles.metaText}>{drawTimeLabel(prize.draw_time)}</Text>
+                      <Text style={styles.metaText}>{drawTimeLabel(effPrize.draw_time)}</Text>
                     </View>
                     <View style={styles.metaChip}>
                       <IconUsers size={15} color={GOLD} />
                       <Text style={styles.metaText}>{participantCount} med</Text>
                     </View>
                   </View>
-                  <Countdown target={new Date(prize.draw_time).getTime()} />
+                  <Countdown target={new Date(effPrize.draw_time).getTime()} />
                   <View style={styles.enteredPill}>
                     <Text style={styles.enteredText}>✓ Du er automatisk med i trækningen</Text>
                   </View>
-                </View>
+                </FadeIn>
               )}
 
-              {/* State 2 — drawing */}
+              {/* State 2 — the draw */}
               {phase === "drawing" && (
-                <View style={styles.stateBlock}>
-                  <View style={styles.wheelWrap}>
-                    <View style={styles.pointerWrap}>
-                      <View style={styles.pointer} />
-                      <View style={styles.pointerCap} />
-                    </View>
-                    <View style={styles.wheelShadow}>
-                      <DecorWheel size={wheelSize} rotation={rotation} />
-                    </View>
-                    <View style={[styles.logoHub, { top: 0, width: wheelSize, height: wheelSize }]} pointerEvents="none">
-                      <Image source={{ uri: "/images/pllogo.png" }} style={styles.logoImg} resizeMode="contain" />
-                    </View>
-                  </View>
-                  <Text style={styles.drawingText}>Trækningen er i gang…</Text>
-                </View>
+                <FadeIn style={styles.stateBlock}>
+                  <BallDrawing key={`draw-${demoRun}`} size={drawSize} />
+                </FadeIn>
               )}
 
-              {/* State 3 — result */}
+              {/* State 3 — winner */}
               {phase === "result" && (
-                <View style={styles.resultBlock}>
-                  <ConfettiBurst />
-                  <View style={styles.resultIcon}>
-                    <IconTrophyFilled size={34} color={GOLD} />
-                  </View>
-                  <Text style={styles.resultEyebrow}>UGENS VINDER</Text>
-                  <Text style={styles.resultName}>{maskName(winner)}</Text>
-                  <Text style={styles.resultSub}>Tillykke! 🎉 Vinderen kontaktes direkte.</Text>
-                </View>
+                <FadeIn style={styles.stateBlock}>
+                  <WinnerReveal key={`win-${demoRun}`} size={drawSize} winner={effWinner ?? ""} />
+                  {demo && (
+                    <Pressable style={styles.replayBtn} onPress={() => setDemoRun((n) => n + 1)}>
+                      <IconPlayerPlayFilled size={15} color={DARK} />
+                      <Text style={styles.replayText}>Kør demo igen</Text>
+                    </Pressable>
+                  )}
+                </FadeIn>
               )}
             </View>
           </View>
@@ -353,7 +631,7 @@ const styles = StyleSheet.create({
   prizeTitle: { fontFamily: "GoboldBold", fontSize: 26, color: CLOUD, textAlign: "center", marginBottom: 8 },
   prizeDesc: { fontFamily: "Lato", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 21, maxWidth: 460 },
 
-  stateBlock: { alignItems: "center", gap: 18, marginTop: 22, width: "100%" },
+  stateBlock: { alignItems: "center", gap: 14, marginTop: 22, width: "100%" },
 
   metaRow: { flexDirection: "row", gap: 10, flexWrap: "wrap", justifyContent: "center" },
   metaChip: { flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "rgba(0,0,0,0.3)", borderWidth: 1, borderColor: BORDER, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14 },
@@ -367,27 +645,24 @@ const styles = StyleSheet.create({
   enteredPill: { backgroundColor: "rgba(74,222,128,0.12)", borderWidth: 1, borderColor: "rgba(74,222,128,0.3)", borderRadius: 999, paddingVertical: 9, paddingHorizontal: 18 },
   enteredText: { fontFamily: "LatoBold", fontSize: 13, color: GREEN },
 
-  wheelWrap: { alignItems: "center", justifyContent: "center", alignSelf: "center" },
-  wheelShadow: { _web: { filter: "drop-shadow(0 16px 30px rgba(0,0,0,0.5))" as any } },
-  pointerWrap: { position: "absolute", top: -6, zIndex: 6, alignItems: "center", _web: { filter: "drop-shadow(0 3px 4px rgba(0,0,0,0.5))" as any } },
-  pointer: { width: 0, height: 0, borderLeftWidth: 12, borderRightWidth: 12, borderTopWidth: 24, borderLeftColor: "transparent", borderRightColor: "transparent", borderTopColor: GOLD },
-  pointerCap: { position: "absolute", top: -8, width: 13, height: 13, borderRadius: 7, backgroundColor: GOLD_LT, borderWidth: 2, borderColor: GOLD_DK },
-  logoHub: { position: "absolute", left: 0, zIndex: 5, alignItems: "center", justifyContent: "center" },
-  logoImg: { width: 44, height: 44, _web: { filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.6))" as any } },
-  drawingText: { fontFamily: "GoboldBold", fontSize: 16, letterSpacing: 0.5, color: CLOUD },
+  stepTitle: { fontFamily: "GoboldBold", fontSize: 19, letterSpacing: 1, color: CLOUD, textAlign: "center" },
+  stepRow: { flexDirection: "row", alignItems: "center", gap: 9 },
+  stepText: { fontFamily: "LatoBold", fontSize: 13.5, color: GRAY },
+  resultSub: { fontFamily: "Lato", fontSize: 13.5, color: GRAY, textAlign: "center", maxWidth: 320 },
 
-  resultBlock: { alignItems: "center", gap: 10, marginTop: 22, paddingVertical: 8 },
-  resultIcon: { width: 68, height: 68, borderRadius: 20, backgroundColor: "rgba(242,201,76,0.14)", alignItems: "center", justifyContent: "center", marginBottom: 4 },
-  resultEyebrow: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.6, color: GOLD },
-  resultName: { fontFamily: "GoboldBold", fontSize: 30, color: CLOUD, textAlign: "center" },
-  resultSub: { fontFamily: "Lato", fontSize: 13.5, color: GRAY, textAlign: "center" },
-  confetti: { position: "absolute", top: 10, left: "50%", width: 0, height: 0, zIndex: 30 },
+  winName: { fontFamily: "GoboldBold", fontSize: 25, color: DARK, textAlign: "center", letterSpacing: 0.5, paddingHorizontal: 8 },
+  winSub: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 1.2, color: GOLD_DK },
+
+  confetti: { position: "absolute", top: 6, left: "50%", width: 0, height: 0, zIndex: 30 },
+
+  replayBtn: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, backgroundColor: GOLD, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 20, _web: { cursor: "pointer" as any, transitionProperty: "transform, box-shadow" as any, transitionDuration: "150ms" as any } },
+  replayText: { fontFamily: "GoboldBold", fontSize: 14, color: DARK, letterSpacing: 0.5 },
 
   lockedCard: { backgroundColor: PANEL, borderRadius: 18, borderWidth: 1, borderColor: BORDER, padding: 32, alignItems: "center", gap: 12 },
   lockedIcon: { width: 56, height: 56, borderRadius: 14, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
   lockedTitle: { fontFamily: "GoboldBold", fontSize: 22, color: CLOUD },
   lockedText: { fontFamily: "Lato", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 21, maxWidth: 380 },
-  cta: { marginTop: 8, backgroundColor: GOLD, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 30, _web: { cursor: "pointer" as any } },
+  cta: { marginTop: 8, backgroundColor: GOLD, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 30, _web: { cursor: "pointer" as any, transitionProperty: "transform, box-shadow" as any, transitionDuration: "150ms" as any } },
   ctaText: { fontFamily: "GoboldBold", fontSize: 15, letterSpacing: 0.5, color: DARK },
 
   hof: { marginTop: 34 },
