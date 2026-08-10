@@ -89,6 +89,9 @@ entrypoint = "../apps/api/supabase/functions/mux-token/index.ts"
 entrypoint = "../apps/api/supabase/functions/revenuecat-webhook/index.ts"
 verify_jwt = false
 
+[functions.subscription-portal]
+entrypoint = "../apps/api/supabase/functions/subscription-portal/index.ts"
+
 [db.migrations]
 # If disabled, migrations will be skipped during a db push or reset.
 enabled = true

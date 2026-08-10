@@ -2,15 +2,15 @@
 import { ActivityIndicator, Linking, Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { router, useFocusEffect } from "expo-router";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { IconCrown } from "@tabler/icons-react-native";
 import {
   useActiveEntitlement,
   useEntitlements,
   useLegacySubscription,
   useResumeLegacySubscription,
-  useSubscriptionManagementUrl,
 } from "@/api/subscription";
+import { getManagementUrl } from "@/services/subscription/getManagementUrl";
 import { hasActiveSubscription } from "@/services/subscription/hasActiveSubscription";
 import { syncCustomerInfo } from "@/services/subscription/syncCustomerInfo";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
@@ -74,9 +74,13 @@ const MembershipCard = ({
   </View>
 );
 
-const GhostButton = ({ label, onPress, danger }: { label: string; onPress: () => void; danger?: boolean }) => (
-  <Pressable style={[styles.ghost, danger && styles.ghostDanger]} onPress={onPress}>
-    <Text style={[styles.ghostText, danger && styles.ghostDangerText]}>{label}</Text>
+const GhostButton = ({ label, onPress, danger, loading }: { label: string; onPress: () => void; danger?: boolean; loading?: boolean }) => (
+  <Pressable style={[styles.ghost, danger && styles.ghostDanger]} onPress={onPress} disabled={loading}>
+    {loading ? (
+      <ActivityIndicator size="small" color={danger ? RED : CLOUD} />
+    ) : (
+      <Text style={[styles.ghostText, danger && styles.ghostDangerText]}>{label}</Text>
+    )}
   </Pressable>
 );
 
@@ -88,7 +92,7 @@ const Loading = () => (
 
 const InAppPurchaseSubscription = () => {
   const { data: activeEntitlement } = useActiveEntitlement();
-  const { data: managementUrl } = useSubscriptionManagementUrl();
+  const [managing, setManaging] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -97,13 +101,22 @@ const InAppPurchaseSubscription = () => {
     }, []),
   );
 
-  const handleManage = () => {
-    if (!managementUrl) {
-      syncCustomerInfo();
-      showToast({ text: "Det er ikke muligt at justere dit abonnement her. Kontakt support.", status: "error" });
-      return;
+  // Mint a fresh single-use customer-portal URL on click (change + cancel live there).
+  const handleManage = async () => {
+    setManaging(true);
+    try {
+      const url = await getManagementUrl();
+      if (url) {
+        Linking.openURL(url);
+        return;
+      }
+      showToast({
+        text: "Kunne ikke åbne abonnementsstyring lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.",
+        status: "error",
+      });
+    } finally {
+      setManaging(false);
     }
-    Linking.openURL(managementUrl);
   };
 
   if (!activeEntitlement) {
@@ -130,7 +143,8 @@ const InAppPurchaseSubscription = () => {
         renewalLabel={activeEntitlement.expirationDate ? (activeEntitlement.willRenew ? "Næste fornyelse" : "Udløber den") : undefined}
         renewalDate={activeEntitlement.expirationDate ? formatDate(activeEntitlement.expirationDate) : undefined}
       />
-      <GhostButton label="Justér abonnement" onPress={handleManage} />
+      <GhostButton label="Administrer abonnement" onPress={handleManage} loading={managing} />
+      <Text style={styles.manageHint}>Skift plan eller opsig via RevenueCats sikre portal.</Text>
     </>
   );
 };
@@ -225,6 +239,7 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   ghostText: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
+  manageHint: { fontFamily: "Lato", fontSize: 12, color: GRAY, textAlign: "center", marginTop: 10 },
   ghostDanger: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.28)" },
   ghostDangerText: { color: RED },
 
