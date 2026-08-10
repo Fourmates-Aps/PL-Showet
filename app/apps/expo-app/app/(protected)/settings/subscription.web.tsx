@@ -10,9 +10,9 @@ import {
   useLegacySubscription,
   useResumeLegacySubscription,
 } from "@/api/subscription";
-import { getManagementUrl } from "@/services/subscription/getManagementUrl";
 import { hasActiveSubscription } from "@/services/subscription/hasActiveSubscription";
 import { syncCustomerInfo } from "@/services/subscription/syncCustomerInfo";
+import { supabase } from "@/supabase/client";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { subscriptionStateName } from "@/types/Subscription";
 import { showToast } from "@/components/Toast";
@@ -105,15 +105,22 @@ const InAppPurchaseSubscription = () => {
   const handleManage = async () => {
     setManaging(true);
     try {
-      const url = await getManagementUrl();
+      const { data, error } = await supabase.functions.invoke<{ url: string | null; reason?: string }>("subscription-portal", {
+        body: {},
+      });
+      const url = error ? null : (data?.url ?? null);
       if (url) {
         Linking.openURL(url);
         return;
       }
-      showToast({
-        text: "Kunne ikke åbne abonnementsstyring lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.",
-        status: "error",
-      });
+      const reason = data?.reason;
+      const text =
+        reason === "promotional"
+          ? "Dit medlemskab er tildelt af PL Showet og styres ikke her."
+          : reason === "store"
+            ? "Administrer dit abonnement i App Store eller Google Play."
+            : "Kunne ikke åbne abonnementsstyring lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.";
+      showToast({ text, status: "error" });
     } finally {
       setManaging(false);
     }

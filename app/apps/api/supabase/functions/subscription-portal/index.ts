@@ -18,6 +18,9 @@ const RC_BASE = "https://api.revenuecat.com/v2";
 
 type RcSubscription = { id: string; status?: string; store?: string; gives_access?: boolean };
 
+const json = (payload: unknown, status = 200) =>
+  new Response(JSON.stringify(payload), { status, headers: { ...CORS, "content-type": "application/json" } });
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405, headers: CORS });
@@ -31,38 +34,60 @@ Deno.serve(async (req) => {
     const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(jwt);
     if (userErr || !userData.user) return res.error(new Error("Unauthorized"), 401);
 
+    const { debug } = (await req.json().catch(() => ({}))) as { debug?: boolean };
     const appUserId = userData.user.id;
     const rcHeaders = { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" };
+    const diag: Record<string, unknown> = { appUserId };
 
     // 1. Find the customer's subscriptions.
     const subsRes = await fetch(
       `${RC_BASE}/projects/${projectId}/customers/${encodeURIComponent(appUserId)}/subscriptions`,
       { headers: rcHeaders },
     );
-    if (subsRes.status === 404) return new Response(JSON.stringify({ url: null }), { status: 200, headers: { ...CORS, "content-type": "application/json" } });
-    if (!subsRes.ok) return res.error(new Error(`RevenueCat subscriptions lookup failed (${subsRes.status})`), 502);
+    diag.subscriptionsStatus = subsRes.status;
 
-    const subsJson = (await subsRes.json()) as { items?: RcSubscription[] };
-    const items = subsJson.items ?? [];
+    let items: RcSubscription[] = [];
+    if (subsRes.ok) {
+      const body = (await subsRes.json().catch(() => ({}))) as { items?: RcSubscription[] };
+      items = body.items ?? [];
+    } else if (subsRes.status !== 404) {
+      diag.subscriptionsError = (await subsRes.text().catch(() => "")).slice(0, 300);
+    }
+    diag.subscriptionCount = items.length;
+    diag.subscriptions = items.map((s) => ({ store: s.store, status: s.status, gives_access: s.gives_access }));
 
     // Prefer the subscription currently granting access (Web Billing / Stripe).
     const sub =
       items.find((s) => s.gives_access) ?? items.find((s) => s.status === "active" || s.status === "trialing") ?? items[0];
 
-    if (!sub?.id) return new Response(JSON.stringify({ url: null }), { status: 200, headers: { ...CORS, "content-type": "application/json" } });
+    let url: string | null = null;
+    if (sub?.id) {
+      const urlRes = await fetch(
+        `${RC_BASE}/projects/${projectId}/subscriptions/${sub.id}/authenticated_management_url`,
+        { headers: rcHeaders },
+      );
+      diag.managementUrlStatus = urlRes.status;
+      if (urlRes.ok) {
+        const urlJson = (await urlRes.json().catch(() => ({}))) as { management_url?: string };
+        url = urlJson.management_url ?? null;
+      } else {
+        diag.managementUrlError = (await urlRes.text().catch(() => "")).slice(0, 300);
+      }
+    }
 
-    // 2. Mint a single-use, authenticated customer-portal URL for that subscription.
-    const urlRes = await fetch(
-      `${RC_BASE}/projects/${projectId}/subscriptions/${sub.id}/authenticated_management_url`,
-      { headers: rcHeaders },
-    );
-    if (!urlRes.ok) return new Response(JSON.stringify({ url: null }), { status: 200, headers: { ...CORS, "content-type": "application/json" } });
+    // reason tells the app why there's no portal, so it can show the right message.
+    const store = sub?.store;
+    const reason = url
+      ? "portal"
+      : !items.length
+        ? "none"
+        : store === "promotional"
+          ? "promotional"
+          : store && ["app_store", "play_store", "amazon", "mac_app_store"].includes(store)
+            ? "store"
+            : "unsupported";
 
-    const urlJson = (await urlRes.json()) as { management_url?: string };
-    return new Response(JSON.stringify({ url: urlJson.management_url ?? null }), {
-      status: 200,
-      headers: { ...CORS, "content-type": "application/json" },
-    });
+    return json(debug ? { url, reason, debug: diag } : { url, reason });
   } catch (e) {
     return res.error(e instanceof Error ? e : new Error("Unknown error"));
   }
