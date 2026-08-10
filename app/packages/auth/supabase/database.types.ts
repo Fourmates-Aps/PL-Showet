@@ -1011,78 +1011,78 @@ export type Database = {
           },
         ]
       }
-      wheel_segments: {
+      prizes: {
         Row: {
-          active: boolean
-          color: string | null
           created_at: string
+          description: string
+          draw_time: string
           id: string
-          is_win: boolean
-          label: string
-          sort_order: number
-          weight: number
+          image: string | null
+          status: Database["public"]["Enums"]["PrizeStatus"]
+          title: string
         }
         Insert: {
-          active?: boolean
-          color?: string | null
           created_at?: string
+          description?: string
+          draw_time: string
           id?: string
-          is_win?: boolean
-          label: string
-          sort_order?: number
-          weight?: number
+          image?: string | null
+          status?: Database["public"]["Enums"]["PrizeStatus"]
+          title: string
         }
         Update: {
-          active?: boolean
-          color?: string | null
           created_at?: string
+          description?: string
+          draw_time?: string
           id?: string
-          is_win?: boolean
-          label?: string
-          sort_order?: number
-          weight?: number
+          image?: string | null
+          status?: Database["public"]["Enums"]["PrizeStatus"]
+          title?: string
         }
         Relationships: []
       }
-      wheel_spins: {
+      draw_results: {
         Row: {
-          created_at: string
-          email: string
+          audit_log: Json
+          executed_at: string
           id: string
-          is_win: boolean
-          segment_id: string | null
-          segment_label: string
-          user_id: string
+          prize_id: string
+          random_seed: string | null
+          winner_email: string | null
+          winner_name: string | null
+          winner_user_id: string | null
         }
         Insert: {
-          created_at?: string
-          email?: string
+          audit_log?: Json
+          executed_at?: string
           id?: string
-          is_win?: boolean
-          segment_id?: string | null
-          segment_label: string
-          user_id: string
+          prize_id: string
+          random_seed?: string | null
+          winner_email?: string | null
+          winner_name?: string | null
+          winner_user_id?: string | null
         }
         Update: {
-          created_at?: string
-          email?: string
+          audit_log?: Json
+          executed_at?: string
           id?: string
-          is_win?: boolean
-          segment_id?: string | null
-          segment_label?: string
-          user_id?: string
+          prize_id?: string
+          random_seed?: string | null
+          winner_email?: string | null
+          winner_name?: string | null
+          winner_user_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "wheel_spins_segment_id_fkey"
-            columns: ["segment_id"]
-            isOneToOne: false
-            referencedRelation: "wheel_segments"
+            foreignKeyName: "draw_results_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: true
+            referencedRelation: "prizes"
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "wheel_spins_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "draw_results_winner_user_id_fkey"
+            columns: ["winner_user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1115,6 +1115,18 @@ export type Database = {
         }
         Relationships: []
       }
+      draw_results_public: {
+        Row: {
+          executed_at: string | null
+          id: string | null
+          prize_id: string | null
+          prize_image: string | null
+          prize_title: string | null
+          winner_name: string | null
+          winner_user_id: string | null
+        }
+        Relationships: []
+      }
       fixtures_lifetime_stats: {
         Row: {
           correct_outcomes: number | null
@@ -1135,6 +1147,7 @@ export type Database = {
       }
     }
     Functions: {
+      active_member_count: { Args: never; Returns: number }
       backfill_public_names: { Args: never; Returns: undefined }
       compute_public_name: { Args: { full_name: string }; Returns: string }
       count_total_unique_players: { Args: never; Returns: number }
@@ -1238,14 +1251,7 @@ export type Database = {
       recalculate_follow_counts: { Args: never; Returns: undefined }
       refresh_fixtures_leaderboards: { Args: never; Returns: undefined }
       refresh_leaderboards: { Args: never; Returns: undefined }
-      spin_wheel: {
-        Args: never
-        Returns: {
-          is_win: boolean
-          label: string
-          segment_id: string
-        }[]
-      }
+      execute_due_draws: { Args: never; Returns: number }
       update_expo_push_token: {
         Args: {
           _method: Database["public"]["Enums"]["push_token_method"]
@@ -1308,6 +1314,7 @@ export type Database = {
       DrawType: "Weekly" | "Monthly"
       Environment: "Development" | "Staging" | "Production"
       Orientation: "Landscape" | "Portrait"
+      PrizeStatus: "scheduled" | "drawing" | "completed" | "cancelled"
       push_token_method: "add" | "remove"
       SupportType: "general" | "technical"
     }
@@ -1473,6 +1480,7 @@ export const Constants = {
       DrawType: ["Weekly", "Monthly"],
       Environment: ["Development", "Staging", "Production"],
       Orientation: ["Landscape", "Portrait"],
+      PrizeStatus: ["scheduled", "drawing", "completed", "cancelled"],
       push_token_method: ["add", "remove"],
       SupportType: ["general", "technical"],
     },

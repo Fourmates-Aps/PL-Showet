@@ -86,7 +86,7 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
-    title: 'Prize Wheel',
+    title: 'Prize Draw',
     url: '/dashboard/wheel',
     icon: 'gift',
     shortcut: ['n', 'h'],

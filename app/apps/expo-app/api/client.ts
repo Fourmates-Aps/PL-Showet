@@ -49,8 +49,7 @@ type TravelQueryKey =
   'travel_deals' |
   'club_backgrounds' |
   'discount_codes' |
-  'wheel_segments' |
-  'wheel_status';
+  'draws';
 
 export type QueryKey = [
   FixturesQueryKey |
