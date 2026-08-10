@@ -153,13 +153,15 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
     setCurrent(0);
     setIsLoading(true);
 
-    if (el.canPlayType("application/vnd.apple.mpegurl")) {
-      el.src = src;
-    } else if (Hls.isSupported()) {
+    // hls.js first: Chrome/Firefox report canPlayType("…mpegurl") = "maybe" but
+    // can't demux HLS in <video> (MEDIA_ERR_SRC_NOT_SUPPORTED). Native is Safari only.
+    if (Hls.isSupported()) {
       const hls = new Hls(videoHlsConfig);
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
+    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      el.src = src;
     }
 
     void el.play().catch(() => {

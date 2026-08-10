@@ -4,15 +4,18 @@ import { Modal, ModalProps } from "../modal/Modal";
 import { Row } from "../Row";
 import { Slider } from "../Slider";
 import { Text } from "../text/Text";
+import { useMediaPlayer } from "./useMediaPlayer";
 
 interface SleepTimerProps extends ModalProps {}
 
 export const SleepTimer = ({ ref }: SleepTimerProps) => {
   const [value, setValue] = useState(0);
+  const { setSleepTimer } = useMediaPlayer();
 
   const array = Array.from({ length: 120 / 10 + 1 }, (_, i) => i * 10);
 
   const handlePress = () => {
+    setSleepTimer(value);
     if (ref && typeof ref !== "function") {
       ref.current?.dismiss();
     }

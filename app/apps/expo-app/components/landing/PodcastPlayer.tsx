@@ -64,13 +64,15 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
     setProgress(0);
     setIsLoading(true);
 
-    if (el.canPlayType('application/vnd.apple.mpegurl')) {
-      el.src = src;
-    } else if (Hls.isSupported()) {
+    // hls.js first: Chrome/Firefox report canPlayType("…mpegurl") = "maybe" but
+    // can't demux HLS in <audio> (MEDIA_ERR_SRC_NOT_SUPPORTED). Native is Safari only.
+    if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true });
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
+    } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+      el.src = src;
     }
 
     void el.play().catch(() => {

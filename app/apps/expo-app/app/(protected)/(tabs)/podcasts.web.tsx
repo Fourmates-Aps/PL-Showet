@@ -294,8 +294,9 @@ export default function PodcastsPage() {
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
     if (!episode) return;
-    if (hasVideo(episode)) videoOverlay.openVideo(episode);
-    else mediaPlayer.load(episode);
+    if (hasVideo(episode)) return videoOverlay.openVideo(episode);
+    /* Queue the currently shown, sorted list so playback continues after this one. */
+    mediaPlayer.load(episode, { queue: results });
   };
 
   return (

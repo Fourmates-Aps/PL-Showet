@@ -92,8 +92,10 @@ export default function PodcastsScreen() {
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
     if (!episode) return;
-    if (isWeb && hasVideo(episode)) videoOverlay.openVideo(episode);
-    else mediaPlayer.load(episode);
+    if (isWeb && hasVideo(episode)) return videoOverlay.openVideo(episode);
+    /* Queue the rest of the feed so playback continues after this episode. */
+    const queue = contentItems.flatMap((it) => (isEpisode(it) ? [it] : it.episodes));
+    mediaPlayer.load(episode, { queue });
   };
 
   return (

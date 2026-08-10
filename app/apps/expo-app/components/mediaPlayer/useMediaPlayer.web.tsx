@@ -1,16 +1,4 @@
-/**
- * Web media player.
- *
- * Drop-in replacement for the native `useMediaPlayer.tsx` — Metro resolves this
- * `.web.tsx` variant only on web, so iOS/Android keep the native react-native-
- * video + Chromecast implementation untouched. It exposes the same two public
- * exports consumers use (`MediaPlayerProvider`, `useMediaPlayer`) and the same
- * context shape, but is backed by a plain HTML5 <video> element and hls.js for
- * Mux HLS streams (which non-Safari browsers cannot play natively).
- *
- * The provider renders its children plus a fixed, docked player bar that owns
- * the media element, so playback UI is available on every protected route.
- */
+
 import { useDispatch, useSelector } from "@/redux";
 import { mediaPlayerActions, mediaPlayerSelectors, PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import { RootState, store } from "@/redux/store";
@@ -36,6 +24,9 @@ const NARROW_BP = 720;
  *  enforcement note in api/content.ts). */
 const PREVIEW_SECONDS = 30;
 
+/** Optional playback context: autoplay flag + the list to queue up after this item. */
+type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number };
+
 type MediaPlayerContextType = {
   bottomSheetRef: null;
   Chromecast: {
@@ -53,7 +44,7 @@ type MediaPlayerContextType = {
   currentTimeRef: React.RefObject<number>;
   enterFullscreen: () => void;
   expand: () => void;
-  load: (media: Content, autoPlay?: boolean) => void;
+  load: (media: Content, options?: LoadOptions) => void;
   isLoading: boolean;
   isFullscreen: boolean;
   isOpen: boolean;
@@ -72,6 +63,7 @@ type MediaPlayerContextType = {
   shouldPlayOnLoadRef: React.RefObject<boolean>;
   speed: number;
   setSpeed: (speed: number) => void;
+  setSleepTimer: (minutes: number) => void;
   stop: () => void;
   togglePlay: () => void;
   videoRef: null;
@@ -115,6 +107,7 @@ export const MediaPlayerContext = createContext<MediaPlayerContextType>({
   shouldPlayOnLoadRef: { current: false },
   speed: 1,
   setSpeed: () => {},
+  setSleepTimer: () => {},
   stop: () => {},
   togglePlay: () => {},
   videoRef: null,
@@ -202,7 +195,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   );
 
   const load = useCallback(
-    (next: Content, autoPlay = true) => {
+    (next: Content, options?: LoadOptions) => {
+      const autoPlay = options?.autoPlay ?? true;
       // Premium audio loads for non-members as a 30s preview (the docked bar caps
       // it and surfaces the paywall). Premium video still routes straight to the
       // paywall here — its preview lives in the fullscreen video overlay.
@@ -219,10 +213,35 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
       shouldPlayOnLoadRef.current = autoPlay;
       dispatch(mediaPlayerActions.load(next));
+      /* Populate the autoplay queue from the list the item was played from. */
+      if (options?.queue) {
+        const index = options.index ?? options.queue.findIndex((q) => q.id === next.id);
+        dispatch(mediaPlayerActions.setQueue({ queue: options.queue, index: index < 0 ? 0 : index }));
+      }
       setIsOpen(true);
     },
     [dispatch, isMember, subscribe],
   );
+
+  const sleepTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setSleepTimer = useCallback(
+    (minutes: number) => {
+      if (sleepTimeoutRef.current) {
+        clearTimeout(sleepTimeoutRef.current);
+        sleepTimeoutRef.current = null;
+      }
+      if (minutes > 0) {
+        sleepTimeoutRef.current = setTimeout(() => {
+          pause();
+          sleepTimeoutRef.current = null;
+        }, minutes * 60_000);
+      }
+    },
+    [pause],
+  );
+  useEffect(() => () => {
+    if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current);
+  }, []);
 
   const playNext = useCallback(() => {
     const { queue, queueIndex } = (store.getState() as RootState).mediaPlayer;
@@ -267,6 +286,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         seek,
         setCurrentTime,
         setPrefersContentType,
+        setSleepTimer,
         shouldPlayOnLoadRef,
         speed,
         setSpeed,
@@ -420,16 +440,19 @@ const WebPlayerBar = ({
       onReady();
     };
 
-    if (el.canPlayType("application/vnd.apple.mpegurl")) {
-      // Safari plays HLS natively.
-      el.src = src;
-      el.addEventListener("loadedmetadata", handleReady, { once: true });
-    } else if (Hls.isSupported()) {
+    if (Hls.isSupported()) {
+      // Chrome/Firefox/etc. can't demux HLS in <video> even though
+      // canPlayType("application/vnd.apple.mpegurl") returns "maybe" (which would
+      // set el.src and fail with MEDIA_ERR_SRC_NOT_SUPPORTED). Use hls.js via MSE.
       const hls = new Hls(videoHlsConfig);
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
       hls.on(Hls.Events.MANIFEST_PARSED, handleReady);
+    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      // Safari plays HLS natively (Hls.isSupported() is false there).
+      el.src = src;
+      el.addEventListener("loadedmetadata", handleReady, { once: true });
     } else {
       // No HLS support at all — surface as "not loading" so the UI isn't stuck.
       setIsLoading(false);

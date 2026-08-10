@@ -47,6 +47,9 @@ import { log } from "@/logging";
 
 export type MediaType = z.infer<typeof publicContenttypeSchema>;
 
+/** Optional playback context: autoplay flag + the list to queue up after this item. */
+export type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number };
+
 export type ChromecastContextType = {
   device: Device | null;
   devices: Device[];
@@ -66,7 +69,7 @@ export type MediaPlayerContextType = {
   currentTimeRef: RefObject<number>;
   enterFullscreen: () => void;
   expand: () => void;
-  load: (media: Content) => void;
+  load: (media: Content, options?: LoadOptions) => void;
   isLoading: boolean;
   isFullscreen: boolean;
   isOpen: boolean;
@@ -85,6 +88,7 @@ export type MediaPlayerContextType = {
   shouldPlayOnLoadRef: RefObject<boolean>;
   speed: number;
   setSpeed: (speed: number) => void;
+  setSleepTimer: (minutes: number) => void;
   stop: () => void;
   togglePlay: () => void;
   videoRef: RefObject<VideoRef | null> | null;
@@ -126,6 +130,7 @@ export const MediaPlayerContext = createContext<MediaPlayerContextType>({
   shouldPlayOnLoadRef: { current: false },
   speed: 1,
   setSpeed: () => {},
+  setSleepTimer: () => {},
   stop: () => {},
   togglePlay: () => {},
   videoRef: null,
@@ -154,6 +159,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const [connectingDeviceId, setConnectingDeviceId] = useState<string | null>(null);
   const isSeekingRef = useRef(false);
   const shouldPlayOnLoadRef = useRef(false);
+  const sleepTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const currentTimeRef = useRef(0);
   const isMember = useIsMember();
@@ -216,7 +222,26 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     chromecastClient?.stop();
   };
 
-  const load = async (media: Content, autoPlay = true) => {
+  /** Pause playback after `minutes` (0 cancels a pending timer). */
+  const setSleepTimer = (minutes: number) => {
+    if (sleepTimeoutRef.current) {
+      clearTimeout(sleepTimeoutRef.current);
+      sleepTimeoutRef.current = null;
+    }
+    if (minutes > 0) {
+      sleepTimeoutRef.current = setTimeout(() => {
+        pause();
+        sleepTimeoutRef.current = null;
+      }, minutes * 60_000);
+    }
+  };
+
+  useEffect(() => () => {
+    if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current);
+  }, []);
+
+  const load = async (media: Content, options?: LoadOptions) => {
+    const autoPlay = options?.autoPlay ?? true;
     const isNotAllowedToPlay = media.premium && !isMember;
 
     track("CONTENT_PLAY_ATTEMPT", {
@@ -232,6 +257,11 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     }
 
     dispatch(mediaPlayerActions.load(media));
+    /* Populate the autoplay queue from the list the item was played from. */
+    if (options?.queue) {
+      const index = options.index ?? options.queue.findIndex((q) => q.id === media.id);
+      dispatch(mediaPlayerActions.setQueue({ queue: options.queue, index: index < 0 ? 0 : index }));
+    }
     shouldPlayOnLoadRef.current = autoPlay;
 
     if (isCasting && chromecastClient) {
@@ -510,6 +540,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         shouldPlayOnLoadRef,
         speed,
         setSpeed,
+        setSleepTimer,
         togglePlay,
         videoRef,
         Chromecast: {

@@ -142,8 +142,9 @@ export default function HomeFeed() {
     const episode = isEpisode(item) ? item : item.episodes[0];
     if (!episode) return;
     // Video episodes open the full player; audio keeps the docked bar.
-    if (hasVideo(episode)) videoOverlay.openVideo(episode);
-    else mediaPlayer.load(episode);
+    if (hasVideo(episode)) return videoOverlay.openVideo(episode);
+    /* Queue the shown episodes so playback continues after this one. */
+    mediaPlayer.load(episode, { queue: contentItems });
   };
 
   if (isLoading) return <View style={styles.page} />;
