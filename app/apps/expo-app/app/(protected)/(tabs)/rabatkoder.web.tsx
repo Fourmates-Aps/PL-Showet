@@ -1,8 +1,9 @@
 import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconCheck, IconCopy, IconGiftFilled, IconStarFilled } from "@tabler/icons-react-native";
+import { useDiscountCodes, type DiscountCode } from "@/api/discountCodes";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -14,73 +15,38 @@ const BORDER = "rgba(255,255,255,0.08)";
 interface Deal {
   key: string;
   name: string;
-  image: { uri: string };
+  image: { uri: string } | null;
   imageMode: "cover" | "contain";
-  imageBg?: string;
   headline: string;
-  goldWord?: string;
   code?: string;
 }
 
-// Real partner deals — codes/percentages are live business content, not
-// placeholder copy. Din Hjemmebane + Old Irish Pub use the real sponsor
-// crests (public/images/app/sponsors/); PL Shoppen reuses the real jersey
-// photo already used on the landing page's member-benefits section.
-const DEALS: Deal[] = [
-  {
-    key: "dhb",
-    name: "DIN HJEMMEBANE",
-    image: { uri: "/images/app/sponsors/dinhjemmebane.png" },
-    imageMode: "contain",
-    imageBg: "#2D0539",
-    headline: "Spar 10% på alt hos Din Hjemmebane.",
-    code: "PLSHOWET",
-  },
-  {
-    key: "shop",
-    name: "PL SHOPPEN",
-    image: { uri: "/images/app/win-shirts.png" },
-    imageMode: "cover",
-    headline: "Spar 20% i PL Shoppen.",
-    code: "Itcantgoonitcan",
-  },
-  {
-    key: "oip",
-    name: "OLD IRISH PUB",
-    image: { uri: "/images/app/sponsors/Shop-designs.png" },
-    imageMode: "contain",
-    imageBg: "#0D0013",
-    headline: "PS. Du får første øl/vand gratis på Old Irish Pub hver lørdag inden kl 13!",
-    goldWord: "gratis",
-  },
-];
-
-const Headline = ({ text, goldWord }: { text: string; goldWord?: string }) => {
-  if (!goldWord) return <Text style={styles.dealHeadline}>{text}</Text>;
-  const idx = text.indexOf(goldWord);
-  if (idx === -1) return <Text style={styles.dealHeadline}>{text}</Text>;
-  return (
-    <Text style={styles.dealHeadline}>
-      {text.slice(0, idx)}
-      <Text style={styles.dealHeadlineGold}>{goldWord}</Text>
-      {text.slice(idx + goldWord.length)}
-    </Text>
-  );
-};
+// Discount codes are managed by admins in the dashboard and read from the
+// `discount_codes` table. Map a DB row to the card's Deal shape.
+const toDeal = (c: DiscountCode): Deal => ({
+  key: c.id,
+  name: c.name,
+  image: c.image ? { uri: c.image } : null,
+  imageMode: c.image_mode,
+  headline: c.headline,
+  code: c.code ?? undefined,
+});
 
 const DealCard = ({ deal, isDesktop, copied, onCopy }: { deal: Deal; isDesktop: boolean; copied: boolean; onCopy: () => void }) => (
   <View style={[styles.dealCard, isDesktop && styles.dealCardDesktop]}>
-    <View style={[styles.dealImageWrap, isDesktop && styles.dealImageWrapDesktop, deal.imageBg && { backgroundColor: deal.imageBg }]}>
-      <Image
-        source={deal.image}
-        style={[styles.dealImage, deal.imageMode === "contain" && styles.dealImageContain]}
-        resizeMode={deal.imageMode}
-      />
-    </View>
+    {deal.image && (
+      <View style={[styles.dealImageWrap, isDesktop && styles.dealImageWrapDesktop]}>
+        <Image
+          source={deal.image}
+          style={[styles.dealImage, deal.imageMode === "contain" && styles.dealImageContain]}
+          resizeMode={deal.imageMode}
+        />
+      </View>
+    )}
 
     <View style={styles.dealBody}>
       <Text style={styles.dealLabel}>{deal.name}</Text>
-      <Headline text={deal.headline} goldWord={deal.goldWord} />
+      <Text style={styles.dealHeadline}>{deal.headline}</Text>
 
       {deal.code ? (
         <Pressable style={styles.codePill} onPress={onCopy}>
@@ -102,6 +68,9 @@ export default function RabatkoderPage() {
   const isDesktop = width >= 700;
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  const { data, isLoading } = useDiscountCodes();
+  const deals = (data ?? []).map(toDeal);
+
   const copyCode = (key: string, code: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(code).catch(() => {});
@@ -117,17 +86,27 @@ export default function RabatkoderPage() {
         <Text style={styles.h1}>Rabatkoder</Text>
         <Text style={styles.subtitle}>Som medlem af PL Showet får du adgang til eksklusive rabatter hos vores samarbejdspartnere.</Text>
 
-        <View style={styles.dealsList}>
-          {DEALS.map((deal) => (
-            <DealCard
-              key={deal.key}
-              deal={deal}
-              isDesktop={isDesktop}
-              copied={copiedKey === deal.key}
-              onCopy={() => deal.code && copyCode(deal.key, deal.code)}
-            />
-          ))}
-        </View>
+        {isLoading ? (
+          <View style={styles.loading}>
+            <ActivityIndicator color={GOLD} />
+          </View>
+        ) : deals.length > 0 ? (
+          <View style={styles.dealsList}>
+            {deals.map((deal) => (
+              <DealCard
+                key={deal.key}
+                deal={deal}
+                isDesktop={isDesktop}
+                copied={copiedKey === deal.key}
+                onCopy={() => deal.code && copyCode(deal.key, deal.code)}
+              />
+            ))}
+          </View>
+        ) : (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyText}>Der er ingen rabatkoder lige nu — kom snart tilbage!</Text>
+          </View>
+        )}
 
         <View style={styles.notice}>
           <View style={styles.noticeIcon}>
@@ -241,8 +220,25 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     color: CLOUD,
   },
-  dealHeadlineGold: {
-    color: GOLD,
+  loading: {
+    paddingVertical: 60,
+    alignItems: "center",
+    marginBottom: 32,
+  },
+  emptyState: {
+    backgroundColor: PANEL,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BORDER,
+    padding: 28,
+    alignItems: "center",
+    marginBottom: 32,
+  },
+  emptyText: {
+    fontFamily: "Lato",
+    fontSize: 14,
+    color: GRAY,
+    textAlign: "center",
   },
   codePill: {
     flexDirection: "row",

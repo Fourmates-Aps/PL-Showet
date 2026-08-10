@@ -114,6 +114,7 @@ export default function HomeFeed() {
   const isDesktop = width >= 900;
   const [cardOpen, setCardOpen] = useState(false);
   const [cardHover, setCardHover] = useState(false);
+  const isMember = !!profile?.is_member;
 
   // Flatten to individual episodes so each card carries its own premium flag — a
   // collection card badges premium but plays its newest (often free) episode, so
@@ -130,8 +131,12 @@ export default function HomeFeed() {
         flat.push(item);
       }
     }
-    return flat.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at)).slice(0, 12);
-  }, [rawItems]);
+    const sorted = flat.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
+    // Free users see the four newest PREMIUM episodes — a teaser to convert them;
+    // members get the latest episodes across the board.
+    if (!isMember) return sorted.filter((e) => e.premium).slice(0, 4);
+    return sorted.slice(0, 12);
+  }, [rawItems, isMember]);
 
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
@@ -144,7 +149,7 @@ export default function HomeFeed() {
   if (isLoading) return <View style={styles.page} />;
 
   const displayName = profile?.public_name || profile?.full_name || "Medlem";
-  const isMember = !!profile?.is_member;
+  const firstName = displayName.trim().split(/\s+/)[0] || displayName;
   const today = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
   const tierLabel = "Premium Medlem";
   const memberNumber = memberNumberFor(profile?.id);
@@ -163,8 +168,12 @@ export default function HomeFeed() {
           {/* ── Header ───────────────────────────────────── */}
           <View style={styles.header}>
             <Text style={styles.eyebrow}>{today}</Text>
-            <Text style={styles.h1}>Hej {displayName}</Text>
-            <Text style={styles.subtitle}>Velkommen tilbage! Her er dit medlemskort og dine fordele.</Text>
+            <Text style={styles.h1}>Hej {firstName}</Text>
+            <Text style={styles.subtitle}>
+              {isMember
+                ? "Velkommen tilbage! Her er dit medlemskort og dine fordele."
+                : "Velkommen indenfor: Spil med i Fixtures & kig dig lidt omkring. Du kan også blive medlem og få adgang til det hele som PL-fan!"}
+            </Text>
           </View>
 
           {/* ── Membership card + action cards ──────────────── */}
@@ -216,7 +225,7 @@ export default function HomeFeed() {
               </Pressable>
             ) : (
               <Pressable style={[styles.lockedCard, isDesktop && styles.memberCardDesktop]} onPress={() => router.push("/priser" as any)}>
-                <Image source={watermarkSource} style={styles.lockedWatermark} resizeMode="contain" />
+                <Image source={{ uri: "/images/pllogo.png" }} style={styles.lockedWatermark} resizeMode="contain" />
                 <View style={styles.lockedIconWrap}>
                   <IconLock size={20} color={GOLD} />
                 </View>
@@ -246,17 +255,17 @@ export default function HomeFeed() {
               </Pressable>
               <Pressable
                 style={styles.actionCard}
-                onPress={() => router.push((isMember ? "/fixtures/prizes" : "/priser") as any)}
+                onPress={() => router.push((isMember ? "/lykkehjul" : "/priser") as any)}
               >
                 <View style={styles.actionIconWrap}>
                   {isMember ? <IconGift size={20} color={GOLD} /> : <IconLock size={18} color={GOLD} />}
                 </View>
                 <View style={styles.actionTextWrap}>
-                  <Text style={styles.actionTitle}>Lodtrækninger</Text>
+                  <Text style={styles.actionTitle}>Lykkehjul</Text>
                   <Text style={styles.actionSub}>
                     {isMember
-                      ? "Se dine aktuelle lodtrækninger og vind fede præmier"
-                      : "Bliv medlem for at deltage i lodtrækninger og vinde fede præmier"}
+                      ? "Drej hjulet og vind fede præmier hver uge"
+                      : "Bliv medlem for at dreje lykkehjulet og vinde fede præmier"}
                   </Text>
                 </View>
                 <IconChevronRight size={18} color={GOLD} />

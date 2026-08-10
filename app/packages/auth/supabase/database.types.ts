@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      club_backgrounds: {
+        Row: {
+          club: string
+          image: string | null
+          updated_at: string
+        }
+        Insert: {
+          club: string
+          image?: string | null
+          updated_at?: string
+        }
+        Update: {
+          club?: string
+          image?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      discount_codes: {
+        Row: {
+          active: boolean
+          code: string | null
+          created_at: string
+          headline: string
+          href: string | null
+          id: string
+          image: string | null
+          image_mode: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          code?: string | null
+          created_at?: string
+          headline: string
+          href?: string | null
+          id?: string
+          image?: string | null
+          image_mode?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string | null
+          created_at?: string
+          headline?: string
+          href?: string | null
+          id?: string
+          image?: string | null
+          image_mode?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           blurhash: string | null
@@ -954,6 +1011,81 @@ export type Database = {
           },
         ]
       }
+      wheel_segments: {
+        Row: {
+          active: boolean
+          color: string | null
+          created_at: string
+          id: string
+          is_win: boolean
+          label: string
+          sort_order: number
+          weight: number
+        }
+        Insert: {
+          active?: boolean
+          color?: string | null
+          created_at?: string
+          id?: string
+          is_win?: boolean
+          label: string
+          sort_order?: number
+          weight?: number
+        }
+        Update: {
+          active?: boolean
+          color?: string | null
+          created_at?: string
+          id?: string
+          is_win?: boolean
+          label?: string
+          sort_order?: number
+          weight?: number
+        }
+        Relationships: []
+      }
+      wheel_spins: {
+        Row: {
+          created_at: string
+          id: string
+          is_win: boolean
+          segment_id: string | null
+          segment_label: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_win?: boolean
+          segment_id?: string | null
+          segment_label: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_win?: boolean
+          segment_id?: string | null
+          segment_label?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wheel_spins_segment_id_fkey"
+            columns: ["segment_id"]
+            isOneToOne: false
+            referencedRelation: "wheel_segments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wheel_spins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       admin_stats_fixtures_rounds: {
@@ -1103,6 +1235,14 @@ export type Database = {
       recalculate_follow_counts: { Args: never; Returns: undefined }
       refresh_fixtures_leaderboards: { Args: never; Returns: undefined }
       refresh_leaderboards: { Args: never; Returns: undefined }
+      spin_wheel: {
+        Args: never
+        Returns: {
+          is_win: boolean
+          label: string
+          segment_id: string
+        }[]
+      }
       update_expo_push_token: {
         Args: {
           _method: Database["public"]["Enums"]["push_token_method"]

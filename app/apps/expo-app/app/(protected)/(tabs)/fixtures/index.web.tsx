@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
-import { ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Pressable as RNPressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
 import { StyleSheet } from "react-native-unistyles";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
@@ -219,8 +219,10 @@ export default function FixturesGameWeb() {
         <Text style={styles.breadcrumb}>PROFIL / FIXTURES</Text>
         <View style={styles.headerRow}>
           <View style={styles.headerText}>
-            <Text style={styles.h1}>Gættekampen</Text>
-            <Text style={styles.subtitle}>Gæt resultaterne, saml point og klatr op ad ranglisten.</Text>
+            <Text style={styles.h1}>Fixtures</Text>
+            <Text style={styles.subtitle}>
+              Gæt resultaterne, dyst mod dine venner og andre PL-fans & vind både håneretten & lækre præmier!
+            </Text>
           </View>
 
           {/* Round selector */}
@@ -288,9 +290,9 @@ export default function FixturesGameWeb() {
 
             {isLiveRound && (
               <View style={styles.submitWrap}>
-                <Pressable style={styles.submitBtn} onPress={handleSubmit}>
+                <RNPressable style={styles.submitBtn} onPress={handleSubmit}>
                   <Text style={styles.submitText}>Afgiv bud</Text>
-                </Pressable>
+                </RNPressable>
                 {confirmVisible && <Text style={styles.confirmText}>Bud indberettet ✓</Text>}
               </View>
             )}
@@ -310,7 +312,7 @@ const styles = StyleSheet.create({
   },
   pageContent: {
     flexGrow: 1,
-    paddingBottom: 80,
+    paddingBottom: 130,
   },
   inner: {
     paddingHorizontal: 20,
@@ -559,7 +561,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
 
-  // ── Submit ───────────────────────────────────────────────
+  // ── Submit (inline save button at the end of the round) ──
   submitWrap: {
     alignItems: "center",
     marginTop: 28,
@@ -568,10 +570,10 @@ const styles = StyleSheet.create({
   submitBtn: {
     backgroundColor: GOLD,
     borderRadius: 12,
-    paddingVertical: 15,
-    paddingHorizontal: 48,
+    paddingVertical: 16,
+    paddingHorizontal: 56,
     alignItems: "center",
-    _web: { cursor: "pointer" as any },
+    _web: { cursor: "pointer" as any, boxShadow: "0 10px 30px rgba(242,201,76,0.25)" as any },
   },
   submitText: {
     fontFamily: "LatoBold",

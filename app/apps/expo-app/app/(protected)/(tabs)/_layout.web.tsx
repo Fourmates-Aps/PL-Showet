@@ -1,11 +1,14 @@
 import { useProfile, useUserProfileId } from '@/api/profile';
 import { useSignOut } from '@/auth/signOut';
+import { useSubscribe } from '@/services/subscription/useSubscribe';
 import { Avatar } from '@/components/Avatar';
 import { Slot, usePathname, useRouter } from 'expo-router';
 import {
   IconCalendar,
   IconChevronDown,
+  IconChevronRight,
   IconCreditCard,
+  IconCrown,
   IconHelpCircle,
   IconLogout,
   IconMenu2,
@@ -58,6 +61,8 @@ export default function TabLayoutWeb() {
   const userId = useUserProfileId();
   const { data: profile } = useProfile(userId);
   const { signOut } = useSignOut();
+  const subscribe = useSubscribe();
+  const isMember = !!profile?.is_member || !!profile?.is_legacy_member;
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Route change or desktop breakpoint crossing closes the mobile drawer.
@@ -181,6 +186,27 @@ export default function TabLayoutWeb() {
       {/* Main content */}
       <View style={[styles.main, !isDesktop && styles.mainMobile]}>
         <Slot />
+
+        {/* Persistent upgrade bar — always visible for free users */}
+        {!isMember && (
+          <Pressable
+            style={[styles.upgradeBar, isDesktop ? styles.upgradeBarDesktop : styles.upgradeBarMobile]}
+            onPress={() => subscribe({ source: 'upgrade_bar' })}
+          >
+            <View style={styles.upgradeLeft}>
+              <View style={styles.upgradeIcon}>
+                <IconCrown size={16} color={DARK} />
+              </View>
+              <Text style={styles.upgradeText} numberOfLines={1}>
+                Få adgang til det hele som PL-fan
+              </Text>
+            </View>
+            <View style={styles.upgradeBtn}>
+              <Text style={styles.upgradeBtnText}>BLIV MEDLEM</Text>
+              <IconChevronRight size={15} color={GOLD} />
+            </View>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -395,5 +421,63 @@ const styles = StyleSheet.create({
     fontSize: 13,
     letterSpacing: 0.5,
     color: CLOUD,
+  },
+
+  // ── Persistent upgrade bar (free users) ──────────────
+  upgradeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    backgroundColor: GOLD,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    _web: {
+      position: 'fixed' as any,
+      bottom: 0,
+      right: 0,
+      zIndex: 850,
+      cursor: 'pointer' as any,
+      boxShadow: '0 -10px 30px rgba(0,0,0,0.4)' as any,
+    },
+  },
+  upgradeBarDesktop: { _web: { left: 256 } },
+  upgradeBarMobile: { _web: { left: 0 } },
+  upgradeLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flexShrink: 1,
+  },
+  upgradeIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: 'rgba(14,10,22,0.16)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  upgradeText: {
+    fontFamily: 'LatoBold',
+    fontSize: 14,
+    color: DARK,
+    letterSpacing: 0.2,
+    flexShrink: 1,
+  },
+  upgradeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: DARK,
+    borderRadius: 999,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    flexShrink: 0,
+  },
+  upgradeBtnText: {
+    fontFamily: 'LatoBold',
+    fontSize: 12,
+    letterSpacing: 0.6,
+    color: GOLD,
   },
 });

@@ -6,30 +6,27 @@ import Svg, { Defs, Path, Text as SvgText, TextPath } from "react-native-svg";
 import QRCode from "react-native-qrcode-svg";
 import { StyleSheet } from "react-native-unistyles";
 import { Text } from "@/components/text/Text";
+import { useClubBackgrounds } from "@/api/clubBackgrounds";
 import { clubs } from "@/types/club";
 import { Profile } from "@/types/Profile";
 
-/* Same layout as before (400×500, spinning gold seal, centred photo, gold foil
-   strip, QR panel) — re-themed from the old purple surface to the app's dark +
-   gold dashboard palette, with a faint club-crest watermark and the member
-   number added as premium touches. */
+/* Digital PL Klubben membership card — "MEDLEMSKORT" title, a spinning gold seal
+   around the member photo, name + member number, a club-coloured FAVORITHOLD pill
+   and a gold foil strip, over a team-tinted background (or an admin-set image).
+   Native + web. */
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
 const GOLD = "#F2C94C";
 const CLOUD = "#FAF9FB";
 
-const CARD_GRADIENT = ["#241F30", DARK] as const; // deep charcoal, replacing the old purple
-const STRIP_GRADIENT = ["#B8930A", GOLD, "#B8930A"] as const; // gold foil
-const QR_DARK = DARK;
+const STRIP_GRADIENT = ["#B8930A", GOLD, "#B8930A"] as const;
 
-const SPIN_MS = 10000;
+const SPIN_MS = 12000;
 
-const CARD_W = 400;
-const CARD_H = 500;
-const BADGE = 190;
-const PHOTO = 150;
+const BADGE = 176;
+const PHOTO = 128;
 const BADGE_CENTER = BADGE / 2;
-const TEXT_RADIUS = 82;
+const TEXT_RADIUS = 76;
 const TEXT_CIRCUMFERENCE = Math.round(2 * Math.PI * TEXT_RADIUS);
 const RING_PATH = `M ${BADGE_CENTER - TEXT_RADIUS},${BADGE_CENTER} a ${TEXT_RADIUS},${TEXT_RADIUS} 0 1,1 ${TEXT_RADIUS * 2},0 a ${TEXT_RADIUS},${TEXT_RADIUS} 0 1,1 ${-TEXT_RADIUS * 2},0`;
 const RING_LABEL = "MEDLEM AF PL KLUBBEN · ".repeat(3);
@@ -50,18 +47,22 @@ const memberNumberFor = (id?: string | null) => {
 
 interface MembershipCardProps {
   profile: Profile;
+  /** Admin-set background image URL. Falls back to a team-tinted gradient. */
+  backgroundImage?: string | null;
 }
 
-/**
- * Digital PL Klubben membership card. Fixed 400×500 layout — a gold badge ring
- * spinning around a static centred photo, a gold foil strip, and a QR panel —
- * themed to the PL Showet app's dark + gold dashboard. The spin pauses under
- * reduced motion. Native + web.
- */
-export const MembershipCard = ({ profile }: MembershipCardProps) => {
+export const MembershipCard = ({ profile, backgroundImage }: MembershipCardProps) => {
   const name = profile.full_name || profile.public_name || "Medlem";
   const memberNumber = memberNumberFor(profile.id);
   const fanClub = profile.fan_of ? clubs[profile.fan_of as keyof typeof clubs] : null;
+
+  const { data: backgrounds } = useClubBackgrounds();
+  const bgImage = backgroundImage ?? (profile.fan_of ? backgrounds?.[profile.fan_of] : null) ?? null;
+
+  const bgGradient = (fanClub?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
+  const pillColor = fanClub ? (fanClub.colors.background[0] as string) : "#3A3A44";
+  const pillFg = fanClub?.colors.foreground ?? CLOUD;
+  const clubLabel = profile.fan_of ?? "INTET";
 
   const spin = useSharedValue(0);
   const reducedMotion = useReducedMotion();
@@ -75,55 +76,83 @@ export const MembershipCard = ({ profile }: MembershipCardProps) => {
 
   return (
     <View style={styles.card}>
-      <LinearGradient colors={CARD_GRADIENT} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }} style={styles.bg} />
+      {/* Background — admin image or team-tinted gradient */}
+      {bgImage ? (
+        <Image source={{ uri: bgImage }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+      ) : (
+        <LinearGradient colors={bgGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
+      )}
+      {/* Dark scrim for legibility */}
+      <LinearGradient
+        colors={["rgba(14,10,22,0.72)", "rgba(14,10,22,0.86)", "rgba(14,10,22,0.94)"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0, y: 1 }}
+        style={StyleSheet.absoluteFillObject}
+      />
 
-      {/* Faint club-crest watermark */}
-      {!!fanClub?.logo && <Image source={fanClub.logo} style={styles.watermark} resizeMode="contain" />}
+      <View style={styles.content}>
+        <Text style={styles.title}>MEDLEMSKORT</Text>
 
-      {/* Spinning gold seal ring */}
-      <View style={styles.badgeWrap} pointerEvents="none">
-        <Animated.View style={[styles.badge, spinStyle]}>
-          <Svg width={BADGE} height={BADGE}>
-            <Defs>
-              <Path id="membership-ring" d={RING_PATH} />
-            </Defs>
-            <SvgText fill={GOLD} fontSize={11} fontFamily="InterBold" textLength={TEXT_CIRCUMFERENCE} lengthAdjust="spacing">
-              <TextPath href="#membership-ring" startOffset="0">
-                {RING_LABEL}
-              </TextPath>
-            </SvgText>
-          </Svg>
-        </Animated.View>
-      </View>
+        {/* Seal + photo */}
+        <View style={styles.sealBlock}>
+          <Animated.View style={[styles.badge, spinStyle]} pointerEvents="none">
+            <Svg width={BADGE} height={BADGE}>
+              <Defs>
+                <Path id="membership-ring" d={RING_PATH} />
+              </Defs>
+              <SvgText fill={GOLD} fontSize={10.5} fontFamily="InterBold" textLength={TEXT_CIRCUMFERENCE} lengthAdjust="spacing">
+                <TextPath href="#membership-ring" startOffset="0">
+                  {RING_LABEL}
+                </TextPath>
+              </SvgText>
+            </Svg>
+          </Animated.View>
+          {profile.avatar_url ? (
+            <Image source={{ uri: profile.avatar_url }} style={styles.photo} resizeMode="cover" />
+          ) : (
+            <View style={[styles.photo, styles.photoFallback]}>
+              <Text style={styles.initials}>{initialsOf(name)}</Text>
+            </View>
+          )}
+        </View>
 
-      {/* Static centred photo with a gold frame */}
-      <View style={styles.photoWrap} pointerEvents="none">
-        {profile.avatar_url ? (
-          <Image source={{ uri: profile.avatar_url }} style={styles.photo} resizeMode="cover" />
-        ) : (
-          <View style={[styles.photo, styles.photoFallback]}>
-            <Text style={styles.initials}>{initialsOf(name)}</Text>
+        {/* Name + member number */}
+        <View style={styles.detailsRow}>
+          <View style={styles.detailCol}>
+            <Text style={styles.detailLabel}>NAVN</Text>
+            <Text style={styles.detailValue} numberOfLines={1}>
+              {name.toUpperCase()}
+            </Text>
           </View>
-        )}
-      </View>
+          <View style={styles.detailDivider} />
+          <View style={styles.detailCol}>
+            <Text style={styles.detailLabel}>MEDLEMSNUMMER</Text>
+            <Text style={styles.detailValue} numberOfLines={1}>
+              {memberNumber}
+            </Text>
+          </View>
+        </View>
 
-      {/* Name + member number */}
-      <View style={styles.info} pointerEvents="none">
-        <Text style={styles.name} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={styles.memberNo}>{memberNumber}</Text>
+        {/* Favourite team */}
+        <View style={styles.favWrap}>
+          <Text style={styles.favLabel}>FAVORITHOLD</Text>
+          <View style={[styles.favPill, { backgroundColor: pillColor }]}>
+            <Text style={[styles.favPillText, { color: pillFg }]}>{clubLabel}</Text>
+          </View>
+        </View>
+
+        {/* Scannable member QR */}
+        <View style={styles.qrWrap}>
+          <View style={styles.qrTile}>
+            <QRCode value={profile.id} size={72} color={DARK} backgroundColor="#FFFFFF" />
+          </View>
+        </View>
       </View>
 
       {/* Gold foil strip */}
       <View style={styles.strip}>
         <LinearGradient colors={STRIP_GRADIENT} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFillObject} />
-        <Text style={styles.official}>OFFICIELT MEDLEM AF PL KLUBBEN</Text>
-      </View>
-
-      {/* Code panel */}
-      <View style={styles.bottomCode}>
-        <QRCode value={profile.id} size={96} color={QR_DARK} backgroundColor={CLOUD} />
+        <Text style={styles.stripText}>MEDLEM AF PL KLUBBEN</Text>
       </View>
     </View>
   );
@@ -133,50 +162,37 @@ const styles = StyleSheet.create({
   card: {
     position: "relative",
     width: "100%",
-    maxWidth: CARD_W,
-    height: CARD_H,
+    maxWidth: 380,
+    aspectRatio: 380 / 560,
     alignSelf: "center",
-    borderRadius: 16,
+    borderRadius: 18,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.28)",
+    borderColor: "rgba(242,201,76,0.3)",
     backgroundColor: DARK,
-    boxShadow: "0 24px 60px rgba(0,0,0,0.55)",
+    boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
   },
-  bg: {
-    ...StyleSheet.absoluteFillObject,
+  content: {
+    flex: 1,
+    paddingTop: 20,
+    paddingHorizontal: 22,
+    paddingBottom: 40,
+    justifyContent: "space-between",
+    zIndex: 2,
   },
-  watermark: {
-    position: "absolute",
-    top: 214,
-    left: 0,
-    right: 0,
-    alignSelf: "center",
-    width: 220,
-    height: 220,
-    opacity: 0.05,
-    zIndex: 1,
+  title: { fontFamily: "GoboldBold", fontSize: 24, letterSpacing: 2, color: CLOUD, textAlign: "center" },
+  qrWrap: { alignItems: "center", marginTop: 12 },
+  qrTile: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    padding: 7,
+    borderWidth: 2,
+    borderColor: "#B8930A",
   },
-  badgeWrap: {
-    position: "absolute",
-    top: 20,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    zIndex: 3,
-  },
-  badge: {
-    width: BADGE,
-    height: BADGE,
-  },
-  photoWrap: {
-    position: "absolute",
-    top: 40,
-    left: 0,
-    right: 0,
-    alignItems: "center",
-    zIndex: 4,
-  },
+
+  // Seal + photo
+  sealBlock: { flex: 1, minHeight: BADGE + 6, alignItems: "center", justifyContent: "center", marginVertical: 8 },
+  badge: { position: "absolute", width: BADGE, height: BADGE },
   photo: {
     width: PHOTO,
     height: PHOTO,
@@ -185,69 +201,33 @@ const styles = StyleSheet.create({
     borderColor: GOLD,
     backgroundColor: PANEL,
   },
-  photoFallback: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initials: {
-    fontFamily: "Anton",
-    fontSize: 52,
-    color: CLOUD,
-  },
-  info: {
-    // Span the gap between the photo and the strip, centring the name in it.
-    position: "absolute",
-    top: 200,
-    bottom: 162,
-    left: 10,
-    right: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 4,
-  },
-  name: {
-    fontFamily: "Anton",
-    fontSize: 24,
-    letterSpacing: 0.5,
-    textTransform: "uppercase",
-    textAlign: "center",
-    color: CLOUD,
-  },
-  memberNo: {
-    fontFamily: "InterBold",
-    fontSize: 12,
-    letterSpacing: 2.5,
-    textAlign: "center",
-    color: GOLD,
-    marginTop: 8,
-  },
+  photoFallback: { alignItems: "center", justifyContent: "center" },
+  initials: { fontFamily: "Anton", fontSize: 46, color: CLOUD },
+
+  // Details
+  detailsRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, marginBottom: 16 },
+  detailCol: { flex: 1, minWidth: 0 },
+  detailLabel: { fontFamily: "LatoBold", fontSize: 8.5, letterSpacing: 1.2, color: "rgba(250,249,251,0.55)", marginBottom: 5 },
+  detailValue: { fontFamily: "GoboldBold", fontSize: 19, color: CLOUD, letterSpacing: 0.3 },
+  detailDivider: { width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.15)" },
+
+  // Favourite team
+  favWrap: { alignItems: "center", gap: 7 },
+  favLabel: { fontFamily: "LatoBold", fontSize: 8.5, letterSpacing: 1.5, color: "rgba(250,249,251,0.55)" },
+  favPill: { borderRadius: 8, paddingVertical: 8, paddingHorizontal: 24, minWidth: 84, alignItems: "center" },
+  favPillText: { fontFamily: "GoboldBold", fontSize: 16, letterSpacing: 1 },
+
+  // Gold strip
   strip: {
-    position: "absolute",
-    bottom: 140,
-    left: 0,
-    right: 0,
-    height: 22,
-    overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 2,
-  },
-  official: {
-    fontFamily: "Anton",
-    fontSize: 12,
-    letterSpacing: 1.2,
-    color: "rgba(14,10,22,0.78)",
-    textTransform: "uppercase",
-  },
-  bottomCode: {
     position: "absolute",
     bottom: 0,
     left: 0,
     right: 0,
-    height: 140,
-    backgroundColor: CLOUD,
+    height: 26,
+    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
-    zIndex: 2,
+    zIndex: 3,
   },
+  stripText: { fontFamily: "GoboldBold", fontSize: 11, letterSpacing: 1.2, color: "rgba(14,10,22,0.82)" },
 });

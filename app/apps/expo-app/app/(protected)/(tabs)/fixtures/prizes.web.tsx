@@ -117,13 +117,21 @@ export default function FixturesPrizesWeb() {
                     <View style={styles.roundNum}>
                       <Text style={styles.roundNumText}>R{prize.round_number}</Text>
                     </View>
+                    {prize.image ? (
+                      <Image source={{ uri: prize.image }} style={styles.roundImage} resizeMode="cover" />
+                    ) : null}
                     <View style={styles.roundInfo}>
                       <Text style={styles.roundName} numberOfLines={1}>
                         {prize.name}
                       </Text>
                       {!!prize.price && <Text style={styles.roundValue}>Værdi: {prize.price}</Text>}
                     </View>
-                    {clickable && <IconExternalLink size={16} color={GRAY} />}
+                    {clickable && (
+                      <View style={styles.roundLink}>
+                        <Text style={styles.roundLinkText}>Se hos POWER</Text>
+                        <IconExternalLink size={14} color={GRAY} />
+                      </View>
+                    )}
                   </Pressable>
                 );
               })}
@@ -210,7 +218,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   roundNumText: { fontFamily: "GoboldBold", fontSize: 13, color: GOLD },
-  roundInfo: { flex: 1 },
+  roundImage: {
+    width: 52,
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: "#12001a",
+    borderWidth: 1,
+    borderColor: BORDER,
+  },
+  roundInfo: { flex: 1, minWidth: 0 },
   roundName: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD },
   roundValue: { fontFamily: "Lato", fontSize: 12, color: GRAY, marginTop: 2 },
+  roundLink: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0 },
+  roundLinkText: { fontFamily: "LatoBold", fontSize: 11, color: GRAY },
 });

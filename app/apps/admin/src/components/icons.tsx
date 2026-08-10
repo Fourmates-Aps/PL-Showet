@@ -35,7 +35,8 @@ import {
   IconLayoutKanban,
   IconBrandGithub,
   IconReportAnalytics,
-  IconTrophy
+  IconTrophy,
+  IconGift
 } from '@tabler/icons-react';
 
 export type Icon = React.ComponentType<IconProps>;
@@ -77,4 +78,5 @@ export const Icons = {
   headphones: IconHeadphones,
   bell: IconBell,
   trophy: IconTrophy,
+  gift: IconGift,
 };

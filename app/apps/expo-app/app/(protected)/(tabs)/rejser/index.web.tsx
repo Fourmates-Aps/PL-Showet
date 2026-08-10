@@ -1,8 +1,11 @@
+import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens which use RN primitives directly.
 import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconArrowRight, IconDiscount2, IconPlane } from "@tabler/icons-react-native";
-import { TravelDeal, useTravelDeals } from "@/api/travel";
+import { LinearGradient } from "expo-linear-gradient";
+import { IconArrowRight, IconDiscount2, IconPlane, IconX } from "@tabler/icons-react-native";
+import { TravelDeal, TravelLeague, useTravelDeals } from "@/api/travel";
+import { getClub } from "@/utils/getClub";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
@@ -13,62 +16,91 @@ const GOLD = "#F2C94C";
 const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
 const BORDER = "rgba(255,255,255,0.08)";
-const GOLD_SOFT = "rgba(242,201,76,0.12)";
 
-// Public Travel Sense landing for PL Showet group trips (see app.config.ts /grupperejse redirect).
 const TRAVEL_SENSE_URL =
   "https://www.travelsense.dk/flere-kampe-en-weekend/3948-pl-showet-grupperejse-everton-liverpool.html";
 
-const STEPS = [
-  { number: "1", title: "Vær betalende medlem", desc: "Aktive PL Showet Premium-medlemmer er berettiget til partner-rabatten." },
-  { number: "2", title: "Find din rejse", desc: "Gennemse rejsepakker til Premier League-kampe hos Travel Sense." },
-  { number: "3", title: "Kontakt os for rabat", desc: "Skriv til os via appen, så sender vi din personlige rabatkode." },
-];
-
-const TEAMS = [
-  { abbr: "LIV", color: "#C8102E" },
-  { abbr: "MU", color: "#DA291C" },
-  { abbr: "ARS", color: "#EF0107" },
-  { abbr: "CHE", color: "#034694" },
-  { abbr: "TOT", color: "#132257" },
-  { abbr: "MCI", color: "#6CABDD" },
-];
-
-const openTravelSense = (url?: string) => {
+const openTravelSense = (url?: string | null) => {
   track("REJSER_OPEN_TRAVEL_SENSE", { url: url ?? TRAVEL_SENSE_URL });
   Linking.openURL(url ?? TRAVEL_SENSE_URL);
 };
 
-const TripCard = ({ trip }: { trip: TravelDeal }) => (
-  <Pressable style={styles.tripCard} onPress={() => openTravelSense(trip.url)}>
-    <View style={styles.tripImgWrap}>
-      {trip.image ? (
-        <Image source={{ uri: trip.image }} style={styles.tripImg} resizeMode="cover" />
-      ) : (
-        <View style={styles.tripImgFallback}>
-          <IconPlane size={26} color={GOLD} />
+const fmtPrice = (n?: number | null) => (n != null ? `${n.toLocaleString("da-DK")} kr.` : "—");
+
+const LEAGUES: { key: TravelLeague; label: string }[] = [
+  { key: "premier-league", label: "Premier League" },
+  { key: "championship", label: "Championship" },
+];
+
+const STEPS = [
+  { number: "1", title: "Vær betalende medlem", desc: "Aktive PL Showet Premium-medlemmer får medlemsprisen på alle rejser." },
+  { number: "2", title: "Vælg din kamp", desc: "Filtrér efter liga eller hold og find den kamp, du vil opleve live." },
+  { number: "3", title: "Book din rejse", desc: "Book direkte via Travel Sense — fly, hotel og billet er samlet i én pakke." },
+];
+
+// ── Trip card — club-coloured, like the digital membership card ───────────────
+const TripCard = ({ trip, isMember }: { trip: TravelDeal; isMember: boolean }) => {
+  const home = getClub(trip.homeTeam);
+  const gradient = (home?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
+  const fg = home?.colors.foreground ?? CLOUD;
+
+  return (
+    <Pressable style={styles.tripCard} onPress={() => openTravelSense(trip.url)}>
+      {/* Club-coloured header */}
+      <View style={styles.tripTop}>
+        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
+        {!!trip.image && <Image source={{ uri: trip.image }} style={[StyleSheet.absoluteFillObject, styles.tripImg]} resizeMode="cover" />}
+        <LinearGradient
+          colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.45)"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={StyleSheet.absoluteFillObject}
+          pointerEvents="none"
+        />
+
+        <View style={styles.tripTopRow}>
+          <View style={styles.leagueBadge}>
+            <Text style={styles.leagueBadgeText}>{trip.competition ?? ""}</Text>
+          </View>
         </View>
-      )}
-      {trip.memberDiscount && (
-        <View style={styles.tripDiscount}>
-          <Text style={styles.tripDiscountText}>MEDLEMSRABAT</Text>
-        </View>
-      )}
-    </View>
-    <View style={styles.tripBody}>
-      <Text style={styles.tripTitle} numberOfLines={2}>
-        {trip.title}
-      </Text>
-      {!!(trip.stadium || trip.date) && (
-        <Text style={styles.tripMeta}>{[trip.stadium, trip.date].filter(Boolean).join(" · ")}</Text>
-      )}
-      <View style={styles.tripFooter}>
-        {!!trip.price && <Text style={styles.tripPrice}>{trip.price}</Text>}
-        <View style={styles.tripBtn}>
-          <Text style={styles.tripBtnText}>SE REJSE</Text>
+
+        <View>
+          <Text style={[styles.tripMatch, { color: fg }]} numberOfLines={2}>
+            {trip.title}
+          </Text>
+          {!!(trip.stadium || trip.date) && (
+            <Text style={[styles.tripMeta, { color: fg }]} numberOfLines={1}>
+              {[trip.stadium, trip.date].filter(Boolean).join(" · ")}
+            </Text>
+          )}
         </View>
       </View>
-    </View>
+
+      {/* Price footer */}
+      <View style={styles.tripFooter}>
+        <View style={styles.tripPrices}>
+          {trip.normalPrice != null && (
+            <Text style={[styles.normalPrice, isMember && styles.normalPriceStruck]}>Normalpris {fmtPrice(trip.normalPrice)}</Text>
+          )}
+          {trip.memberPrice != null && (
+            <View style={styles.memberPriceRow}>
+              <Text style={styles.memberPrice}>{fmtPrice(trip.memberPrice)}</Text>
+              <Text style={styles.memberPriceLabel}>som medlem</Text>
+            </View>
+          )}
+        </View>
+        <View style={styles.seeTrip}>
+          <Text style={styles.seeTripText}>SE REJSE</Text>
+          <IconArrowRight size={14} color={DARK} />
+        </View>
+      </View>
+    </Pressable>
+  );
+};
+
+const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) => (
+  <Pressable style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
+    <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
   </Pressable>
 );
 
@@ -77,16 +109,27 @@ export default function RejserPageWeb() {
   const isDesktop = width >= 900;
   const isMember = useIsMember();
   const subscribe = useSubscribe();
-  const { data: deals, isLoading } = useTravelDeals();
+  const { data: deals = [], isLoading } = useTravelDeals();
 
-  const hasDeals = !!deals && deals.length > 0;
+  const [league, setLeague] = useState<TravelLeague | null>(null);
+  const [team, setTeam] = useState<string | null>(null);
+
+  // Unique home teams present in the (league-filtered) deals → team chips.
+  const teams = useMemo(() => {
+    const codes = Array.from(new Set(deals.filter((d) => !league || d.league === league).map((d) => d.homeTeam)));
+    return codes.map((code) => ({ code, name: getClub(code)?.name ?? code })).sort((a, b) => a.name.localeCompare(b.name, "da"));
+  }, [deals, league]);
+
+  const results = useMemo(
+    () => deals.filter((d) => (!league || d.league === league) && (!team || d.homeTeam === team)),
+    [deals, league, team],
+  );
+
+  const hasFilters = !!league || !!team;
 
   const handlePrimary = () => {
-    if (!isMember) {
-      subscribe({ source: "rejser" });
-      return;
-    }
-    openTravelSense();
+    if (!isMember) subscribe({ source: "rejser" });
+    else openTravelSense();
   };
 
   return (
@@ -97,7 +140,7 @@ export default function RejserPageWeb() {
         <View style={styles.heroOverlay} />
         <View style={styles.heroTextWrap}>
           <Text style={styles.heroEyebrow}>MEDLEMSFORDEL · REJSER</Text>
-          <Text style={[styles.heroTitle, isDesktop && styles.heroTitleDesktop]}>{"REJSER TIL\nPREMIER LEAGUE"}</Text>
+          <Text style={[styles.heroTitle, isDesktop && styles.heroTitleDesktop]}>{"REJSER TIL\nENGLAND"}</Text>
           <View style={styles.heroBrandRow}>
             <Text style={styles.heroSub}>I samarbejde med</Text>
             <Image source={{ uri: "/images/app/sponsors/travelsense.png" }} style={styles.heroBrandLogo} resizeMode="contain" />
@@ -107,79 +150,91 @@ export default function RejserPageWeb() {
 
       {/* Body */}
       <View style={[styles.body, isDesktop && styles.bodyDesktop]}>
-        {/* Trips — API-driven via useTravelDeals() */}
         <View style={styles.tripsSection}>
           <Text style={styles.kicker}>KOMMENDE REJSER</Text>
           <Text style={[styles.sectionHeading, isDesktop && styles.sectionHeadingDesktop]}>Book din næste fodboldrejse</Text>
-          <Text style={styles.sectionSub}>Live rejser fra vores partner Travel Sense — gennemse og book direkte herfra.</Text>
+          <Text style={styles.sectionSub}>
+            Oplev kampen live på Englands største stadioner. Som medlem får du medlemsprisen på alle rejser.
+          </Text>
 
+          {/* League filter */}
+          <View style={styles.filterRow}>
+            <Chip label="Alle ligaer" active={!league} onPress={() => { setLeague(null); setTeam(null); }} />
+            {LEAGUES.map((l) => (
+              <Chip key={l.key} label={l.label} active={league === l.key} onPress={() => { setLeague(l.key); setTeam(null); }} />
+            ))}
+          </View>
+
+          {/* Team filter */}
+          {teams.length > 1 && (
+            <View style={styles.filterRow}>
+              <Chip label="Alle hold" active={!team} onPress={() => setTeam(null)} />
+              {teams.map((t) => (
+                <Chip key={t.code} label={t.name} active={team === t.code} onPress={() => setTeam(team === t.code ? null : t.code)} />
+              ))}
+              {hasFilters && (
+                <Pressable style={styles.clearChip} onPress={() => { setLeague(null); setTeam(null); }}>
+                  <IconX size={13} color={GRAY} />
+                  <Text style={styles.clearChipText}>Ryd filtre</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+
+          {/* Trips grid */}
           {isLoading ? (
             <View style={styles.loadingCard}>
               <Text style={styles.loadingText}>Henter rejser…</Text>
             </View>
-          ) : hasDeals ? (
+          ) : results.length > 0 ? (
             <View style={styles.grid}>
-              {deals.map((trip) => (
+              {results.map((trip) => (
                 <View key={trip.id} style={[styles.gridItem, isDesktop && styles.gridItemDesktop]}>
-                  <TripCard trip={trip} />
+                  <TripCard trip={trip} isMember={isMember} />
                 </View>
               ))}
             </View>
           ) : (
-            <View style={styles.comingCard}>
-              <View style={styles.comingIcon}>
-                <IconPlane size={24} color={GOLD} />
+            <View style={styles.emptyCard}>
+              <View style={styles.emptyIcon}>
+                <IconPlane size={22} color={GOLD} />
               </View>
-              <Text style={styles.comingBadge}>KOMMER SNART</Text>
-              <Text style={styles.comingHeading}>Live rejser lige om lidt</Text>
-              <Text style={styles.comingSub}>
-                Vi kobler Travel Sense-rejser på, så du kan gennemse, sammenligne og booke direkte herfra. Indtil da finder
-                du de aktuelle grupperejser hos Travel Sense.
-              </Text>
-              <Pressable style={styles.comingBtn} onPress={() => openTravelSense()}>
-                <Text style={styles.comingBtnText}>SE REJSER HOS TRAVEL SENSE</Text>
-                <IconArrowRight size={16} color={DARK} />
-              </Pressable>
+              <Text style={styles.emptyText}>Ingen rejser matcher dine filtre.</Text>
+              {hasFilters && (
+                <Pressable style={styles.clearChip} onPress={() => { setLeague(null); setTeam(null); }}>
+                  <IconX size={13} color={GRAY} />
+                  <Text style={styles.clearChipText}>Ryd filtre</Text>
+                </Pressable>
+              )}
             </View>
           )}
         </View>
 
-        {/* Partnership + discount */}
+        {/* Membership discount banner */}
         <View style={styles.partnerCard}>
           <View style={styles.partnerTop}>
-            <Image
-              source={{ uri: "/images/app/sponsors/travelsense.png" }}
-              style={styles.partnerLogo}
-              resizeMode="contain"
-            />
+            <Image source={{ uri: "/images/app/sponsors/travelsense.png" }} style={styles.partnerLogo} resizeMode="contain" />
             <View style={styles.discountBadge}>
               <IconDiscount2 size={16} color={DARK} />
-              <Text style={styles.discountBadgeText}>OP TIL 10% RABAT SOM MEDLEM</Text>
+              <Text style={styles.discountBadgeText}>MEDLEMSPRIS PÅ ALLE REJSER</Text>
             </View>
           </View>
           <Text style={styles.partnerDesc}>
-            Som betalende PL Showet-medlem har du adgang til eksklusive rejserabatter hos vores partner Travel Sense —
-            Skandinaviens specialister i fodboldrejser til Premier League.
+            {isMember
+              ? "Du er medlem — medlemsprisen er allerede gældende på alle rejser herover."
+              : "Bliv betalende PL Showet-medlem og lås op for medlemsprisen på alle fodboldrejser til England, i samarbejde med Travel Sense."}
           </Text>
-
           <View style={styles.ctaRow}>
             <Pressable style={styles.primaryBtn} onPress={handlePrimary}>
-              <Text style={styles.primaryBtnText}>
-                {isMember ? "FIND REJSER PÅ TRAVEL SENSE" : "BLIV MEDLEM FOR 10% RABAT"}
-              </Text>
+              <Text style={styles.primaryBtnText}>{isMember ? "FIND REJSER PÅ TRAVEL SENSE" : "BLIV MEDLEM FOR MEDLEMSPRIS"}</Text>
               <IconArrowRight size={16} color={DARK} />
             </Pressable>
-            {!isMember && (
-              <Pressable style={styles.ghostBtn} onPress={() => openTravelSense()}>
-                <Text style={styles.ghostBtnText}>Se rejser uden rabat</Text>
-              </Pressable>
-            )}
           </View>
         </View>
 
         {/* Steps */}
         <View style={styles.stepsSection}>
-          <Text style={styles.kicker}>SÅDAN FÅR DU RABAT</Text>
+          <Text style={styles.kicker}>SÅDAN VIRKER DET</Text>
           <View style={[styles.steps, isDesktop && styles.stepsDesktop]}>
             {STEPS.map((step) => (
               <View key={step.number} style={[styles.step, isDesktop && styles.stepDesktop]}>
@@ -190,18 +245,6 @@ export default function RejserPageWeb() {
                   <Text style={styles.stepTitle}>{step.title}</Text>
                   <Text style={styles.stepDesc}>{step.desc}</Text>
                 </View>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Popular destinations */}
-        <View style={styles.teamSection}>
-          <Text style={styles.kicker}>POPULÆRE DESTINATIONER</Text>
-          <View style={styles.teamRow}>
-            {TEAMS.map((t) => (
-              <View key={t.abbr} style={[styles.teamCircle, { backgroundColor: t.color }]}>
-                <Text style={styles.teamAbbr}>{t.abbr}</Text>
               </View>
             ))}
           </View>
@@ -230,104 +273,107 @@ const styles = StyleSheet.create({
 
   // Body shell
   body: { paddingHorizontal: 20, paddingTop: 32, gap: 40 },
-  bodyDesktop: { _web: { maxWidth: 980, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 40 } },
+  bodyDesktop: { _web: { maxWidth: 1080, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 40 } },
   kicker: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.6, color: GOLD, marginBottom: 12 },
 
   // Trips section
   tripsSection: {},
   sectionHeading: { fontFamily: "GoboldBold", fontSize: 26, color: CLOUD, marginBottom: 8 },
   sectionHeadingDesktop: { fontSize: 32 },
-  sectionSub: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 22, maxWidth: 560 },
+  sectionSub: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 20, maxWidth: 560 },
 
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 16 },
+  // Filters
+  filterRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14 },
+  chip: {
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 999,
+    paddingHorizontal: 16,
+    height: 34,
+    justifyContent: "center",
+    backgroundColor: PANEL,
+    _web: { cursor: "pointer" as any },
+  },
+  chipActive: { backgroundColor: GOLD, borderColor: GOLD },
+  chipText: { fontFamily: "LatoBold", fontSize: 12, letterSpacing: 0.3, color: GRAY },
+  chipTextActive: { color: DARK },
+  clearChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, _web: { cursor: "pointer" as any } },
+  clearChipText: { fontFamily: "LatoBold", fontSize: 12, color: GRAY },
+
+  // Grid
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 8 },
   gridItem: { width: "100%" },
   gridItemDesktop: { _web: { width: "calc((100% - 32px) / 3)" as any, flexGrow: 1 } },
 
+  // Trip card
   tripCard: {
     backgroundColor: PANEL,
     borderWidth: 1,
     borderColor: BORDER,
-    borderRadius: 14,
+    borderRadius: 16,
     overflow: "hidden",
-    _web: { cursor: "pointer" as any },
+    _web: { cursor: "pointer" as any, transition: "transform 0.15s ease, border-color 0.15s ease" as any },
   },
-  tripImgWrap: { width: "100%", aspectRatio: 16 / 9, backgroundColor: "#12001a", position: "relative" },
-  tripImg: { width: "100%", height: "100%" },
-  tripImgFallback: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
-  tripDiscount: {
-    position: "absolute",
-    top: 10,
-    left: 10,
-    backgroundColor: GOLD,
+  tripTop: {
+    position: "relative",
+    minHeight: 150,
+    padding: 16,
+    justifyContent: "space-between",
+    overflow: "hidden",
+  },
+  tripImg: { opacity: 0.32 },
+  tripTopRow: { flexDirection: "row", position: "relative" },
+  leagueBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: "rgba(14,10,22,0.55)",
     borderRadius: 6,
     paddingVertical: 4,
-    paddingHorizontal: 8,
+    paddingHorizontal: 9,
   },
-  tripDiscountText: { fontFamily: "LatoBold", fontSize: 9, letterSpacing: 0.6, color: DARK },
-  tripBody: { padding: 16 },
-  tripTitle: { fontFamily: "LatoBold", fontSize: 15, color: CLOUD, lineHeight: 21 },
-  tripMeta: { fontFamily: "Lato", fontSize: 12.5, color: GRAY, marginTop: 6 },
-  tripFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 16 },
-  tripPrice: { fontFamily: "GoboldBold", fontSize: 17, color: GOLD },
-  tripBtn: { backgroundColor: GOLD_SOFT, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 12 },
-  tripBtnText: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 0.6, color: GOLD },
+  leagueBadgeText: { fontFamily: "LatoBold", fontSize: 9, letterSpacing: 1, color: CLOUD, textTransform: "uppercase" },
+  tripMatch: { fontFamily: "GoboldBold", fontSize: 20, lineHeight: 24, position: "relative" },
+  tripMeta: { fontFamily: "LatoBold", fontSize: 11.5, marginTop: 6, opacity: 0.85, position: "relative" },
 
-  loadingCard: {
-    backgroundColor: PANEL,
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 16,
-    paddingVertical: 48,
-    alignItems: "center",
-  },
-  loadingText: { fontFamily: "Lato", fontSize: 14, color: GRAY },
-
-  comingCard: {
-    backgroundColor: PANEL,
-    borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.28)",
-    borderRadius: 18,
-    paddingVertical: 40,
-    paddingHorizontal: 28,
-    alignItems: "center",
-  },
-  comingIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 15,
-    backgroundColor: GOLD_SOFT,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 16,
-  },
-  comingBadge: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 2, color: GOLD, marginBottom: 10 },
-  comingHeading: { fontFamily: "GoboldBold", fontSize: 22, color: CLOUD, textAlign: "center", marginBottom: 12 },
-  comingSub: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 23, textAlign: "center", maxWidth: 520, marginBottom: 24 },
-  comingBtn: {
+  tripFooter: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    backgroundColor: GOLD,
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 22,
-    _web: { cursor: "pointer" as any },
+    justifyContent: "space-between",
+    gap: 10,
+    padding: 16,
+    backgroundColor: PANEL,
+    borderTopWidth: 1,
+    borderTopColor: BORDER,
   },
-  comingBtnText: { fontFamily: "LatoBold", fontSize: 13, letterSpacing: 0.4, color: DARK },
+  tripPrices: { flexShrink: 1 },
+  normalPrice: { fontFamily: "Lato", fontSize: 12, color: GRAY },
+  normalPriceStruck: { textDecorationLine: "line-through" },
+  memberPriceRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
+  memberPrice: { fontFamily: "GoboldBold", fontSize: 20, color: GOLD },
+  memberPriceLabel: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 0.4, color: GRAY, textTransform: "uppercase" },
+  seeTrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    backgroundColor: GOLD,
+    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    flexShrink: 0,
+  },
+  seeTripText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 0.5, color: DARK },
 
-  // Partnership card
+  // States
+  loadingCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 48, alignItems: "center" },
+  loadingText: { fontFamily: "Lato", fontSize: 14, color: GRAY },
+  emptyCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 40, alignItems: "center", gap: 14 },
+  emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
+  emptyText: { fontFamily: "Lato", fontSize: 14, color: GRAY },
+
+  // Membership discount banner
   partnerCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, padding: 24, gap: 18 },
   partnerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 },
   partnerLogo: { width: 150, height: 30 },
-  discountBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    backgroundColor: GOLD,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
+  discountBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: GOLD, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
   discountBadgeText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 0.4, color: DARK },
   partnerDesc: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 24 },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 14, flexWrap: "wrap" },
@@ -342,8 +388,6 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   primaryBtnText: { fontFamily: "LatoBold", fontSize: 13, letterSpacing: 0.4, color: DARK },
-  ghostBtn: { _web: { cursor: "pointer" as any } },
-  ghostBtnText: { fontFamily: "Lato", fontSize: 13, color: GRAY, textDecorationLine: "underline" },
 
   // Steps
   stepsSection: {},
@@ -361,24 +405,9 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   stepDesktop: { flexDirection: "column" },
-  stepNum: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1.5,
-    borderColor: GOLD,
-    alignItems: "center",
-    justifyContent: "center",
-    flexShrink: 0,
-  },
+  stepNum: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: GOLD, alignItems: "center", justifyContent: "center", flexShrink: 0 },
   stepNumText: { fontFamily: "GoboldBold", fontSize: 15, color: GOLD },
   stepText: { flex: 1 },
   stepTitle: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD, marginBottom: 6 },
   stepDesc: { fontFamily: "Lato", fontSize: 13, color: GRAY, lineHeight: 21 },
-
-  // Destinations
-  teamSection: { gap: 14 },
-  teamRow: { flexDirection: "row", gap: 12, flexWrap: "wrap" },
-  teamCircle: { width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" },
-  teamAbbr: { fontFamily: "LatoBold", fontSize: 11, color: CLOUD, letterSpacing: 0.3 },
 });

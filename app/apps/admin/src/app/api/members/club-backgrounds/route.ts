@@ -1,0 +1,106 @@
+import { auth } from '@clerk/nextjs/server';
+import { createClient } from '@supabase/supabase-js';
+import { NextResponse } from 'next/server';
+import { clubName, clubNames } from '@/utils/club';
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseServiceKey =
+  process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+if (!supabaseUrl || !supabaseServiceKey) {
+  throw new Error('Missing Supabase environment variables');
+}
+
+const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+export interface ClubBackground {
+  club: string;
+  name: string;
+  image: string | null;
+}
+
+export interface ClubBackgroundsResponse {
+  clubs: ClubBackground[];
+}
+
+async function requireAuth() {
+  const { userId } = await auth();
+  return !!userId;
+}
+
+// GET — every club with its current background image (if any).
+export async function GET() {
+  try {
+    if (!(await requireAuth())) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { data, error } = await supabaseAdmin.from('club_backgrounds').select('club, image');
+    if (error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    const byClub = new Map((data ?? []).map((r: { club: string; image: string | null }) => [r.club, r.image]));
+
+    const clubs: ClubBackground[] = Object.keys(clubNames)
+      .sort((a, b) => clubName(a).localeCompare(clubName(b)))
+      .map((code) => ({ club: code, name: clubName(code), image: byClub.get(code) ?? null }));
+
+    return NextResponse.json({ success: true, data: { clubs } satisfies ClubBackgroundsResponse });
+  } catch (error) {
+    console.error('API Error (club-backgrounds GET):', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+// PUT — upsert one club's background image.
+export async function PUT(request: Request) {
+  try {
+    if (!(await requireAuth())) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const body = (await request.json()) as { club?: string; image?: string | null };
+    if (!body.club) {
+      return NextResponse.json({ error: 'club is required' }, { status: 400 });
+    }
+
+    const image = body.image?.trim() || null;
+    if (!image) {
+      const { error } = await supabaseAdmin.from('club_backgrounds').delete().eq('club', body.club);
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+      return NextResponse.json({ success: true, data: { cleared: true } });
+    }
+
+    const { error } = await supabaseAdmin
+      .from('club_backgrounds')
+      .upsert({ club: body.club, image, updated_at: new Date().toISOString() }, { onConflict: 'club' });
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true, data: { saved: true } });
+  } catch (error) {
+    console.error('API Error (club-backgrounds PUT):', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}
+
+// DELETE — remove one club's background (?club=CODE).
+export async function DELETE(request: Request) {
+  try {
+    if (!(await requireAuth())) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const club = new URL(request.url).searchParams.get('club');
+    if (!club) {
+      return NextResponse.json({ error: 'club is required' }, { status: 400 });
+    }
+
+    const { error } = await supabaseAdmin.from('club_backgrounds').delete().eq('club', club);
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ success: true, data: { deleted: true } });
+  } catch (error) {
+    console.error('API Error (club-backgrounds DELETE):', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
+}

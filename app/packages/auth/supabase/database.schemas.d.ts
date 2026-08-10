@@ -27,6 +27,15 @@ export type PublicSupporttype = z.infer<
   typeof generated.publicSupporttypeSchema
 >;
 export type Json = z.infer<typeof generated.jsonSchema>;
+export type PublicClubBackgroundsRow = z.infer<
+  typeof generated.publicClubBackgroundsRowSchema
+>;
+export type PublicClubBackgroundsInsert = z.infer<
+  typeof generated.publicClubBackgroundsInsertSchema
+>;
+export type PublicClubBackgroundsUpdate = z.infer<
+  typeof generated.publicClubBackgroundsUpdateSchema
+>;
 export type PublicCollectionsRow = z.infer<
   typeof generated.publicCollectionsRowSchema
 >;

@@ -70,6 +70,7 @@ export default function AccountDashboard() {
   const [cardHover, setCardHover] = useState(false);
 
   const displayName = profile?.public_name ?? 'Medlem';
+  const firstName = displayName.trim().split(/\s+/)[0] || displayName;
   const isMember = !!profile?.is_member || !!profile?.is_legacy_member;
   const today = new Date().toLocaleDateString('da-DK', { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase();
 
@@ -110,8 +111,12 @@ export default function AccountDashboard() {
         {/* ── Header ───────────────────────────────────── */}
         <View style={styles.header}>
           <Text style={styles.eyebrow}>{today}</Text>
-          <Text style={styles.h1}>Hej {displayName}</Text>
-          <Text style={styles.subtitle}>Velkommen til dit medlemsområde — her er dit medlemskort og dine fordele.</Text>
+          <Text style={styles.h1}>Hej {firstName}</Text>
+          <Text style={styles.subtitle}>
+            {isMember
+              ? "Velkommen til dit medlemsområde — her er dit medlemskort og dine fordele."
+              : "Velkommen indenfor: Spil med i Fixtures & kig dig lidt omkring. Du kan også blive medlem og få adgang til det hele som PL-fan!"}
+          </Text>
         </View>
 
         {/* ── Membership card + quick actions ──────────── */}
@@ -158,7 +163,7 @@ export default function AccountDashboard() {
             </Pressable>
           ) : (
             <Pressable style={[styles.lockedCard, isDesktop && styles.memberCardDesktop]} onPress={() => router.push('/priser' as any)}>
-              <Image source={watermarkSource} style={styles.lockedWatermark} resizeMode="contain" />
+              <Image source={{ uri: "/images/pllogo.png" }} style={styles.lockedWatermark} resizeMode="contain" />
               <View style={styles.lockedIconWrap}>
                 <IconLock size={20} color={GOLD} />
               </View>

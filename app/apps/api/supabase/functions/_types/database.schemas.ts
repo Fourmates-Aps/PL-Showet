@@ -87,6 +87,24 @@ export const jsonSchema: z.ZodSchema<Json> = z.lazy(() =>
     .nullable(),
 );
 
+export const publicClubBackgroundsRowSchema = z.object({
+  club: z.string(),
+  image: z.string().nullable(),
+  updated_at: z.string(),
+});
+
+export const publicClubBackgroundsInsertSchema = z.object({
+  club: z.string(),
+  image: z.string().optional().nullable(),
+  updated_at: z.string().optional(),
+});
+
+export const publicClubBackgroundsUpdateSchema = z.object({
+  club: z.string().optional(),
+  image: z.string().optional().nullable(),
+  updated_at: z.string().optional(),
+});
+
 export const publicCollectionsRowSchema = z.object({
   blurhash: z.string().nullable(),
   created_at: z.string(),

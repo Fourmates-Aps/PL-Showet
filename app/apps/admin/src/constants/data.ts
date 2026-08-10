@@ -46,6 +46,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Card Backgrounds',
+    url: '/dashboard/members/backgrounds',
+    icon: 'media',
+    shortcut: ['n', 'g'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Fixtures',
     url: '/dashboard/fixtures',
     icon: 'trophy',
@@ -58,6 +66,30 @@ export const navItems: NavItem[] = [
     url: '/dashboard/fixtures/reporting',
     icon: 'reportAnalytics',
     shortcut: ['n', 's'],
+    isActive: false,
+    items: []
+  },
+  {
+    title: 'Fixtures Prizes',
+    url: '/dashboard/fixtures/prizes',
+    icon: 'product',
+    shortcut: ['n', 'p'],
+    isActive: false,
+    items: []
+  },
+  {
+    title: 'Rabatkoder',
+    url: '/dashboard/rabatkoder',
+    icon: 'billing',
+    shortcut: ['n', 'r'],
+    isActive: false,
+    items: []
+  },
+  {
+    title: 'Prize Wheel',
+    url: '/dashboard/wheel',
+    icon: 'gift',
+    shortcut: ['n', 'h'],
     isActive: false,
     items: []
   },

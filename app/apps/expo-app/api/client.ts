@@ -46,7 +46,11 @@ type NotificationQueryKey =
   'notifications';
 
 type TravelQueryKey =
-  'travel_deals';
+  'travel_deals' |
+  'club_backgrounds' |
+  'discount_codes' |
+  'wheel_segments' |
+  'wheel_status';
 
 export type QueryKey = [
   FixturesQueryKey |

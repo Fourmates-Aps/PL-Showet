@@ -14,6 +14,24 @@ export type Database = {
   }
   public: {
     Tables: {
+      club_backgrounds: {
+        Row: {
+          club: string
+          image: string | null
+          updated_at: string
+        }
+        Insert: {
+          club: string
+          image?: string | null
+          updated_at?: string
+        }
+        Update: {
+          club?: string
+          image?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           blurhash: string | null
