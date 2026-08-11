@@ -15,9 +15,9 @@ import Animated, {
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
-import { IconClockHour3, IconLock, IconPlayerPlayFilled, IconTrophyFilled, IconUsers } from "@tabler/icons-react-native";
+import { IconClockHour3, IconLock, IconPlayerPlayFilled, IconTrophyFilled } from "@tabler/icons-react-native";
 import { useUserProfile } from "@/api/profile";
-import { useCurrentDraw, useDrawHistory, useParticipantCount, type HistoryEntry, type Prize } from "@/api/draws";
+import { useCurrentDraw, useDrawHistory, type HistoryEntry, type Prize } from "@/api/draws";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -105,7 +105,7 @@ const Countdown = ({ target }: { target: number }) => {
 
   const cells: [number, string, boolean][] =
     d > 0
-      ? [[d, "DAGE", false], [h, "TIMER", false], [m, "MIN", false]]
+      ? [[d, "DAGE", false], [h, "TIMER", false], [m, "MIN", false], [s, "SEK", true]]
       : [[h, "TIMER", false], [m, "MIN", false], [s, "SEK", true]];
   return (
     <View style={styles.countRow}>
@@ -479,7 +479,6 @@ export default function LykkehjulPage() {
   const isMember = !!profile?.is_member;
 
   const { data: current, isLoading } = useCurrentDraw();
-  const { data: participantCount = 0 } = useParticipantCount();
   const { data: history = [] } = useDrawHistory();
 
   const prize = current?.prize ?? null;
@@ -567,10 +566,6 @@ export default function LykkehjulPage() {
                     <View style={styles.metaChip}>
                       <IconClockHour3 size={15} color={GOLD} />
                       <Text style={styles.metaText}>{drawTimeLabel(effPrize.draw_time)}</Text>
-                    </View>
-                    <View style={styles.metaChip}>
-                      <IconUsers size={15} color={GOLD} />
-                      <Text style={styles.metaText}>{participantCount} med</Text>
                     </View>
                   </View>
                   <Countdown target={new Date(effPrize.draw_time).getTime()} />

@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
 
     const response = await resend.emails.send({
       from: FROM_EMAIL,
-      to: type === "technical" ? "morten@plshowet.dk" : "daniel@plshowet.dk",
+      to: ["daniel@plshowet.dk", "clark@plshowet.dk"],
       subject: `Ny supportsag fra ${profile.full_name}`,
       html: `
         <p>${message.replace(/\n/g, "<br />")}</p>

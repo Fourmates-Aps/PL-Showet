@@ -173,8 +173,8 @@ export default function HomeFeed() {
             <Text style={styles.h1}>Hej {firstName}</Text>
             <Text style={styles.subtitle}>
               {isMember
-                ? "Velkommen tilbage! Her er dit medlemskort og dine fordele."
-                : "Velkommen indenfor: Spil med i Fixtures & kig dig lidt omkring. Du kan også blive medlem og få adgang til det hele som PL-fan!"}
+                ? "Velkommen tilbage!\nHer er dit medlemskort og dine fordele."
+                : "Velkommen indenfor!\nSpil med i Fixtures & kig dig lidt omkring. Du kan også blive medlem og få adgang til det hele som PL-fan!"}
             </Text>
           </View>
 

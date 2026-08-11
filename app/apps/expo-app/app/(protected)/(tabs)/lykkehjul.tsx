@@ -3,12 +3,12 @@ import { ActivityIndicator, Image, useWindowDimensions, View } from "react-nativ
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
 import { StyleSheet } from "react-native-unistyles";
-import { IconClockHour3, IconTrophyFilled, IconUsers } from "@tabler/icons-react-native";
+import { IconClockHour3, IconTrophyFilled } from "@tabler/icons-react-native";
 import { Content } from "@/components/Content";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/text/Text";
 import { useUserProfile } from "@/api/profile";
-import { useCurrentDraw, useDrawHistory, useParticipantCount, type HistoryEntry } from "@/api/draws";
+import { useCurrentDraw, useDrawHistory, type HistoryEntry } from "@/api/draws";
 
 const DARK = "#0E0A16";
 const GOLD = "#D0AE55";
@@ -48,7 +48,7 @@ const Countdown = ({ target }: { target: number }) => {
   const h = Math.floor((ms % 86_400_000) / 3_600_000);
   const m = Math.floor((ms % 3_600_000) / 60_000);
   const s = Math.floor((ms % 60_000) / 1000);
-  const cells = d > 0 ? [[d, "DAGE"], [h, "TIMER"], [m, "MIN"]] : [[h, "TIMER"], [m, "MIN"], [s, "SEK"]];
+  const cells = d > 0 ? [[d, "DAGE"], [h, "TIMER"], [m, "MIN"], [s, "SEK"]] : [[h, "TIMER"], [m, "MIN"], [s, "SEK"]];
   return (
     <View style={styles.countRow}>
       {cells.map(([v, label], i) => (
@@ -123,7 +123,6 @@ export default function LykkehjulScreen() {
   const isMember = !!profile?.is_member;
 
   const { data: current, isLoading } = useCurrentDraw();
-  const { data: participantCount = 0 } = useParticipantCount();
   const { data: history = [] } = useDrawHistory();
 
   const prize = current?.prize ?? null;
@@ -199,12 +198,6 @@ export default function LykkehjulScreen() {
                     <IconClockHour3 size={15} color={GOLD} />
                     <Text variant="body" style={styles.metaText}>
                       {drawTimeLabel(prize.draw_time)}
-                    </Text>
-                  </View>
-                  <View style={styles.metaChip}>
-                    <IconUsers size={15} color={GOLD} />
-                    <Text variant="body" style={styles.metaText}>
-                      {participantCount} med
                     </Text>
                   </View>
                 </View>

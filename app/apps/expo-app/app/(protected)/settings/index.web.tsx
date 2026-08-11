@@ -121,7 +121,7 @@ export default function SettingsHubWeb() {
             <Row
               icon={<IconCreditCard size={18} color={isMember ? GOLD : DARK} />}
               label={isMember ? "Abonnement" : "Bliv medlem"}
-              sublabel={isMember ? "Administrer dit medlemskab" : "Lås op for alt indhold og 10% rejserabat"}
+              sublabel={isMember ? "Administrer dit medlemskab" : "Lås op for alt indhold og en lang række fordele & rabatter!"}
               onPress={handleMembership}
               accent={!isMember}
               last

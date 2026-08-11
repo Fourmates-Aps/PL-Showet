@@ -59,7 +59,7 @@ export default function FixturesRulesWeb() {
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <Text style={styles.breadcrumb}>PROFIL / FIXTURES / REGLER</Text>
         <Text style={styles.h1}>Regler</Text>
-        <Text style={styles.subtitle}>Sådan samler du point i Gættekampen — og hvad der afgør en tæt dyst.</Text>
+        <Text style={styles.subtitle}>Sådan samler du point i Fixtures — og hvad der afgør en tæt dyst.</Text>
 
         {/* Point components */}
         <Text style={styles.sectionTitle}>Sådan gives der point</Text>
