@@ -88,6 +88,6 @@ const styles = StyleSheet.create((theme) => ({
   itemRight: {},
   text: {
     textTransform: "uppercase",
-    fontFamily: theme.font.family.Gobold,
+    fontFamily: theme.font.family.Anton,
   },
 }));

@@ -83,7 +83,7 @@ const styles = StyleSheet.create((theme) => ({
     height: theme.dimension.core[1200],
   },
   input: {
-    fontFamily: theme.font.family.Lato,
+    fontFamily: theme.font.family.Inter,
     fontSize: theme.font.size[4],
     flexGrow: 1,
     flexBasis: 1,

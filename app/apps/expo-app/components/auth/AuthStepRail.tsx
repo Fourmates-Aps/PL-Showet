@@ -75,7 +75,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: theme.color.foreground.secondary,
   },
   num: {
-    fontFamily: theme.font.family.LatoBold,
+    fontFamily: theme.font.family.InterSemiBold,
     fontSize: 12,
     color: theme.color.foreground.tertiary,
   },
@@ -83,7 +83,7 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.color.foreground.onAccent,
   },
   label: {
-    fontFamily: theme.font.family.LatoBold,
+    fontFamily: theme.font.family.InterSemiBold,
     fontSize: 12,
     letterSpacing: 0.4,
     textTransform: "uppercase",

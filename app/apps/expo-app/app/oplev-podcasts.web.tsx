@@ -33,7 +33,7 @@ const FILTER_GROUPS: { title: string; chips: { key: FilterKey; label: string }[]
     title: 'Adgang',
     chips: [
       { key: 'free', label: 'Gratis' },
-      { key: 'premium', label: 'Premium' },
+      { key: 'premium', label: 'Medlemsindhold' },
       { key: 'featured', label: 'Fremhævet' },
     ],
   },

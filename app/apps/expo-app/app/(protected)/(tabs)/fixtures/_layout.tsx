@@ -40,7 +40,7 @@ export default function Layout() {
       screenOptions={({ navigation }) => ({
         drawerActiveTintColor: core["purple-100"],
         drawerInactiveTintColor: core["purple-100"],
-        drawerLabelStyle: { fontSize: size[4], fontFamily: family.Lato },
+        drawerLabelStyle: { fontSize: size[4], fontFamily: family.Inter },
         drawerActiveBackgroundColor: core["purple-700"],
         drawerContentStyle: { backgroundColor: background.light.header },
         headerStyle: { backgroundColor: background.light.header },
@@ -53,7 +53,7 @@ export default function Layout() {
             }}
           />
         ),
-        headerTitleStyle: { color: `${core["purple-100"]}ff`, fontFamily: font.family.Lato },
+        headerTitleStyle: { color: `${core["purple-100"]}ff`, fontFamily: font.family.Inter },
       })}
     >
       <Drawer.Screen

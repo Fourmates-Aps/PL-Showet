@@ -128,6 +128,6 @@ const styles = StyleSheet.create({
   },
   crestBoxActive: { borderColor: GOLD, borderWidth: 2 },
   logo: { width: "58%", height: "58%" },
-  letters: { fontFamily: "GoboldBold", fontSize: 30, letterSpacing: 1, position: "relative" },
-  name: { fontFamily: "LatoBold", fontSize: 11.5, letterSpacing: 0.3, color: GOLD, textAlign: "center" },
+  letters: { fontFamily: "Anton", fontSize: 30, letterSpacing: 1, position: "relative" },
+  name: { fontFamily: "InterSemiBold", fontSize: 11.5, letterSpacing: 0.3, color: GOLD, textAlign: "center" },
 });

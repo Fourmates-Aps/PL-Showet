@@ -1,6 +1,6 @@
 import { Image, Pressable, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconLock, IconPlayerPlayFilled } from "@tabler/icons-react-native";
+import { IconCrown, IconLock, IconPlayerPlayFilled } from "@tabler/icons-react-native";
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
@@ -66,8 +66,9 @@ const EpisodeRow = ({
           )}
           {premium && (
             <View style={styles.premiumChip}>
+              <IconCrown size={11} color="#0E0A16" />
               <Text variant="body" style={styles.premiumChipText}>
-                Premium
+                Medlemsindhold
               </Text>
             </View>
           )}
@@ -171,14 +172,17 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   premiumChip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     paddingHorizontal: 8,
-    paddingVertical: 2,
+    paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: "rgba(208,174,85,0.14)",
+    backgroundColor: GOLD,
   },
   premiumChipText: {
     fontSize: 10,
-    color: GOLD,
+    color: "#0E0A16",
     fontWeight: "700",
   },
   playBtn: {

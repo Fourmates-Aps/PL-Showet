@@ -15,6 +15,7 @@ import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
 import { NavBar } from '@/components/landing/NavBar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { useScrollFade } from '@/components/landing/useScrollFade';
+import { TravelTrips } from '@/components/travel/TravelTrips';
 
 const TITLE = 'Rejser til Premier League — PL Showet';
 const DESCRIPTION =
@@ -23,23 +24,8 @@ const OG_IMAGE = 'https://plshowet.dk/images/app/on-tour.jpg';
 
 const goToAuth = () => router.push('/auth');
 
-// ── Travel deals (API-ready) ─────────────────────────────────────────────
-// Integration slot for the Travel Sense / internal trips API, rendered directly
-// beneath the hero picture. To go live, replace `TRIPS` with the API result —
-// e.g. `const { data: trips = [] } = useTravelDeals()` inside <TravelDeals /> —
-// and the card grid renders automatically. Until then the section shows a
-// "kommer snart" placeholder.
-interface Trip {
-  id: string;
-  title: string;
-  stadium?: string;
-  date?: string;
-  price?: string;
-  image?: string;
-  url?: string;
-}
-
-const TRIPS: Trip[] = [];
+// Trips render through the shared, API-backed <TravelTrips /> (see api/travel.ts) —
+// the same club-coloured, filterable list as the logged-in Rejser tab.
 
 const ADVANTAGES = [
   {
@@ -196,42 +182,12 @@ const PartnerBand = () => {
   );
 };
 
-const TripCard = ({ trip }: { trip: Trip }) => (
-  <Pressable style={styles.tripCard} onPress={() => (trip.url ? router.push(trip.url as any) : goToAuth())}>
-    <View style={styles.tripImgWrap}>
-      {trip.image ? (
-        <Image source={{ uri: trip.image }} style={styles.tripImg} resizeMode="cover" />
-      ) : (
-        <View style={styles.tripImgFallback}>
-          <IconPlane size={26} color="#D0AE55" />
-        </View>
-      )}
-    </View>
-    <View style={styles.tripBody}>
-      <Text style={styles.cardTitle}>{trip.title}</Text>
-      {!!(trip.stadium || trip.date) && (
-        <Text style={styles.tripMeta}>{[trip.stadium, trip.date].filter(Boolean).join(' · ')}</Text>
-      )}
-      <View style={styles.tripFooter}>
-        {!!trip.price && <Text style={styles.tripPrice}>{trip.price}</Text>}
-        <View style={styles.tripBtn}>
-          <Text style={styles.tripBtnText}>SE REJSE</Text>
-        </View>
-      </View>
-    </View>
-  </Pressable>
-);
-
-// Rendered right beneath the hero — the live-trips slot. Wire the API into
-// `trips` (see the Trip integration note above); an empty list shows the
-// placeholder below.
+// Rendered right beneath the hero — the live, API-backed trips list (club-coloured
+// cards + normal/member price + league/team filters), shared with the logged-in tab.
 const TravelDeals = () => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const contentRef = useScrollFade({ y: 40 });
-
-  const trips = TRIPS;
-  const hasTrips = trips.length > 0;
 
   return (
     <View style={styles.section}>
@@ -241,30 +197,10 @@ const TravelDeals = () => {
           BOOK DIN NÆSTE FODBOLDREJSE
         </Text>
         <Text style={styles.sectionSub}>
-          Live rejser fra vores partner Travel Sense — browse, sammenlign og book direkte her.
+          Live rejser fra vores partner Travel Sense — filtrér efter liga eller hold og book direkte her.
         </Text>
 
-        {hasTrips ? (
-          <View style={styles.grid}>
-            {trips.map((t) => (
-              <View key={t.id} style={[styles.tripItem, isDesktop && styles.cardDesktop]}>
-                <TripCard trip={t} />
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.comingCard}>
-            <Text style={styles.comingBadge}>KOMMER SNART</Text>
-            <Text style={styles.comingHeading}>Live rejser lige om lidt</Text>
-            <Text style={styles.comingSub}>
-              Vi er ved at koble Travel Sense-rejser på, så du kan browse, sammenligne og booke
-              direkte fra denne side.
-            </Text>
-            <Pressable style={styles.primaryBtn} onPress={goToAuth}>
-              <Text style={styles.primaryBtnText}>BLIV MEDLEM OG FÅ BESKED</Text>
-            </Pressable>
-          </View>
-        )}
+        <TravelTrips isMember={false} isDesktop={isDesktop} />
       </View>
     </View>
   );

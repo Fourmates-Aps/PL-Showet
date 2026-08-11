@@ -74,7 +74,7 @@ const EpisodeRow = ({ episode, userIsMember, onPress }: EpisodeRowProps) => {
           {isPremium && (
             <View style={styles.premiumChip}>
               <Text style={styles.premiumText} color="secondary">
-                Premium
+                Medlemsindhold
               </Text>
             </View>
           )}
@@ -181,7 +181,7 @@ const styles = StyleSheet.create((theme) => ({
   },
   index: {
     width: theme.dimension.core[150],
-    fontFamily: theme.font.family.LatoBold,
+    fontFamily: theme.font.family.InterSemiBold,
     fontSize: theme.font.size[4],
     textAlign: "center",
     fontVariant: ["tabular-nums"],
@@ -191,7 +191,7 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.core[25],
   },
   title: {
-    fontFamily: theme.font.family.LatoBold,
+    fontFamily: theme.font.family.InterSemiBold,
     fontSize: theme.font.size[4],
     letterSpacing: 0.2,
   },
@@ -202,7 +202,7 @@ const styles = StyleSheet.create((theme) => ({
     marginTop: 2,
   },
   metaText: {
-    fontFamily: theme.font.family.Lato,
+    fontFamily: theme.font.family.Inter,
     fontSize: theme.font.size[3],
   },
   dot: {
@@ -213,7 +213,7 @@ const styles = StyleSheet.create((theme) => ({
     opacity: 0.6,
   },
   badgeText: {
-    fontFamily: theme.font.family.LatoBold,
+    fontFamily: theme.font.family.InterSemiBold,
     fontSize: 11,
     letterSpacing: 0.8,
     textTransform: "uppercase",
@@ -225,7 +225,7 @@ const styles = StyleSheet.create((theme) => ({
     backgroundColor: "rgba(238,204,68,0.14)",
   },
   premiumText: {
-    fontFamily: theme.font.family.LatoBold,
+    fontFamily: theme.font.family.InterSemiBold,
     fontSize: 10,
     letterSpacing: 0.8,
     textTransform: "uppercase",

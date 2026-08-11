@@ -168,8 +168,8 @@ export default function SettingsHubWeb() {
 
 const styles = StyleSheet.create({
   container: { gap: 0 },
-  h1: { fontFamily: "GoboldBold", fontSize: 30, color: CLOUD, marginBottom: 8 },
-  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 520 },
+  h1: { fontFamily: "Anton", fontSize: 30, color: CLOUD, marginBottom: 8 },
+  subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 520 },
 
   // Profile card
   profileCard: {
@@ -185,16 +185,16 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   profileText: { flex: 1, minWidth: 0, gap: 8 },
-  profileName: { fontFamily: "GoboldBold", fontSize: 20, color: CLOUD },
+  profileName: { fontFamily: "Anton", fontSize: 20, color: CLOUD },
   pill: { flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10, alignSelf: "flex-start" },
   pillGold: { backgroundColor: GOLD },
   pillMuted: { backgroundColor: "rgba(255,255,255,0.06)" },
-  pillText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 0.3 },
+  pillText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.3 },
   pillTextGold: { color: DARK },
   pillTextMuted: { color: GRAY },
 
   // Groups
-  groupLabel: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.6, color: GRAY, marginBottom: 10, marginLeft: 4 },
+  groupLabel: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.6, color: GRAY, marginBottom: 10, marginLeft: 4 },
   group: {
     backgroundColor: PANEL,
     borderWidth: 1,
@@ -208,13 +208,13 @@ const styles = StyleSheet.create({
   rowIcon: { width: 38, height: 38, borderRadius: 11, backgroundColor: GOLD_SOFT, alignItems: "center", justifyContent: "center" },
   rowIconAccent: { backgroundColor: GOLD },
   rowText: { flex: 1, minWidth: 0 },
-  rowLabel: { fontFamily: "LatoBold", fontSize: 15, color: CLOUD },
+  rowLabel: { fontFamily: "InterSemiBold", fontSize: 15, color: CLOUD },
   rowLabelAccent: { color: GOLD },
-  rowSub: { fontFamily: "Lato", fontSize: 12.5, color: GRAY, marginTop: 2 },
+  rowSub: { fontFamily: "Inter", fontSize: 12.5, color: GRAY, marginTop: 2 },
 
   // Legal
   legalRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, marginTop: 4, marginBottom: 24 },
-  legalLink: { fontFamily: "Lato", fontSize: 13, color: GRAY, textDecorationLine: "underline" },
+  legalLink: { fontFamily: "Inter", fontSize: 13, color: GRAY, textDecorationLine: "underline" },
   legalDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)" },
 
   // Log out
@@ -230,5 +230,5 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     _web: { cursor: "pointer" as any },
   },
-  logoutText: { fontFamily: "LatoBold", fontSize: 14, color: RED, letterSpacing: 0.3 },
+  logoutText: { fontFamily: "InterSemiBold", fontSize: 14, color: RED, letterSpacing: 0.3 },
 });

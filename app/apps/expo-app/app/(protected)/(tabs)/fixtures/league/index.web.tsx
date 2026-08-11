@@ -112,9 +112,9 @@ const styles = StyleSheet.create({
   innerDesktop: {
     _web: { maxWidth: 820, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 28 },
   },
-  breadcrumb: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
-  h1: { fontFamily: "GoboldBold", fontSize: 32, color: CLOUD, marginBottom: 10 },
-  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 560 },
+  breadcrumb: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
+  h1: { fontFamily: "Anton", fontSize: 32, color: CLOUD, marginBottom: 10 },
+  subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 560 },
 
   actions: { flexDirection: "column", gap: 12, marginBottom: 28 },
   actionsDesktop: { flexDirection: "row" },
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     _web: { cursor: "pointer" as any },
   },
-  primaryActionText: { fontFamily: "LatoBold", fontSize: 14, color: DARK, letterSpacing: 0.3 },
+  primaryActionText: { fontFamily: "InterSemiBold", fontSize: 14, color: DARK, letterSpacing: 0.3 },
   ghostAction: {
     flexDirection: "row",
     alignItems: "center",
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     _web: { cursor: "pointer" as any },
   },
-  ghostActionText: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
+  ghostActionText: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
 
   leagueList: { gap: 10 },
   leagueCard: {
@@ -167,11 +167,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   leagueInfo: { flex: 1, minWidth: 0 },
-  leagueName: { fontFamily: "LatoBold", fontSize: 15, color: CLOUD },
-  leagueMeta: { fontFamily: "Lato", fontSize: 12, color: GRAY, marginTop: 2 },
+  leagueName: { fontFamily: "InterSemiBold", fontSize: 15, color: CLOUD },
+  leagueMeta: { fontFamily: "Inter", fontSize: 12, color: GRAY, marginTop: 2 },
   leagueRank: { alignItems: "flex-end" },
-  leagueRankValue: { fontFamily: "GoboldBold", fontSize: 18, color: GOLD },
-  leagueRankTotal: { fontFamily: "Lato", fontSize: 10, color: GRAY },
+  leagueRankValue: { fontFamily: "Anton", fontSize: 18, color: GOLD },
+  leagueRankTotal: { fontFamily: "Inter", fontSize: 10, color: GRAY },
 
   empty: { alignItems: "center", paddingVertical: 40, paddingHorizontal: 20 },
   emptyIcon: {
@@ -183,6 +183,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
-  emptyTitle: { fontFamily: "GoboldBold", fontSize: 18, color: CLOUD, textAlign: "center", marginBottom: 8 },
-  emptyBody: { fontFamily: "Lato", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 22, maxWidth: 380 },
+  emptyTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, textAlign: "center", marginBottom: 8 },
+  emptyBody: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 22, maxWidth: 380 },
 });

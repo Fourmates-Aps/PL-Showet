@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#DFB50C',
   },
   pillText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 11,
     color: 'rgba(250,249,251,0.55)',
     letterSpacing: 0.5,

@@ -275,7 +275,7 @@ const styles = StyleSheet.create((theme) => ({
     // borderCurve: "continuous",
   },
   text: {
-    fontFamily: theme.font.family.Gobold,
+    fontFamily: theme.font.family.Anton,
     fontSize: theme.font.size[6],
     textTransform: "uppercase",
     letterSpacing: 0.5,

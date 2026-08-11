@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     height: 40,
   },
   brandLine: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 15,
     lineHeight: 17,
     letterSpacing: 0.5,
@@ -317,12 +317,12 @@ const styles = StyleSheet.create({
     backgroundColor: GOLD,
   },
   navLabel: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 14,
     color: GRAY,
   },
   navLabelActive: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     color: GOLD,
   },
   divider: {
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   logoutLabel: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 14,
     color: '#EF4444',
   },
@@ -352,12 +352,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   userName: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 13,
     color: '#FAF9FB',
   },
   userTier: {
-    fontFamily: 'Lato',
+    fontFamily: 'Inter',
     fontSize: 11,
     color: GRAY,
     marginTop: 2,
@@ -419,7 +419,7 @@ const styles = StyleSheet.create({
     height: 24,
   },
   topbarWordmark: {
-    fontFamily: 'GoboldBold',
+    fontFamily: 'Anton',
     fontSize: 13,
     letterSpacing: 0.5,
     color: CLOUD,
@@ -464,7 +464,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   upgradeText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 14,
     color: DARK,
     letterSpacing: 0.2,
@@ -481,7 +481,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   upgradeBtnText: {
-    fontFamily: 'LatoBold',
+    fontFamily: 'InterSemiBold',
     fontSize: 12,
     letterSpacing: 0.6,
     color: GOLD,

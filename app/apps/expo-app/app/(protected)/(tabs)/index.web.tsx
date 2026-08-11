@@ -8,7 +8,7 @@ import { MembershipCardModal } from "@/components/member/MembershipCardModal";
 import { clubs } from "@/types/club";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
-import { IconArrowRight, IconChevronRight, IconGift, IconLock, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
+import { IconArrowRight, IconChevronRight, IconCrown, IconGift, IconLock, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only feed uses RN Text directly (matches sibling web screens); the themed @/components/text/Text isn't needed here.
@@ -76,7 +76,8 @@ const EpisodeCard = ({
         {!!thumb && <Image source={{ uri: thumb }} style={styles.cardImage} resizeMode="cover" />}
         {premium && (
           <View style={styles.premiumBadge}>
-            <Text style={styles.premiumBadgeText}>PREMIUM</Text>
+            <IconCrown size={12} color={DARK} />
+            <Text style={styles.premiumBadgeText}>MEDLEMSINDHOLD</Text>
           </View>
         )}
         {locked && (
@@ -331,20 +332,20 @@ const styles = StyleSheet.create({
     marginBottom: 40,
   },
   eyebrow: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 11,
     letterSpacing: 1.5,
     color: GOLD,
     marginBottom: 4,
   },
   h1: {
-    fontFamily: "GoboldBold",
+    fontFamily: "Anton",
     fontSize: 34,
     color: CLOUD,
     marginBottom: 8,
   },
   subtitle: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 14,
     color: GRAY,
   },
@@ -409,14 +410,14 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   lockedTitle: {
-    fontFamily: "GoboldBold",
+    fontFamily: "Anton",
     fontSize: 22,
     lineHeight: 28,
     color: CLOUD,
     marginBottom: 10,
   },
   lockedSub: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 13.5,
     lineHeight: 21,
     color: GRAY,
@@ -433,7 +434,7 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   lockedCtaText: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 13,
     color: GOLD,
     letterSpacing: 0.5,
@@ -469,7 +470,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 36,
     right: 36,
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 10,
     letterSpacing: 1.2,
     color: "rgba(242,201,76,0.6)",
@@ -490,7 +491,7 @@ const styles = StyleSheet.create({
     height: 34,
   },
   memberBrandWordmark: {
-    fontFamily: "GoboldBold",
+    fontFamily: "Anton",
     fontSize: 16,
     letterSpacing: 0.5,
     color: CLOUD,
@@ -506,14 +507,14 @@ const styles = StyleSheet.create({
   },
   memberInfo: { flexShrink: 1 },
   memberTierLabel: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 11,
     letterSpacing: 1.5,
     color: GOLD,
     marginBottom: 6,
   },
   memberName: {
-    fontFamily: "GoboldBold",
+    fontFamily: "Anton",
     fontSize: 27,
     color: CLOUD,
     marginBottom: 18,
@@ -523,14 +524,14 @@ const styles = StyleSheet.create({
     gap: 40,
   },
   memberDetailLabel: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 10,
     letterSpacing: 1,
     color: "rgba(255,255,255,0.7)",
     marginBottom: 4,
   },
   memberDetailValue: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 14,
     color: CLOUD,
   },
@@ -578,13 +579,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   actionTitle: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 15,
     color: CLOUD,
     marginBottom: 2,
   },
   actionSub: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 12,
     color: GRAY,
   },
@@ -597,7 +598,7 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   sectionTitle: {
-    fontFamily: "GoboldBold",
+    fontFamily: "Anton",
     fontSize: 20,
     letterSpacing: 0.5,
     color: CLOUD,
@@ -609,7 +610,7 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   seeAllText: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 12,
     color: GOLD,
   },
@@ -662,16 +663,20 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 10,
     left: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     backgroundColor: GOLD,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 6,
+    boxShadow: "0 2px 8px rgba(0,0,0,0.35)",
   },
   premiumBadgeText: {
-    fontFamily: "LatoBold",
-    fontSize: 8,
+    fontFamily: "Anton",
+    fontSize: 10,
     color: DARK,
-    letterSpacing: 1,
+    letterSpacing: 0.7,
   },
   lockBadge: {
     position: "absolute",
@@ -696,7 +701,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   durationPillText: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 10,
     color: CLOUD,
   },
@@ -721,12 +726,12 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   cardTitle: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 15,
     color: CLOUD,
   },
   cardMeta: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 11,
     color: GRAY,
     marginTop: 4,

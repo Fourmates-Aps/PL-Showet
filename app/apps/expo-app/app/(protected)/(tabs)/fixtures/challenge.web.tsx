@@ -62,9 +62,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
-  badge: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 2, color: GOLD, marginBottom: 10 },
-  h1: { fontFamily: "GoboldBold", fontSize: 26, color: CLOUD, marginBottom: 12, textAlign: "center" },
-  body: { fontFamily: "Lato", fontSize: 14.5, color: GRAY, lineHeight: 23, textAlign: "center", maxWidth: 460, marginBottom: 16 },
-  sign: { fontFamily: "LatoBold", fontSize: 13, color: CLOUD, marginBottom: 24 },
+  badge: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 2, color: GOLD, marginBottom: 10 },
+  h1: { fontFamily: "Anton", fontSize: 26, color: CLOUD, marginBottom: 12, textAlign: "center" },
+  body: { fontFamily: "Inter", fontSize: 14.5, color: GRAY, lineHeight: 23, textAlign: "center", maxWidth: 460, marginBottom: 16 },
+  sign: { fontFamily: "InterSemiBold", fontSize: 13, color: CLOUD, marginBottom: 24 },
   image: { width: "100%", aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: "#12001a" },
 });

@@ -107,7 +107,7 @@ export const Input = ({
 
 const styles = StyleSheet.create((theme) => ({
   input: {
-    fontFamily: theme.font.family.Lato,
+    fontFamily: theme.font.family.Inter,
     fontSize: theme.font.size[4],
     flexGrow: 1,
     flexBasis: 1,

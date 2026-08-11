@@ -37,7 +37,7 @@ const styles = StyleSheet.create((theme) => ({
     boxShadow: `0 0 0 8px ${theme.color.foreground.secondary}22`,
   },
   eyebrow: {
-    fontFamily: theme.font.family.LatoBold,
+    fontFamily: theme.font.family.InterSemiBold,
     fontSize: 12,
     letterSpacing: 1.6,
     textTransform: "uppercase",
@@ -45,7 +45,7 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing.core[50],
   },
   title: {
-    fontFamily: theme.font.family.Gobold,
+    fontFamily: theme.font.family.Anton,
     fontSize: theme.font.size[7],
     letterSpacing: 0.5,
     textTransform: "uppercase",
@@ -54,7 +54,7 @@ const styles = StyleSheet.create((theme) => ({
     marginBottom: theme.spacing.core[100],
   },
   body: {
-    fontFamily: theme.font.family.Lato,
+    fontFamily: theme.font.family.Inter,
     fontSize: theme.font.size[4],
     lineHeight: theme.font.size[4] * 1.4,
     textAlign: "center",

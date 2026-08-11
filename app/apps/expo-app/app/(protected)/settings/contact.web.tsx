@@ -109,7 +109,7 @@ export default function ContactWeb() {
 }
 
 const styles = StyleSheet.create({
-  label: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.2, color: GRAY, marginBottom: 10 },
+  label: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.2, color: GRAY, marginBottom: 10 },
   optionGroup: {
     backgroundColor: PANEL,
     borderWidth: 1,
@@ -121,8 +121,8 @@ const styles = StyleSheet.create({
   option: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 16, paddingHorizontal: 16, _web: { cursor: "pointer" as any } },
   optionDivider: { borderBottomWidth: 1, borderBottomColor: BORDER },
   radioEmpty: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.25)" },
-  optionText: { flex: 1, fontFamily: "Lato", fontSize: 14.5, color: GRAY },
-  optionTextSelected: { fontFamily: "LatoBold", color: CLOUD },
+  optionText: { flex: 1, fontFamily: "Inter", fontSize: 14.5, color: GRAY },
+  optionTextSelected: { fontFamily: "InterSemiBold", color: CLOUD },
   textarea: {
     backgroundColor: PANEL,
     borderWidth: 1,
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 16,
     minHeight: 150,
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 15,
     color: CLOUD,
     marginBottom: 20,

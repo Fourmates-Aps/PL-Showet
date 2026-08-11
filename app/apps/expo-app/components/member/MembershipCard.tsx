@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     zIndex: 2,
   },
-  title: { fontFamily: "GoboldBold", fontSize: 24, letterSpacing: 2, color: CLOUD, textAlign: "center" },
+  title: { fontFamily: "Anton", fontSize: 24, letterSpacing: 2, color: CLOUD, textAlign: "center" },
   qrWrap: { alignItems: "center", marginTop: 12 },
   qrTile: {
     backgroundColor: "#FFFFFF",
@@ -207,15 +207,15 @@ const styles = StyleSheet.create({
   // Details
   detailsRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, marginBottom: 16 },
   detailCol: { flex: 1, minWidth: 0 },
-  detailLabel: { fontFamily: "LatoBold", fontSize: 8.5, letterSpacing: 1.2, color: "rgba(250,249,251,0.55)", marginBottom: 5 },
-  detailValue: { fontFamily: "GoboldBold", fontSize: 19, color: CLOUD, letterSpacing: 0.3 },
+  detailLabel: { fontFamily: "InterSemiBold", fontSize: 8.5, letterSpacing: 1.2, color: "rgba(250,249,251,0.55)", marginBottom: 5 },
+  detailValue: { fontFamily: "Anton", fontSize: 19, color: CLOUD, letterSpacing: 0.3 },
   detailDivider: { width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.15)" },
 
   // Favourite team
   favWrap: { alignItems: "center", gap: 7 },
-  favLabel: { fontFamily: "LatoBold", fontSize: 8.5, letterSpacing: 1.5, color: "rgba(250,249,251,0.55)" },
+  favLabel: { fontFamily: "InterSemiBold", fontSize: 8.5, letterSpacing: 1.5, color: "rgba(250,249,251,0.55)" },
   favPill: { borderRadius: 8, paddingVertical: 8, paddingHorizontal: 24, minWidth: 84, alignItems: "center" },
-  favPillText: { fontFamily: "GoboldBold", fontSize: 16, letterSpacing: 1 },
+  favPillText: { fontFamily: "Anton", fontSize: 16, letterSpacing: 1 },
 
   // Gold strip
   strip: {
@@ -229,5 +229,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     zIndex: 3,
   },
-  stripText: { fontFamily: "GoboldBold", fontSize: 11, letterSpacing: 1.2, color: "rgba(14,10,22,0.82)" },
+  stripText: { fontFamily: "Anton", fontSize: 11, letterSpacing: 1.2, color: "rgba(14,10,22,0.82)" },
 });

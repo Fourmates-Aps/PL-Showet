@@ -37,9 +37,9 @@ const styles = StyleSheet.create({
   pageContent: { flexGrow: 1, paddingVertical: 40, paddingHorizontal: 20 },
   inner: { _web: { maxWidth: 720, marginHorizontal: "auto" as any, width: "100%" } },
   innerDesktop: {},
-  eyebrow: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 8 },
-  h1: { fontFamily: "GoboldBold", fontSize: 30, color: CLOUD, marginBottom: 8 },
-  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 28, maxWidth: 460 },
+  eyebrow: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 8 },
+  h1: { fontFamily: "Anton", fontSize: 30, color: CLOUD, marginBottom: 8 },
+  subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 28, maxWidth: 460 },
   skip: { alignSelf: "center", marginTop: 28, paddingVertical: 10, paddingHorizontal: 16, _web: { cursor: "pointer" as any } },
-  skipText: { fontFamily: "LatoBold", fontSize: 13, color: GRAY, textDecorationLine: "underline" },
+  skipText: { fontFamily: "InterSemiBold", fontSize: 13, color: GRAY, textDecorationLine: "underline" },
 });

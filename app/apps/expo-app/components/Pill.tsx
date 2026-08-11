@@ -24,7 +24,7 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.core[50],
   },
   text: {
-    fontFamily: theme.font.family.Lato,
+    fontFamily: theme.font.family.Inter,
     fontWeight: "800",
     lineHeight: theme.font.size[3] * 1.8,
     fontSize: theme.font.size[3],

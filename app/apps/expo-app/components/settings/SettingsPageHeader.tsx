@@ -17,6 +17,6 @@ export function SettingsPageHeader({ title, subtitle }: { title: string; subtitl
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: 24 },
-  h1: { fontFamily: "GoboldBold", fontSize: 28, color: CLOUD, marginBottom: 8 },
-  sub: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, maxWidth: 520 },
+  h1: { fontFamily: "Anton", fontSize: 28, color: CLOUD, marginBottom: 8 },
+  sub: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, maxWidth: 520 },
 });

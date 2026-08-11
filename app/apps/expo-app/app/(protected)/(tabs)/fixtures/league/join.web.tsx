@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   inner: { paddingHorizontal: 20 },
   innerDesktop: { _web: { maxWidth: 560, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40 } },
   back: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 18, _web: { cursor: "pointer" as any } },
-  backText: { fontFamily: "LatoBold", fontSize: 12, color: GRAY, letterSpacing: 0.3 },
+  backText: { fontFamily: "InterSemiBold", fontSize: 12, color: GRAY, letterSpacing: 0.3 },
   card: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 18, padding: 26 },
   iconWrap: {
     width: 52,
@@ -106,9 +106,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 16,
   },
-  h1: { fontFamily: "GoboldBold", fontSize: 24, color: CLOUD, marginBottom: 8 },
-  body: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 420 },
-  label: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.2, color: GRAY, marginBottom: 8 },
+  h1: { fontFamily: "Anton", fontSize: 24, color: CLOUD, marginBottom: 8 },
+  body: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 420 },
+  label: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.2, color: GRAY, marginBottom: 8 },
   input: {
     backgroundColor: DARK,
     borderWidth: 1,
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 16,
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 15,
     color: CLOUD,
     marginBottom: 18,
@@ -131,5 +131,5 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   submitDisabled: { opacity: 0.45 },
-  submitText: { fontFamily: "LatoBold", fontSize: 14, color: DARK, letterSpacing: 0.3 },
+  submitText: { fontFamily: "InterSemiBold", fontSize: 14, color: DARK, letterSpacing: 0.3 },
 });

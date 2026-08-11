@@ -156,9 +156,9 @@ const styles = StyleSheet.create({
   innerDesktop: {
     _web: { maxWidth: 820, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 28 },
   },
-  breadcrumb: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
-  h1: { fontFamily: "GoboldBold", fontSize: 32, color: CLOUD, marginBottom: 10 },
-  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 22, maxWidth: 560 },
+  breadcrumb: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
+  h1: { fontFamily: "Anton", fontSize: 32, color: CLOUD, marginBottom: 10 },
+  subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 22, maxWidth: 560 },
 
   segment: {
     flexDirection: "row",
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   },
   segmentBtn: { paddingVertical: 8, paddingHorizontal: 22, borderRadius: 9, _web: { cursor: "pointer" as any } },
   segmentBtnActive: { backgroundColor: GOLD },
-  segmentText: { fontFamily: "LatoBold", fontSize: 13, color: GRAY, letterSpacing: 0.3 },
+  segmentText: { fontFamily: "InterSemiBold", fontSize: 13, color: GRAY, letterSpacing: 0.3 },
   segmentTextActive: { color: DARK },
 
   table: {
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     borderBottomColor: BORDER,
     gap: 12,
   },
-  headCell: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 1.2, color: GRAY, textTransform: "uppercase" },
+  headCell: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.2, color: GRAY, textTransform: "uppercase" },
   headRank: { width: 32, textAlign: "center" },
   headName: { flex: 1 },
   headPoints: { width: 60, textAlign: "right" },
@@ -208,17 +208,17 @@ const styles = StyleSheet.create({
   rowSelf: { backgroundColor: "rgba(242,201,76,0.08)" },
   rowSticky: { borderBottomWidth: 0 },
   rankCol: { width: 32, alignItems: "center" },
-  rank: { fontFamily: "GoboldBold", fontSize: 16, color: CLOUD },
+  rank: { fontFamily: "Anton", fontSize: 16, color: CLOUD },
   info: { flex: 1, minWidth: 0 },
-  name: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD },
-  club: { fontFamily: "Lato", fontSize: 12, color: GRAY, marginTop: 1 },
-  points: { fontFamily: "GoboldBold", fontSize: 18, color: GOLD, width: 60, textAlign: "right" },
+  name: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD },
+  club: { fontFamily: "Inter", fontSize: 12, color: GRAY, marginTop: 1 },
+  points: { fontFamily: "Anton", fontSize: 18, color: GOLD, width: 60, textAlign: "right" },
 
   empty: { padding: 32, alignItems: "center" },
-  emptyText: { fontFamily: "Lato", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 22, maxWidth: 360 },
+  emptyText: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 22, maxWidth: 360 },
 
   loadMore: { paddingVertical: 14, alignItems: "center", _web: { cursor: "pointer" as any } },
-  loadMoreText: { fontFamily: "LatoBold", fontSize: 13, color: GOLD, letterSpacing: 0.5 },
+  loadMoreText: { fontFamily: "InterSemiBold", fontSize: 13, color: GOLD, letterSpacing: 0.5 },
 
   stickyWrap: {
     _web: { position: "sticky" as any, bottom: 0 },

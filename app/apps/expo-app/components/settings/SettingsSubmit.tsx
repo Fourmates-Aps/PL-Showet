@@ -36,5 +36,5 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   disabled: { opacity: 0.5 },
-  text: { fontFamily: "LatoBold", fontSize: 14, color: DARK, letterSpacing: 0.3 },
+  text: { fontFamily: "InterSemiBold", fontSize: 14, color: DARK, letterSpacing: 0.3 },
 });

@@ -328,7 +328,7 @@ const styles = StyleSheet.create({
     },
   },
   breadcrumb: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 11,
     letterSpacing: 1.5,
     color: GOLD,
@@ -347,13 +347,13 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   h1: {
-    fontFamily: "GoboldBold",
+    fontFamily: "Anton",
     fontSize: 32,
     color: CLOUD,
     marginBottom: 8,
   },
   subtitle: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 14,
     color: GRAY,
     lineHeight: 22,
@@ -390,12 +390,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   roundLabel: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 14,
     color: CLOUD,
   },
   roundLive: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 9,
     letterSpacing: 1,
     color: GOLD,
@@ -421,7 +421,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
   },
   statLabel: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 10,
     letterSpacing: 1,
     color: GRAY,
@@ -434,12 +434,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statValue: {
-    fontFamily: "GoboldBold",
+    fontFamily: "Anton",
     fontSize: 26,
     color: CLOUD,
   },
   statDelta: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 12,
   },
 
@@ -471,14 +471,14 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   deadlineLabel: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 11,
     letterSpacing: 1.5,
     color: GRAY,
     textTransform: "uppercase",
   },
   deadlineValue: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 14,
     color: CLOUD,
     flex: 1,
@@ -495,12 +495,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   deadlineTitle: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 14,
     color: CLOUD,
   },
   deadlineSub: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 12.5,
     color: GRAY,
     marginTop: 2,
@@ -512,7 +512,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   deadlineCtaText: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 12,
     letterSpacing: 0.5,
     color: DARK,
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
     backgroundColor: BORDER,
   },
   matchdayTitle: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 11,
     letterSpacing: 1.5,
     color: GRAY,
@@ -546,11 +546,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   matchListDesktop: {
-    _web: {
-      display: "grid" as any,
-      gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))" as any,
-      gap: 12,
-    },
+    // One vertical list on desktop too (not a multi-column grid).
+    gap: 12,
   },
   matchRow: {
     backgroundColor: PANEL,
@@ -576,14 +573,14 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any, boxShadow: "0 10px 30px rgba(242,201,76,0.25)" as any },
   },
   submitText: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 14,
     letterSpacing: 0.5,
     color: DARK,
     textTransform: "uppercase",
   },
   confirmText: {
-    fontFamily: "LatoBold",
+    fontFamily: "InterSemiBold",
     fontSize: 13,
     color: GREEN,
   },
@@ -600,7 +597,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   noticeText: {
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 14,
     color: GRAY,
     lineHeight: 22,

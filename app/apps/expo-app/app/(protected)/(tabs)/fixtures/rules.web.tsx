@@ -140,10 +140,10 @@ const styles = StyleSheet.create({
   innerDesktop: {
     _web: { maxWidth: 900, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 28 },
   },
-  breadcrumb: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
-  h1: { fontFamily: "GoboldBold", fontSize: 32, color: CLOUD, marginBottom: 10 },
-  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 620 },
-  sectionTitle: { fontFamily: "GoboldBold", fontSize: 18, color: CLOUD, marginTop: 12, marginBottom: 16 },
+  breadcrumb: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
+  h1: { fontFamily: "Anton", fontSize: 32, color: CLOUD, marginBottom: 10 },
+  subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 24, maxWidth: 620 },
+  sectionTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, marginTop: 12, marginBottom: 16 },
 
   // Point components
   pointRow: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginBottom: 28 },
@@ -157,9 +157,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 18,
   },
-  pointValue: { fontFamily: "GoboldBold", fontSize: 28, color: GOLD, marginBottom: 6 },
-  pointLabel: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD, marginBottom: 3 },
-  pointHint: { fontFamily: "Lato", fontSize: 12, color: GRAY },
+  pointValue: { fontFamily: "Anton", fontSize: 28, color: GOLD, marginBottom: 6 },
+  pointLabel: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, marginBottom: 3 },
+  pointHint: { fontFamily: "Inter", fontSize: 12, color: GRAY },
 
   // Example
   exampleWrap: { marginBottom: 28 },
@@ -172,8 +172,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     marginBottom: 14,
   },
-  exampleBetLabel: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 1.5, color: GOLD, marginBottom: 4 },
-  exampleBetScore: { fontFamily: "LatoBold", fontSize: 18, color: CLOUD },
+  exampleBetLabel: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.5, color: GOLD, marginBottom: 4 },
+  exampleBetScore: { fontFamily: "InterSemiBold", fontSize: 18, color: CLOUD },
   exampleGrid: { gap: 12 },
   exampleGridDesktop: {
     _web: { display: "grid" as any, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" as any, gap: 12 },
@@ -188,13 +188,13 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: BORDER,
   },
-  exampleResult: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD },
-  exampleTotal: { fontFamily: "GoboldBold", fontSize: 15, color: GREEN },
+  exampleResult: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD },
+  exampleTotal: { fontFamily: "Anton", fontSize: 15, color: GREEN },
   exampleTotalZero: { color: GRAY },
   exampleLine: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 4 },
-  exampleLineLabel: { fontFamily: "Lato", fontSize: 13, color: GRAY },
-  exampleLinePoints: { fontFamily: "LatoBold", fontSize: 13, color: GOLD },
-  exampleNone: { fontFamily: "Lato", fontSize: 13, color: GRAY, paddingVertical: 4 },
+  exampleLineLabel: { fontFamily: "Inter", fontSize: 13, color: GRAY },
+  exampleLinePoints: { fontFamily: "InterSemiBold", fontSize: 13, color: GOLD },
+  exampleNone: { fontFamily: "Inter", fontSize: 13, color: GRAY, paddingVertical: 4 },
 
   // Note
   noteCard: {
@@ -217,8 +217,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   noteTextWrap: { flex: 1 },
-  noteTitle: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD, marginBottom: 2 },
-  noteBody: { fontFamily: "Lato", fontSize: 13, color: GRAY, lineHeight: 20 },
+  noteTitle: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, marginBottom: 2 },
+  noteBody: { fontFamily: "Inter", fontSize: 13, color: GRAY, lineHeight: 20 },
 
   // Tiebreakers
   tieList: { gap: 10 },
@@ -241,6 +241,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  tieNumText: { fontFamily: "GoboldBold", fontSize: 13, color: GOLD },
-  tieText: { fontFamily: "Lato", fontSize: 14, color: CLOUD, flex: 1 },
+  tieNumText: { fontFamily: "Anton", fontSize: 13, color: GOLD },
+  tieText: { fontFamily: "Inter", fontSize: 14, color: CLOUD, flex: 1 },
 });

@@ -264,23 +264,23 @@ const styles = StyleSheet.create({
   heroBg: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, width: "100%", height: "100%" },
   heroOverlay: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(14,10,22,0.8)" },
   heroTextWrap: { position: "relative", alignItems: "center", zIndex: 2, paddingHorizontal: 24 },
-  heroEyebrow: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 2, color: GOLD, marginBottom: 12 },
-  heroTitle: { fontFamily: "GoboldBold", fontSize: 34, color: CLOUD, textAlign: "center", lineHeight: 42, marginBottom: 10 },
+  heroEyebrow: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 2, color: GOLD, marginBottom: 12 },
+  heroTitle: { fontFamily: "Anton", fontSize: 34, color: CLOUD, textAlign: "center", lineHeight: 42, marginBottom: 10 },
   heroTitleDesktop: { fontSize: 52, lineHeight: 62 },
   heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  heroSub: { fontFamily: "Lato", fontSize: 14, color: GRAY, textAlign: "center" },
+  heroSub: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center" },
   heroBrandLogo: { width: 118, height: 22 },
 
   // Body shell
   body: { paddingHorizontal: 20, paddingTop: 32, gap: 40 },
   bodyDesktop: { _web: { maxWidth: 1080, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 40 } },
-  kicker: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.6, color: GOLD, marginBottom: 12 },
+  kicker: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.6, color: GOLD, marginBottom: 12 },
 
   // Trips section
   tripsSection: {},
-  sectionHeading: { fontFamily: "GoboldBold", fontSize: 26, color: CLOUD, marginBottom: 8 },
+  sectionHeading: { fontFamily: "Anton", fontSize: 26, color: CLOUD, marginBottom: 8 },
   sectionHeadingDesktop: { fontSize: 32 },
-  sectionSub: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 20, maxWidth: 560 },
+  sectionSub: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 20, maxWidth: 560 },
 
   // Filters
   filterRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14 },
@@ -295,10 +295,10 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   chipActive: { backgroundColor: GOLD, borderColor: GOLD },
-  chipText: { fontFamily: "LatoBold", fontSize: 12, letterSpacing: 0.3, color: GRAY },
+  chipText: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 0.3, color: GRAY },
   chipTextActive: { color: DARK },
   clearChip: { flexDirection: "row", alignItems: "center", gap: 6, height: 34, paddingHorizontal: 12, _web: { cursor: "pointer" as any } },
-  clearChipText: { fontFamily: "LatoBold", fontSize: 12, color: GRAY },
+  clearChipText: { fontFamily: "InterSemiBold", fontSize: 12, color: GRAY },
 
   // Grid
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 16, marginTop: 8 },
@@ -330,9 +330,9 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 9,
   },
-  leagueBadgeText: { fontFamily: "LatoBold", fontSize: 9, letterSpacing: 1, color: CLOUD, textTransform: "uppercase" },
-  tripMatch: { fontFamily: "GoboldBold", fontSize: 20, lineHeight: 24, position: "relative" },
-  tripMeta: { fontFamily: "LatoBold", fontSize: 11.5, marginTop: 6, opacity: 0.85, position: "relative" },
+  leagueBadgeText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 1, color: CLOUD, textTransform: "uppercase" },
+  tripMatch: { fontFamily: "Anton", fontSize: 20, lineHeight: 24, position: "relative" },
+  tripMeta: { fontFamily: "InterSemiBold", fontSize: 11.5, marginTop: 6, opacity: 0.85, position: "relative" },
 
   tripFooter: {
     flexDirection: "row",
@@ -345,11 +345,11 @@ const styles = StyleSheet.create({
     borderTopColor: BORDER,
   },
   tripPrices: { flexShrink: 1 },
-  normalPrice: { fontFamily: "Lato", fontSize: 12, color: GRAY },
+  normalPrice: { fontFamily: "Inter", fontSize: 12, color: GRAY },
   normalPriceStruck: { textDecorationLine: "line-through" },
   memberPriceRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
-  memberPrice: { fontFamily: "GoboldBold", fontSize: 20, color: GOLD },
-  memberPriceLabel: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 0.4, color: GRAY, textTransform: "uppercase" },
+  memberPrice: { fontFamily: "Anton", fontSize: 20, color: GOLD },
+  memberPriceLabel: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 0.4, color: GRAY, textTransform: "uppercase" },
   seeTrip: {
     flexDirection: "row",
     alignItems: "center",
@@ -360,22 +360,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     flexShrink: 0,
   },
-  seeTripText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 0.5, color: DARK },
+  seeTripText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.5, color: DARK },
 
   // States
   loadingCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 48, alignItems: "center" },
-  loadingText: { fontFamily: "Lato", fontSize: 14, color: GRAY },
+  loadingText: { fontFamily: "Inter", fontSize: 14, color: GRAY },
   emptyCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 40, alignItems: "center", gap: 14 },
   emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
-  emptyText: { fontFamily: "Lato", fontSize: 14, color: GRAY },
+  emptyText: { fontFamily: "Inter", fontSize: 14, color: GRAY },
 
   // Membership discount banner
   partnerCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, padding: 24, gap: 18 },
   partnerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 },
   partnerLogo: { width: 150, height: 30 },
   discountBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: GOLD, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
-  discountBadgeText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 0.4, color: DARK },
-  partnerDesc: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 24 },
+  discountBadgeText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.4, color: DARK },
+  partnerDesc: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 24 },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 14, flexWrap: "wrap" },
   primaryBtn: {
     flexDirection: "row",
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 22,
     _web: { cursor: "pointer" as any },
   },
-  primaryBtnText: { fontFamily: "LatoBold", fontSize: 13, letterSpacing: 0.4, color: DARK },
+  primaryBtnText: { fontFamily: "InterSemiBold", fontSize: 13, letterSpacing: 0.4, color: DARK },
 
   // Steps
   stepsSection: {},
@@ -406,8 +406,8 @@ const styles = StyleSheet.create({
   },
   stepDesktop: { flexDirection: "column" },
   stepNum: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: GOLD, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  stepNumText: { fontFamily: "GoboldBold", fontSize: 15, color: GOLD },
+  stepNumText: { fontFamily: "Anton", fontSize: 15, color: GOLD },
   stepText: { flex: 1 },
-  stepTitle: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD, marginBottom: 6 },
-  stepDesc: { fontFamily: "Lato", fontSize: 13, color: GRAY, lineHeight: 21 },
+  stepTitle: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, marginBottom: 6 },
+  stepDesc: { fontFamily: "Inter", fontSize: 13, color: GRAY, lineHeight: 21 },
 });

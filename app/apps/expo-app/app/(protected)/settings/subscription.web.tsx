@@ -222,18 +222,18 @@ const styles = StyleSheet.create({
   card: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 18, padding: 20, marginBottom: 20 },
   cardTop: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 18 },
   crest: { width: 44, height: 44, borderRadius: 13, backgroundColor: GOLD_SOFT, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontFamily: "GoboldBold", fontSize: 18, color: CLOUD, marginBottom: 6 },
+  cardTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, marginBottom: 6 },
   statusPill: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: 999, paddingVertical: 3, paddingHorizontal: 9 },
   statusActive: { backgroundColor: "rgba(74,222,128,0.12)" },
   statusInactive: { backgroundColor: "rgba(255,255,255,0.06)" },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  statusText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 0.3 },
+  statusText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.3 },
 
   infoBlock: { borderTopWidth: 1, borderTopColor: BORDER },
   infoRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 13 },
   infoDivider: { borderBottomWidth: 1, borderBottomColor: BORDER },
-  infoLabel: { fontFamily: "Lato", fontSize: 13.5, color: GRAY },
-  infoValue: { fontFamily: "LatoBold", fontSize: 13.5, color: CLOUD },
+  infoLabel: { fontFamily: "Inter", fontSize: 13.5, color: GRAY },
+  infoValue: { fontFamily: "InterSemiBold", fontSize: 13.5, color: CLOUD },
 
   actions: { gap: 12 },
   ghost: {
@@ -245,8 +245,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     _web: { cursor: "pointer" as any },
   },
-  ghostText: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
-  manageHint: { fontFamily: "Lato", fontSize: 12, color: GRAY, textAlign: "center", marginTop: 10 },
+  ghostText: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
+  manageHint: { fontFamily: "Inter", fontSize: 12, color: GRAY, textAlign: "center", marginTop: 10 },
   ghostDanger: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.28)" },
   ghostDangerText: { color: RED },
 

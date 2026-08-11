@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   back: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", _web: { cursor: "pointer" as any } },
-  backText: { fontFamily: "LatoBold", fontSize: 13, color: GRAY, letterSpacing: 0.2 },
+  backText: { fontFamily: "InterSemiBold", fontSize: 13, color: GRAY, letterSpacing: 0.2 },
   scroll: { flex: 1 },
   scrollContent: { flexGrow: 1, paddingBottom: 80 },
   inner: {

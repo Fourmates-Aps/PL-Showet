@@ -231,16 +231,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginBottom: 16,
   },
-  badgeText: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.5, color: GOLD },
-  h1: { fontFamily: "GoboldBold", fontSize: 36, color: CLOUD, textAlign: "center", marginBottom: 10 },
+  badgeText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.5, color: GOLD },
+  h1: { fontFamily: "Anton", fontSize: 36, color: CLOUD, textAlign: "center", marginBottom: 10 },
   h1Desktop: { fontSize: 46 },
-  subtitle: { fontFamily: "Lato", fontSize: 15, color: GRAY, textAlign: "center", lineHeight: 23, maxWidth: 460, marginBottom: 32 },
+  subtitle: { fontFamily: "Inter", fontSize: 15, color: GRAY, textAlign: "center", lineHeight: 23, maxWidth: 460, marginBottom: 32 },
 
   // Benefits
   benefits: { gap: 12, marginBottom: 34, alignSelf: "stretch", _web: { maxWidth: 460, marginHorizontal: "auto" as any } },
   benefitRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   benefitCheck: { width: 22, height: 22, borderRadius: 11, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", flexShrink: 0 },
-  benefitText: { fontFamily: "Lato", fontSize: 14.5, color: CLOUD, flex: 1 },
+  benefitText: { fontFamily: "Inter", fontSize: 14.5, color: CLOUD, flex: 1 },
 
   // Plans
   plansRow: { flexDirection: "column", gap: 16, alignSelf: "stretch", marginBottom: 20 },
@@ -256,10 +256,10 @@ const styles = StyleSheet.create({
   },
   planCardHighlighted: { borderColor: GOLD, borderWidth: 2 },
   ribbon: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 10, marginBottom: 14 },
-  ribbonText: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 0.4, color: DARK },
-  planTitle: { fontFamily: "GoboldBold", fontSize: 22, color: CLOUD, marginBottom: 8 },
-  planPrice: { fontFamily: "GoboldBold", fontSize: 34, color: CLOUD },
-  planTotal: { fontFamily: "Lato", fontSize: 13, color: GRAY, marginTop: 6 },
+  ribbonText: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 0.4, color: DARK },
+  planTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD, marginBottom: 8 },
+  planPrice: { fontFamily: "Anton", fontSize: 34, color: CLOUD },
+  planTotal: { fontFamily: "Inter", fontSize: 13, color: GRAY, marginTop: 6 },
   planCta: {
     backgroundColor: "rgba(242,201,76,0.14)",
     borderWidth: 1,
@@ -273,12 +273,12 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as any },
   },
   planCtaHighlighted: { backgroundColor: GOLD, borderColor: GOLD },
-  planCtaText: { fontFamily: "LatoBold", fontSize: 14, letterSpacing: 0.3, color: GOLD },
+  planCtaText: { fontFamily: "InterSemiBold", fontSize: 14, letterSpacing: 0.3, color: GOLD },
   planCtaTextHighlighted: { color: DARK },
 
-  finePrint: { fontFamily: "Lato", fontSize: 12, color: "rgba(250,249,251,0.4)", textAlign: "center", maxWidth: 460, marginBottom: 20 },
+  finePrint: { fontFamily: "Inter", fontSize: 12, color: "rgba(250,249,251,0.4)", textAlign: "center", maxWidth: 460, marginBottom: 20 },
   footerLinks: { flexDirection: "row", alignItems: "center", gap: 12 },
-  footerLink: { fontFamily: "LatoBold", fontSize: 12, color: GRAY, textDecorationLine: "underline" },
+  footerLink: { fontFamily: "InterSemiBold", fontSize: 12, color: GRAY, textDecorationLine: "underline" },
   footerDot: { width: 3, height: 3, borderRadius: 2, backgroundColor: "rgba(255,255,255,0.25)" },
 
   skeleton: { borderRadius: 8, backgroundColor: "rgba(255,255,255,0.06)" },

@@ -78,9 +78,9 @@ const styles = StyleSheet.create({
   inner: { paddingHorizontal: 20 },
   innerDesktop: { _web: { maxWidth: 640, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40 } },
   back: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 18, _web: { cursor: "pointer" as any } },
-  backText: { fontFamily: "LatoBold", fontSize: 12, color: GRAY, letterSpacing: 0.3 },
-  h1: { fontFamily: "GoboldBold", fontSize: 30, color: CLOUD, marginBottom: 8 },
-  body: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 22, maxWidth: 460 },
+  backText: { fontFamily: "InterSemiBold", fontSize: 12, color: GRAY, letterSpacing: 0.3 },
+  h1: { fontFamily: "Anton", fontSize: 30, color: CLOUD, marginBottom: 8 },
+  body: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 22, maxWidth: 460 },
   searchBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    fontFamily: "Lato",
+    fontFamily: "Inter",
     fontSize: 15,
     color: CLOUD,
     _web: { outlineStyle: "none" as any },
@@ -114,6 +114,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     _web: { cursor: "pointer" as any },
   },
-  rowName: { flex: 1, fontFamily: "LatoBold", fontSize: 15, color: CLOUD },
-  emptyText: { fontFamily: "Lato", fontSize: 14, color: GRAY, textAlign: "center", paddingVertical: 30 },
+  rowName: { flex: 1, fontFamily: "InterSemiBold", fontSize: 15, color: CLOUD },
+  emptyText: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", paddingVertical: 30 },
 });

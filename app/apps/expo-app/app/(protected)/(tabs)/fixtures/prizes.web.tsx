@@ -150,10 +150,10 @@ const styles = StyleSheet.create({
   innerDesktop: {
     _web: { maxWidth: 1080, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 28 },
   },
-  breadcrumb: { fontFamily: "LatoBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
-  h1: { fontFamily: "GoboldBold", fontSize: 32, color: CLOUD, marginBottom: 10 },
-  subtitle: { fontFamily: "Lato", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 26, maxWidth: 620 },
-  sectionTitle: { fontFamily: "GoboldBold", fontSize: 18, color: CLOUD, marginTop: 12, marginBottom: 12 },
+  breadcrumb: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.5, color: GOLD, marginBottom: 10 },
+  h1: { fontFamily: "Anton", fontSize: 32, color: CLOUD, marginBottom: 10 },
+  subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 26, maxWidth: 620 },
+  sectionTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, marginTop: 12, marginBottom: 12 },
 
   prizeGrid: { gap: 16, marginBottom: 12 },
   prizeGridDesktop: { flexDirection: "row" },
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  rankBadgeText: { fontFamily: "GoboldBold", fontSize: 15, color: DARK },
+  rankBadgeText: { fontFamily: "Anton", fontSize: 15, color: DARK },
   prizeImageWrap: {
     height: 180,
     backgroundColor: "#12001a",
@@ -189,12 +189,12 @@ const styles = StyleSheet.create({
   },
   prizeImage: { width: "100%", height: "100%" },
   prizeBody: { padding: 18 },
-  prizePlace: { fontFamily: "LatoBold", fontSize: 10, letterSpacing: 1.5, color: GRAY, marginBottom: 6 },
-  prizeName: { fontFamily: "LatoBold", fontSize: 16, color: CLOUD, lineHeight: 22, marginBottom: 14, minHeight: 44 },
+  prizePlace: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.5, color: GRAY, marginBottom: 6 },
+  prizeName: { fontFamily: "InterSemiBold", fontSize: 16, color: CLOUD, lineHeight: 22, marginBottom: 14, minHeight: 44 },
   prizeFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  prizeValue: { fontFamily: "GoboldBold", fontSize: 18 },
+  prizeValue: { fontFamily: "Anton", fontSize: 18 },
   prizeLink: { flexDirection: "row", alignItems: "center", gap: 5 },
-  prizeLinkText: { fontFamily: "LatoBold", fontSize: 11, color: GRAY },
+  prizeLinkText: { fontFamily: "InterSemiBold", fontSize: 11, color: GRAY },
 
   roundList: { gap: 10, marginTop: 4 },
   roundRow: {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  roundNumText: { fontFamily: "GoboldBold", fontSize: 13, color: GOLD },
+  roundNumText: { fontFamily: "Anton", fontSize: 13, color: GOLD },
   roundImage: {
     width: 52,
     height: 52,
@@ -227,8 +227,8 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
   },
   roundInfo: { flex: 1, minWidth: 0 },
-  roundName: { fontFamily: "LatoBold", fontSize: 14, color: CLOUD },
-  roundValue: { fontFamily: "Lato", fontSize: 12, color: GRAY, marginTop: 2 },
+  roundName: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD },
+  roundValue: { fontFamily: "Inter", fontSize: 12, color: GRAY, marginTop: 2 },
   roundLink: { flexDirection: "row", alignItems: "center", gap: 5, flexShrink: 0 },
-  roundLinkText: { fontFamily: "LatoBold", fontSize: 11, color: GRAY },
+  roundLinkText: { fontFamily: "InterSemiBold", fontSize: 11, color: GRAY },
 });
