@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Image, Linking, Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
-import { IconArrowRight, IconPlane, IconX } from "@tabler/icons-react-native";
+import { IconLock, IconPlane, IconX } from "@tabler/icons-react-native";
 import { TravelDeal, TravelLeague, useTravelDeals } from "@/api/travel";
 import { getClub } from "@/utils/getClub";
 import { track } from "@/tracking";
@@ -21,6 +21,7 @@ const PANEL = "#1C1625";
 const GOLD = "#F2C94C";
 const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
+const GREEN = "#4ADE80";
 const BORDER = "rgba(255,255,255,0.08)";
 
 const TRAVEL_SENSE_URL =
@@ -43,9 +44,11 @@ const TripCard = ({ trip, isMember }: { trip: TravelDeal; isMember: boolean }) =
   const home = getClub(trip.homeTeam);
   const gradient = (home?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
   const fg = home?.colors.foreground ?? CLOUD;
+  const discountPct =
+    trip.normalPrice && trip.memberPrice ? Math.round((1 - trip.memberPrice / trip.normalPrice) * 100) : null;
 
   return (
-    <Pressable style={styles.tripCard} onPress={() => openTravelSense(trip.url)}>
+    <View style={styles.tripCard}>
       <View style={styles.tripTop}>
         <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
         {!!trip.image && <Image source={{ uri: trip.image }} style={[StyleSheet.absoluteFillObject, styles.tripImg]} resizeMode="cover" />}
@@ -76,23 +79,43 @@ const TripCard = ({ trip, isMember }: { trip: TravelDeal; isMember: boolean }) =
       </View>
 
       <View style={styles.tripFooter}>
-        <View style={styles.tripPrices}>
-          {trip.normalPrice != null && (
-            <Text style={[styles.normalPrice, isMember && styles.normalPriceStruck]}>Normalpris {fmtPrice(trip.normalPrice)}</Text>
-          )}
-          {trip.memberPrice != null && (
-            <View style={styles.memberPriceRow}>
-              <Text style={styles.memberPrice}>{fmtPrice(trip.memberPrice)}</Text>
-              <Text style={styles.memberPriceLabel}>som medlem</Text>
+        {discountPct != null && (
+          <View style={styles.rabatRow}>
+            <Text style={styles.rabatLabel}>MEDLEMSRABAT</Text>
+            <View style={styles.rabatBadge}>
+              <Text style={styles.rabatBadgeText}>{discountPct}%</Text>
             </View>
+          </View>
+        )}
+
+        <View style={styles.priceBoxes}>
+          {trip.memberPrice != null &&
+            (isMember ? (
+              // Paid members: member price is the discounted, clickable booking.
+              <Pressable style={[styles.priceBox, styles.memberBox, styles.priceBoxClickable]} onPress={() => openTravelSense(trip.url)}>
+                <Text style={styles.priceBoxLabel}>MEDLEMSPRIS</Text>
+                <Text style={[styles.priceBoxValue, styles.memberValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
+              </Pressable>
+            ) : (
+              // Free users: member price is locked and NOT clickable.
+              <View style={[styles.priceBox, styles.memberBox, styles.memberBoxLocked]}>
+                <View style={styles.lockChip} pointerEvents="none">
+                  <IconLock size={13} color={GOLD} />
+                </View>
+                <Text style={styles.priceBoxLabel}>MEDLEMSPRIS</Text>
+                <Text style={[styles.priceBoxValue, styles.lockedValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
+              </View>
+            ))}
+          {trip.normalPrice != null && (
+            // Normal price: bookable by everyone.
+            <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={() => openTravelSense(trip.url)}>
+              <Text style={styles.priceBoxLabel}>ALM. PRIS</Text>
+              <Text style={styles.priceBoxValue}>fra {fmtPrice(trip.normalPrice)}</Text>
+            </Pressable>
           )}
-        </View>
-        <View style={styles.seeTrip}>
-          <Text style={styles.seeTripText}>SE REJSE</Text>
-          <IconArrowRight size={14} color={DARK} />
         </View>
       </View>
-    </Pressable>
+    </View>
   );
 };
 
@@ -208,7 +231,7 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     borderRadius: 16,
     overflow: "hidden",
-    _web: { cursor: "pointer" as any, transition: "transform 0.15s ease, border-color 0.15s ease" as any },
+    _web: { transition: "transform 0.15s ease, border-color 0.15s ease" as any },
   },
   tripTop: { position: "relative", minHeight: 150, padding: 16, justifyContent: "space-between", overflow: "hidden" },
   tripImg: { opacity: 0.32 },
@@ -219,30 +242,37 @@ const styles = StyleSheet.create({
   tripMeta: { fontFamily: "InterSemiBold", fontSize: 11.5, marginTop: 6, opacity: 0.85, position: "relative" },
 
   tripFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
     padding: 16,
+    gap: 12,
     backgroundColor: PANEL,
     borderTopWidth: 1,
     borderTopColor: BORDER,
   },
-  tripPrices: { flexShrink: 1 },
-  normalPrice: { fontFamily: "Inter", fontSize: 12, color: GRAY },
-  normalPriceStruck: { textDecorationLine: "line-through" },
-  memberPriceRow: { flexDirection: "row", alignItems: "baseline", gap: 6, marginTop: 2 },
-  memberPrice: { fontFamily: "Anton", fontSize: 20, color: GOLD },
-  memberPriceLabel: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 0.4, color: GRAY, textTransform: "uppercase" },
+  rabatRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  rabatLabel: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 0.8, color: GRAY, textTransform: "uppercase" },
+  rabatBadge: { backgroundColor: "rgba(74,222,128,0.15)", borderRadius: 6, paddingVertical: 3, paddingHorizontal: 8 },
+  rabatBadgeText: { fontFamily: "InterBold", fontSize: 11, color: GREEN },
+  priceBoxes: { flexDirection: "row", gap: 10 },
+  priceBox: { flex: 1, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 14, position: "relative", overflow: "hidden" },
+  priceBoxClickable: { _web: { cursor: "pointer" as any } },
+  memberBox: { backgroundColor: "rgba(242,201,76,0.12)", borderWidth: 1, borderColor: "rgba(242,201,76,0.3)" },
+  memberBoxLocked: { backgroundColor: "rgba(255,255,255,0.04)", borderColor: BORDER },
+  normalBox: { backgroundColor: "rgba(0,0,0,0.3)", borderWidth: 1, borderColor: BORDER },
+  priceBoxLabel: { fontFamily: "InterSemiBold", fontSize: 9.5, letterSpacing: 0.6, color: GRAY, textTransform: "uppercase", marginBottom: 4 },
+  priceBoxValue: { fontFamily: "Anton", fontSize: 18, color: CLOUD },
+  memberValue: { color: GOLD },
+  lockedValue: { color: "rgba(255,255,255,0.4)" },
+  lockChip: { position: "absolute", top: 8, right: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
   seeTrip: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 5,
     backgroundColor: GOLD,
     borderRadius: 10,
-    paddingVertical: 9,
+    paddingVertical: 11,
     paddingHorizontal: 14,
-    flexShrink: 0,
+    _web: { cursor: "pointer" as any },
   },
   seeTripText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.5, color: DARK },
 

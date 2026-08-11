@@ -1,9 +1,12 @@
 import { Image, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconGiftFilled, IconStarFilled } from "@tabler/icons-react-native";
+import { Redirect } from "expo-router";
 import { Content } from "@/components/Content";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/text/Text";
+import { useUserProfile } from "@/api/profile";
+import { isMember } from "@/utils/isMember";
 
 const GOLD = "#D0AE55";
 
@@ -81,6 +84,12 @@ const DealCard = ({ deal }: { deal: Deal }) => (
 );
 
 export default function RabatkoderScreen() {
+  const { data: profile } = useUserProfile();
+
+  if (!isMember(profile)) {
+    return <Redirect href="/member" />;
+  }
+
   return (
     <Screen variant="bare">
       <Content>

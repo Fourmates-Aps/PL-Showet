@@ -2,8 +2,10 @@ import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconCheck, IconCopy, IconGiftFilled, IconStarFilled } from "@tabler/icons-react-native";
+import { IconCheck, IconCopy, IconGiftFilled, IconLock, IconStarFilled } from "@tabler/icons-react-native";
+import { router } from "expo-router";
 import { useDiscountCodes, type DiscountCode } from "@/api/discountCodes";
+import { useUserProfile } from "@/api/profile";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -68,6 +70,9 @@ export default function RabatkoderPage() {
   const isDesktop = width >= 700;
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  const { data: profile } = useUserProfile();
+  const isMember = !!profile?.is_member;
+
   const { data, isLoading } = useDiscountCodes();
   const deals = (data ?? []).map(toDeal);
 
@@ -86,7 +91,18 @@ export default function RabatkoderPage() {
         <Text style={styles.h1}>Rabatkoder</Text>
         <Text style={styles.subtitle}>Som medlem af PL Showet får du adgang til eksklusive rabatter hos vores samarbejdspartnere.</Text>
 
-        {isLoading ? (
+        {!isMember ? (
+          <View style={styles.lockedCard}>
+            <View style={styles.lockedIcon}>
+              <IconLock size={24} color={GOLD} />
+            </View>
+            <Text style={styles.lockedTitle}>Kun for medlemmer</Text>
+            <Text style={styles.lockedText}>Bliv medlem af PL Showet for at få adgang til eksklusive rabatter hos vores samarbejdspartnere.</Text>
+            <Pressable style={styles.lockedCta} onPress={() => router.push("/member" as any)}>
+              <Text style={styles.lockedCtaText}>Bliv medlem</Text>
+            </Pressable>
+          </View>
+        ) : isLoading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={GOLD} />
           </View>
@@ -240,6 +256,27 @@ const styles = StyleSheet.create({
     color: GRAY,
     textAlign: "center",
   },
+  lockedCard: {
+    backgroundColor: PANEL,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: BORDER,
+    padding: 32,
+    alignItems: "center",
+    gap: 12,
+  },
+  lockedIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: "rgba(242,201,76,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lockedTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD },
+  lockedText: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 21, maxWidth: 380 },
+  lockedCta: { marginTop: 8, backgroundColor: GOLD, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 30, _web: { cursor: "pointer" as any } },
+  lockedCtaText: { fontFamily: "Anton", fontSize: 15, letterSpacing: 0.5, color: DARK },
   codePill: {
     flexDirection: "row",
     alignItems: "center",

@@ -1,11 +1,8 @@
-import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens which use RN primitives directly.
 import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { LinearGradient } from "expo-linear-gradient";
-import { IconArrowRight, IconDiscount2, IconPlane, IconX } from "@tabler/icons-react-native";
-import { TravelDeal, TravelLeague, useTravelDeals } from "@/api/travel";
-import { getClub } from "@/utils/getClub";
+import { IconArrowRight, IconDiscount2 } from "@tabler/icons-react-native";
+import { TravelTrips } from "@/components/travel/TravelTrips";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
@@ -25,107 +22,17 @@ const openTravelSense = (url?: string | null) => {
   Linking.openURL(url ?? TRAVEL_SENSE_URL);
 };
 
-const fmtPrice = (n?: number | null) => (n != null ? `${n.toLocaleString("da-DK")} kr.` : "—");
-
-const LEAGUES: { key: TravelLeague; label: string }[] = [
-  { key: "premier-league", label: "Premier League" },
-  { key: "championship", label: "Championship" },
-];
-
 const STEPS = [
   { number: "1", title: "Vær betalende medlem", desc: "Aktive PL Showet Premium-medlemmer får medlemsprisen på alle rejser." },
   { number: "2", title: "Vælg din kamp", desc: "Filtrér efter liga eller hold og find den kamp, du vil opleve live." },
   { number: "3", title: "Book din rejse", desc: "Book direkte via Travel Sense — fly, hotel og billet er samlet i én pakke." },
 ];
 
-// ── Trip card — club-coloured, like the digital membership card ───────────────
-const TripCard = ({ trip, isMember }: { trip: TravelDeal; isMember: boolean }) => {
-  const home = getClub(trip.homeTeam);
-  const gradient = (home?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
-  const fg = home?.colors.foreground ?? CLOUD;
-
-  return (
-    <Pressable style={styles.tripCard} onPress={() => openTravelSense(trip.url)}>
-      {/* Club-coloured header */}
-      <View style={styles.tripTop}>
-        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
-        {!!trip.image && <Image source={{ uri: trip.image }} style={[StyleSheet.absoluteFillObject, styles.tripImg]} resizeMode="cover" />}
-        <LinearGradient
-          colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.45)"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={StyleSheet.absoluteFillObject}
-          pointerEvents="none"
-        />
-
-        <View style={styles.tripTopRow}>
-          <View style={styles.leagueBadge}>
-            <Text style={styles.leagueBadgeText}>{trip.competition ?? ""}</Text>
-          </View>
-        </View>
-
-        <View>
-          <Text style={[styles.tripMatch, { color: fg }]} numberOfLines={2}>
-            {trip.title}
-          </Text>
-          {!!(trip.stadium || trip.date) && (
-            <Text style={[styles.tripMeta, { color: fg }]} numberOfLines={1}>
-              {[trip.stadium, trip.date].filter(Boolean).join(" · ")}
-            </Text>
-          )}
-        </View>
-      </View>
-
-      {/* Price footer */}
-      <View style={styles.tripFooter}>
-        <View style={styles.tripPrices}>
-          {trip.normalPrice != null && (
-            <Text style={[styles.normalPrice, isMember && styles.normalPriceStruck]}>Normalpris {fmtPrice(trip.normalPrice)}</Text>
-          )}
-          {trip.memberPrice != null && (
-            <View style={styles.memberPriceRow}>
-              <Text style={styles.memberPrice}>{fmtPrice(trip.memberPrice)}</Text>
-              <Text style={styles.memberPriceLabel}>som medlem</Text>
-            </View>
-          )}
-        </View>
-        <View style={styles.seeTrip}>
-          <Text style={styles.seeTripText}>SE REJSE</Text>
-          <IconArrowRight size={14} color={DARK} />
-        </View>
-      </View>
-    </Pressable>
-  );
-};
-
-const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) => (
-  <Pressable style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
-    <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
-  </Pressable>
-);
-
 export default function RejserPageWeb() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const isMember = useIsMember();
   const subscribe = useSubscribe();
-  const { data: deals = [], isLoading } = useTravelDeals();
-
-  const [league, setLeague] = useState<TravelLeague | null>(null);
-  const [team, setTeam] = useState<string | null>(null);
-
-  // Unique home teams present in the (league-filtered) deals → team chips.
-  const teams = useMemo(() => {
-    const codes = Array.from(new Set(deals.filter((d) => !league || d.league === league).map((d) => d.homeTeam)));
-    return codes.map((code) => ({ code, name: getClub(code)?.name ?? code })).sort((a, b) => a.name.localeCompare(b.name, "da"));
-  }, [deals, league]);
-
-  const results = useMemo(
-    () => deals.filter((d) => (!league || d.league === league) && (!team || d.homeTeam === team)),
-    [deals, league, team],
-  );
-
-  const hasFilters = !!league || !!team;
 
   const handlePrimary = () => {
     if (!isMember) subscribe({ source: "rejser" });
@@ -157,57 +64,9 @@ export default function RejserPageWeb() {
             Oplev kampen live på Englands største stadioner. Som medlem får du medlemsprisen på alle rejser.
           </Text>
 
-          {/* League filter */}
-          <View style={styles.filterRow}>
-            <Chip label="Alle ligaer" active={!league} onPress={() => { setLeague(null); setTeam(null); }} />
-            {LEAGUES.map((l) => (
-              <Chip key={l.key} label={l.label} active={league === l.key} onPress={() => { setLeague(l.key); setTeam(null); }} />
-            ))}
-          </View>
-
-          {/* Team filter */}
-          {teams.length > 1 && (
-            <View style={styles.filterRow}>
-              <Chip label="Alle hold" active={!team} onPress={() => setTeam(null)} />
-              {teams.map((t) => (
-                <Chip key={t.code} label={t.name} active={team === t.code} onPress={() => setTeam(team === t.code ? null : t.code)} />
-              ))}
-              {hasFilters && (
-                <Pressable style={styles.clearChip} onPress={() => { setLeague(null); setTeam(null); }}>
-                  <IconX size={13} color={GRAY} />
-                  <Text style={styles.clearChipText}>Ryd filtre</Text>
-                </Pressable>
-              )}
-            </View>
-          )}
-
-          {/* Trips grid */}
-          {isLoading ? (
-            <View style={styles.loadingCard}>
-              <Text style={styles.loadingText}>Henter rejser…</Text>
-            </View>
-          ) : results.length > 0 ? (
-            <View style={styles.grid}>
-              {results.map((trip) => (
-                <View key={trip.id} style={[styles.gridItem, isDesktop && styles.gridItemDesktop]}>
-                  <TripCard trip={trip} isMember={isMember} />
-                </View>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.emptyCard}>
-              <View style={styles.emptyIcon}>
-                <IconPlane size={22} color={GOLD} />
-              </View>
-              <Text style={styles.emptyText}>Ingen rejser matcher dine filtre.</Text>
-              {hasFilters && (
-                <Pressable style={styles.clearChip} onPress={() => { setLeague(null); setTeam(null); }}>
-                  <IconX size={13} color={GRAY} />
-                  <Text style={styles.clearChipText}>Ryd filtre</Text>
-                </Pressable>
-              )}
-            </View>
-          )}
+          {/* Shared, API-backed trips list. Free users see the full list but the
+              member price is locked (they can still book at the normal price). */}
+          <TravelTrips isMember={isMember} isDesktop={isDesktop} />
         </View>
 
         {/* Membership discount banner */}

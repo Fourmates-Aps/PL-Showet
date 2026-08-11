@@ -45,7 +45,7 @@ export const Hero = () => {
               <Text style={styles.primaryBtnText}>Bliv medlem</Text>
             </Pressable>
             <Pressable style={styles.posterGhostBtn} onPress={() => router.push('/auth')}>
-              <Text style={styles.ghostBtnText}>Login</Text>
+              <Text style={styles.ghostBtnText}>Spil Fixtures gratis</Text>
             </Pressable>
           </View>
         </View>
@@ -84,7 +84,7 @@ export const Hero = () => {
               <Text style={styles.primaryBtnText}>Bliv medlem</Text>
             </Pressable>
             <Pressable style={styles.ghostBtn} onPress={() => router.push('/auth')}>
-              <Text style={styles.ghostBtnText}>Login</Text>
+              <Text style={styles.ghostBtnText}>Spil Fixtures gratis</Text>
             </Pressable>
           </View>
         </View>
