@@ -177,6 +177,10 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const [castAvailable, setCastAvailable] = useState(false);
   const [isCasting, setIsCasting] = useState(false);
 
+  /* Safari AirPlay — driven by `webkitplaybacktargetavailabilitychanged` on
+     whichever `<video>` element is currently active (see `activeEl` below). */
+  const [airplayAvailable, setAirplayAvailable] = useState(false);
+
   const { queue, index, format, view, isPlaying, speed, volume, muted } = state;
   const current = currentEpisode(state);
 
@@ -285,6 +289,36 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /* Safari AirPlay availability. `webkitplaybacktargetavailabilitychanged` and
+     `webkitShowPlaybackTargetPicker` are non-standard WebKit APIs (no @types
+     coverage), feature-detected here so non-Safari browsers simply never see
+     `airplayAvailable` flip true and never call the missing method. The
+     listener follows `activeEl()` — whichever `<video>` element (audio or
+     video engine) currently carries the media source — and is re-bound
+     whenever `format` switches, with the previous element's listener always
+     torn down first so remounts/format-switches never stack duplicates. */
+  useEffect(() => {
+    const el = activeEl();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const airplayEl = el as any;
+    if (!airplayEl || typeof airplayEl.webkitShowPlaybackTargetPicker !== "function") {
+      setAirplayAvailable(false);
+      return;
+    }
+
+    const handleAvailabilityChanged = (e: Event) => {
+      const availability = (e as unknown as { availability?: string }).availability;
+      setAirplayAvailable(availability === "available");
+    };
+
+    airplayEl.addEventListener("webkitplaybacktargetavailabilitychanged", handleAvailabilityChanged);
+
+    return () => {
+      airplayEl.removeEventListener("webkitplaybacktargetavailabilitychanged", handleAvailabilityChanged);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [format]);
 
   /* Mint a signed Mux token for entitled premium content before building the URL. */
   useEffect(() => {
@@ -566,6 +600,17 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
         .catch(() => {});
   };
 
+  /** Opens Safari's native AirPlay picker for whichever `<video>` element is
+   *  currently active. No-op (feature-detected) outside Safari. */
+  const showAirPlay = () => {
+    const el = activeEl();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const airplayEl = el as any;
+    if (airplayEl && typeof airplayEl.webkitShowPlaybackTargetPicker === "function") {
+      airplayEl.webkitShowPlaybackTargetPicker();
+    }
+  };
+
   /* ---------------------------------------------------------------------- */
   /* Shared element event wiring — only the active element ever carries a     */
   /* source, so it's safe to bind the same handlers to both engines.          */
@@ -619,7 +664,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     muted,
     castAvailable,
     isCasting,
-    airplayAvailable: false,
+    airplayAvailable,
     load,
     toggle,
     play,
@@ -636,7 +681,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     collapse,
     stop,
     startCast,
-    showAirPlay: () => {},
+    showAirPlay,
     onUpgrade,
   };
 
