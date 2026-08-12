@@ -1,19 +1,15 @@
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
-import { useActiveEntitlement } from "@/api/subscription";
-import { Avatar } from "@/components/Avatar";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
-import { MembershipCardModal } from "@/components/member/MembershipCardModal";
-import { clubs } from "@/types/club";
+import { MembershipCard } from "@/components/member/MembershipCard";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
-import { IconArrowRight, IconChevronRight, IconCrown, IconGift, IconLock, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
+import { IconArrowRight, IconChevronRight, IconCrown, IconGift, IconLock, IconPlane, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only feed uses RN Text directly (matches sibling web screens); the themed @/components/text/Text isn't needed here.
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet } from "react-native-unistyles";
 
 // ── Type helpers ──────────────────────────────────────────
@@ -39,14 +35,38 @@ const getDate = (item: Episode | Collection): string | null => {
   return new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
 };
 
-// Short synthetic member number derived from the profile id — same scheme
-// used on the account dashboard, just without the year prefix (matches the
-// "#PLS-28473" reference format).
-const memberNumberFor = (id?: string | null) => {
-  if (!id) return "—";
-  const n = parseInt(id.replace(/-/g, "").slice(-5), 16) % 100000;
-  return `#PLS-${String(n).padStart(5, "0")}`;
-};
+// ── Shortcut tiles (shared by member/non-member) ─────
+// Members get three tiles so the column fills the height of the embedded
+// membership card beside it; guests get the two paywall teasers.
+type Shortcut = { key: string; Icon: typeof IconTag; title: string; sub: string; href: string };
+
+const MEMBER_SHORTCUTS: Shortcut[] = [
+  { key: "rabat", Icon: IconTag, title: "Rabatkoder", sub: "Se dine eksklusive medlemsrabatter", href: "/rabatkoder" },
+  { key: "lykke", Icon: IconGift, title: "Lykkehjul", sub: "Drej hjulet og vind fede præmier hver uge", href: "/lykkehjul" },
+  { key: "rejser", Icon: IconPlane, title: "Rejser", sub: "Book rejser til eksklusiv medlemspris", href: "/rejser" },
+];
+
+const GUEST_SHORTCUTS: Shortcut[] = [
+  { key: "rabat", Icon: IconLock, title: "Rabatkoder", sub: "Bliv medlem for at få adgang til eksklusive rabatter", href: "/priser" },
+  { key: "lykke", Icon: IconLock, title: "Lykkehjul", sub: "Bliv medlem for at dreje lykkehjulet og vinde fede præmier", href: "/priser" },
+];
+
+const ActionCards = ({ isMember }: { isMember: boolean }) => (
+  <>
+    {(isMember ? MEMBER_SHORTCUTS : GUEST_SHORTCUTS).map(({ key, Icon, title, sub, href }) => (
+      <Pressable key={key} style={styles.actionCard} onPress={() => router.push(href as any)}>
+        <View style={styles.actionIconWrap}>
+          <Icon size={20} color={GOLD} />
+        </View>
+        <View style={styles.actionTextWrap}>
+          <Text style={styles.actionTitle}>{title}</Text>
+          <Text style={styles.actionSub}>{sub}</Text>
+        </View>
+        <IconChevronRight size={18} color={GOLD} />
+      </Pressable>
+    ))}
+  </>
+);
 
 // ── Episode card (own hover state for the lift/border) ─────
 const EpisodeCard = ({
@@ -108,13 +128,10 @@ const EpisodeCard = ({
 export default function HomeFeed() {
   const { data: rawItems = [], isLoading } = useContent();
   const { data: profile } = useUserProfile();
-  const { data: activeEntitlement } = useActiveEntitlement();
   const mediaPlayer = useMediaPlayer();
   const videoOverlay = useVideoOverlay();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
-  const [cardOpen, setCardOpen] = useState(false);
-  const [cardHover, setCardHover] = useState(false);
   const isMember = !!profile?.is_member;
 
   // Flatten to individual episodes so each card carries its own premium flag — a
@@ -153,15 +170,6 @@ export default function HomeFeed() {
   const displayName = profile?.public_name || profile?.full_name || "Medlem";
   const firstName = displayName.trim().split(/\s+/)[0] || displayName;
   const today = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
-  const tierLabel = "Premium Medlem";
-  const memberNumber = memberNumberFor(profile?.id);
-  const validUntil = activeEntitlement?.expirationDate
-    ? new Date(activeEntitlement.expirationDate).toLocaleDateString("da-DK", { day: "2-digit", month: "2-digit", year: "numeric" })
-    : "—";
-  // Personalise the card's background watermark with the member's own club
-  // crest when they've picked one; falls back to the PL Showet crest.
-  const fanClub = profile?.fan_of ? clubs[profile.fan_of as keyof typeof clubs] : null;
-  const watermarkSource = fanClub?.logo ?? { uri: "/images/pllogo.png" };
 
   return (
     <>
@@ -179,53 +187,19 @@ export default function HomeFeed() {
           </View>
 
           {/* ── Membership card + action cards ──────────────── */}
-          <View style={[styles.topGrid, isDesktop && styles.topGridDesktop]}>
-            {isMember ? (
-              <Pressable
-                style={[styles.memberCard, isDesktop && styles.memberCardDesktop]}
-                onPress={() => setCardOpen(true)}
-                onHoverIn={() => setCardHover(true)}
-                onHoverOut={() => setCardHover(false)}
-              >
-                <LinearGradient
-                  colors={["#cc2b2b", "#8b0000"]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.memberCardBg}
-                />
-                <Image source={watermarkSource} style={styles.memberWatermark} resizeMode="contain" />
-                <View style={[styles.memberSheen, cardHover && styles.memberSheenActive]} pointerEvents="none" />
-
-                <View style={styles.memberBrand}>
-                  <Image source={{ uri: "/images/pllogo.png" }} style={styles.memberBrandCrest} resizeMode="contain" />
-                  <Text style={styles.memberBrandWordmark}>PL SHOWET</Text>
-                </View>
-
-                <Text style={[styles.memberHint, cardHover && styles.memberHintActive]}>SE MEDLEMSKORT →</Text>
-
-                <View style={[styles.memberBottomRow, isDesktop && styles.memberBottomRowDesktop]}>
-                  <View style={styles.memberInfo}>
-                    <Text style={styles.memberTierLabel}>{tierLabel}</Text>
-                    <Text style={styles.memberName} numberOfLines={1}>
-                      {displayName}
-                    </Text>
-                    <View style={styles.memberDetails}>
-                      <View>
-                        <Text style={styles.memberDetailLabel}>Medlemsnr.</Text>
-                        <Text style={styles.memberDetailValue}>{memberNumber}</Text>
-                      </View>
-                      <View>
-                        <Text style={styles.memberDetailLabel}>Gyldig til</Text>
-                        <Text style={styles.memberDetailValue}>{validUntil}</Text>
-                      </View>
-                    </View>
-                  </View>
-                  <View style={[styles.memberAvatarRing, isDesktop && styles.memberAvatarRingDesktop]}>
-                    <Avatar profile={profile ?? null} size="xxl" />
-                  </View>
-                </View>
-              </Pressable>
-            ) : (
+          {isMember ? (
+            // Real digital membership card embedded straight into the feed (no QR),
+            // with the two shortcut cards alongside on desktop / stacked on mobile.
+            <View style={[styles.memberTop, isDesktop && styles.memberTopDesktop]}>
+              <View style={[styles.membershipCardWrap, isDesktop && styles.membershipCardWrapDesktop]}>
+                {!!profile && <MembershipCard profile={profile} showQr={false} />}
+              </View>
+              <View style={[styles.memberActions, isDesktop && styles.memberActionsDesktop]}>
+                <ActionCards isMember />
+              </View>
+            </View>
+          ) : (
+            <View style={[styles.topGrid, isDesktop && styles.topGridDesktop]}>
               <Pressable style={[styles.lockedCard, isDesktop && styles.memberCardDesktop]} onPress={() => router.push("/priser" as any)}>
                 <Image source={{ uri: "/images/pllogo.png" }} style={styles.lockedWatermark} resizeMode="contain" />
                 <View style={styles.lockedIconWrap}>
@@ -237,43 +211,12 @@ export default function HomeFeed() {
                   <Text style={styles.lockedCtaText}>Bliv medlem</Text>
                 </Pressable>
               </Pressable>
-            )}
 
-            <View style={[styles.actionCol, isDesktop && styles.actionColDesktop]}>
-              <Pressable
-                style={styles.actionCard}
-                onPress={() => router.push((isMember ? "/rabatkoder" : "/priser") as any)}
-              >
-                <View style={styles.actionIconWrap}>
-                  {isMember ? <IconTag size={20} color={GOLD} /> : <IconLock size={18} color={GOLD} />}
-                </View>
-                <View style={styles.actionTextWrap}>
-                  <Text style={styles.actionTitle}>Rabatkoder</Text>
-                  <Text style={styles.actionSub}>
-                    {isMember ? "Se dine eksklusive medlemsrabatter" : "Bliv medlem for at få adgang til eksklusive rabatter"}
-                  </Text>
-                </View>
-                <IconChevronRight size={18} color={GOLD} />
-              </Pressable>
-              <Pressable
-                style={styles.actionCard}
-                onPress={() => router.push((isMember ? "/lykkehjul" : "/priser") as any)}
-              >
-                <View style={styles.actionIconWrap}>
-                  {isMember ? <IconGift size={20} color={GOLD} /> : <IconLock size={18} color={GOLD} />}
-                </View>
-                <View style={styles.actionTextWrap}>
-                  <Text style={styles.actionTitle}>Lykkehjul</Text>
-                  <Text style={styles.actionSub}>
-                    {isMember
-                      ? "Drej hjulet og vind fede præmier hver uge"
-                      : "Bliv medlem for at dreje lykkehjulet og vinde fede præmier"}
-                  </Text>
-                </View>
-                <IconChevronRight size={18} color={GOLD} />
-              </Pressable>
+              <View style={[styles.actionCol, isDesktop && styles.actionColDesktop]}>
+                <ActionCards isMember={false} />
+              </View>
             </View>
-          </View>
+          )}
 
           {/* ── Section: latest episodes ─────────────────── */}
           <View style={styles.sectionHeader}>
@@ -291,7 +234,6 @@ export default function HomeFeed() {
           </View>
         </View>
       </ScrollView>
-      {!!profile && <MembershipCardModal visible={cardOpen} onClose={() => setCardOpen(false)} profile={profile} />}
     </>
   );
 }
@@ -362,6 +304,37 @@ const styles = StyleSheet.create({
       gridTemplateColumns: "2fr 1fr" as any,
       gap: 24,
     },
+  },
+
+  // ── Member top: embedded membership card + shortcuts ─────
+  memberTop: {
+    flexDirection: "column",
+    gap: 24,
+    marginBottom: 48,
+  },
+  memberTopDesktop: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    gap: 28,
+  },
+  membershipCardWrap: {
+    width: "100%",
+    alignItems: "center",
+  },
+  membershipCardWrapDesktop: {
+    width: 340,
+    flexShrink: 0,
+    alignItems: "stretch",
+    justifyContent: "center",
+  },
+  memberActions: {
+    flexDirection: "column",
+    gap: 16,
+  },
+  memberActionsDesktop: {
+    flex: 1,
+    justifyContent: "space-between",
+    gap: 16,
   },
   memberCard: {
     position: "relative",

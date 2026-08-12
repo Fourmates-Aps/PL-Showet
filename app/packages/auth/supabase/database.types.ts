@@ -32,45 +32,6 @@ export type Database = {
         }
         Relationships: []
       }
-      discount_codes: {
-        Row: {
-          active: boolean
-          code: string | null
-          created_at: string
-          headline: string
-          href: string | null
-          id: string
-          image: string | null
-          image_mode: string
-          name: string
-          sort_order: number
-        }
-        Insert: {
-          active?: boolean
-          code?: string | null
-          created_at?: string
-          headline: string
-          href?: string | null
-          id?: string
-          image?: string | null
-          image_mode?: string
-          name: string
-          sort_order?: number
-        }
-        Update: {
-          active?: boolean
-          code?: string | null
-          created_at?: string
-          headline?: string
-          href?: string | null
-          id?: string
-          image?: string | null
-          image_mode?: string
-          name?: string
-          sort_order?: number
-        }
-        Relationships: []
-      }
       collections: {
         Row: {
           blurhash: string | null
@@ -225,6 +186,93 @@ export type Database = {
             columns: ["collection"]
             isOneToOne: false
             referencedRelation: "collections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      discount_codes: {
+        Row: {
+          active: boolean
+          code: string | null
+          created_at: string
+          headline: string
+          href: string | null
+          id: string
+          image: string | null
+          image_mode: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          code?: string | null
+          created_at?: string
+          headline: string
+          href?: string | null
+          id?: string
+          image?: string | null
+          image_mode?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string | null
+          created_at?: string
+          headline?: string
+          href?: string | null
+          id?: string
+          image?: string | null
+          image_mode?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      draw_results: {
+        Row: {
+          audit_log: Json
+          executed_at: string
+          id: string
+          prize_id: string
+          random_seed: string | null
+          winner_email: string | null
+          winner_name: string | null
+          winner_user_id: string | null
+        }
+        Insert: {
+          audit_log?: Json
+          executed_at?: string
+          id?: string
+          prize_id: string
+          random_seed?: string | null
+          winner_email?: string | null
+          winner_name?: string | null
+          winner_user_id?: string | null
+        }
+        Update: {
+          audit_log?: Json
+          executed_at?: string
+          id?: string
+          prize_id?: string
+          random_seed?: string | null
+          winner_email?: string | null
+          winner_name?: string | null
+          winner_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draw_results_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: true
+            referencedRelation: "prizes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "draw_results_winner_user_id_fkey"
+            columns: ["winner_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -823,6 +871,54 @@ export type Database = {
         }
         Relationships: []
       }
+      podcast_category_covers: {
+        Row: {
+          category: string
+          image: string | null
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          image?: string | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          image?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      prizes: {
+        Row: {
+          created_at: string
+          description: string
+          draw_time: string
+          id: string
+          image: string | null
+          status: Database["public"]["Enums"]["PrizeStatus"]
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          draw_time: string
+          id?: string
+          image?: string | null
+          status?: Database["public"]["Enums"]["PrizeStatus"]
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          draw_time?: string
+          id?: string
+          image?: string | null
+          status?: Database["public"]["Enums"]["PrizeStatus"]
+          title?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1011,84 +1107,6 @@ export type Database = {
           },
         ]
       }
-      prizes: {
-        Row: {
-          created_at: string
-          description: string
-          draw_time: string
-          id: string
-          image: string | null
-          status: Database["public"]["Enums"]["PrizeStatus"]
-          title: string
-        }
-        Insert: {
-          created_at?: string
-          description?: string
-          draw_time: string
-          id?: string
-          image?: string | null
-          status?: Database["public"]["Enums"]["PrizeStatus"]
-          title: string
-        }
-        Update: {
-          created_at?: string
-          description?: string
-          draw_time?: string
-          id?: string
-          image?: string | null
-          status?: Database["public"]["Enums"]["PrizeStatus"]
-          title?: string
-        }
-        Relationships: []
-      }
-      draw_results: {
-        Row: {
-          audit_log: Json
-          executed_at: string
-          id: string
-          prize_id: string
-          random_seed: string | null
-          winner_email: string | null
-          winner_name: string | null
-          winner_user_id: string | null
-        }
-        Insert: {
-          audit_log?: Json
-          executed_at?: string
-          id?: string
-          prize_id: string
-          random_seed?: string | null
-          winner_email?: string | null
-          winner_name?: string | null
-          winner_user_id?: string | null
-        }
-        Update: {
-          audit_log?: Json
-          executed_at?: string
-          id?: string
-          prize_id?: string
-          random_seed?: string | null
-          winner_email?: string | null
-          winner_name?: string | null
-          winner_user_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "draw_results_prize_id_fkey"
-            columns: ["prize_id"]
-            isOneToOne: true
-            referencedRelation: "prizes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "draw_results_winner_user_id_fkey"
-            columns: ["winner_user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
     }
     Views: {
       admin_stats_fixtures_rounds: {
@@ -1112,18 +1130,6 @@ export type Database = {
         Row: {
           club: Database["public"]["Enums"]["Club"] | null
           total_profiles: number | null
-        }
-        Relationships: []
-      }
-      draw_results_public: {
-        Row: {
-          executed_at: string | null
-          id: string | null
-          prize_id: string | null
-          prize_image: string | null
-          prize_title: string | null
-          winner_name: string | null
-          winner_user_id: string | null
         }
         Relationships: []
       }
@@ -1155,6 +1161,7 @@ export type Database = {
         Args: { _season_id: string }
         Returns: undefined
       }
+      execute_due_draws: { Args: never; Returns: number }
       get_league_current_round: {
         Args: { _league_id: string }
         Returns: {
@@ -1251,7 +1258,6 @@ export type Database = {
       recalculate_follow_counts: { Args: never; Returns: undefined }
       refresh_fixtures_leaderboards: { Args: never; Returns: undefined }
       refresh_leaderboards: { Args: never; Returns: undefined }
-      execute_due_draws: { Args: never; Returns: number }
       update_expo_push_token: {
         Args: {
           _method: Database["public"]["Enums"]["push_token_method"]

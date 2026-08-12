@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useContent } from "@/api/content";
+import { usePodcastCategoryCovers } from "@/api/podcastCategoryCovers";
 import { useUserProfile } from "@/api/profile";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
@@ -236,6 +237,7 @@ export default function PodcastsPage() {
   const { data: profile } = useUserProfile();
   const mediaPlayer = useMediaPlayer();
   const videoOverlay = useVideoOverlay();
+  const { data: categoryCovers } = usePodcastCategoryCovers();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
@@ -273,15 +275,16 @@ export default function PodcastsPage() {
       return next;
     });
 
-  // One tile per show, using the first episode's artwork from that bucket.
+  // One tile per show. Prefer the admin-set cover; else the first episode's
+  // artwork from that bucket; else the house fallback.
   const tiles = useMemo(
     () =>
       CATEGORIES.map((c) => {
         const inCat = episodes.filter((e) => categoryOf(e) === c.key);
         const withImg = inCat.find((e) => e.image);
-        return { ...c, image: withImg?.image ?? CATEGORY_FALLBACK, count: inCat.length };
+        return { ...c, image: categoryCovers?.[c.key] ?? withImg?.image ?? CATEGORY_FALLBACK, count: inCat.length };
       }),
-    [episodes],
+    [episodes, categoryCovers],
   );
 
   // Category tile → faceted filters → search → sort.

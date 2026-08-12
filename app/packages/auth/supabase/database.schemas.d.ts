@@ -20,6 +20,9 @@ export type PublicEnvironment = z.infer<
 export type PublicOrientation = z.infer<
   typeof generated.publicOrientationSchema
 >;
+export type PublicPrizestatus = z.infer<
+  typeof generated.publicPrizestatusSchema
+>;
 export type PublicPushTokenMethod = z.infer<
   typeof generated.publicPushTokenMethodSchema
 >;
@@ -61,6 +64,27 @@ export type PublicContentUpdate = z.infer<
 >;
 export type PublicContentRelationships = z.infer<
   typeof generated.publicContentRelationshipsSchema
+>;
+export type PublicDiscountCodesRow = z.infer<
+  typeof generated.publicDiscountCodesRowSchema
+>;
+export type PublicDiscountCodesInsert = z.infer<
+  typeof generated.publicDiscountCodesInsertSchema
+>;
+export type PublicDiscountCodesUpdate = z.infer<
+  typeof generated.publicDiscountCodesUpdateSchema
+>;
+export type PublicDrawResultsRow = z.infer<
+  typeof generated.publicDrawResultsRowSchema
+>;
+export type PublicDrawResultsInsert = z.infer<
+  typeof generated.publicDrawResultsInsertSchema
+>;
+export type PublicDrawResultsUpdate = z.infer<
+  typeof generated.publicDrawResultsUpdateSchema
+>;
+export type PublicDrawResultsRelationships = z.infer<
+  typeof generated.publicDrawResultsRelationshipsSchema
 >;
 export type PublicDrawsRow = z.infer<typeof generated.publicDrawsRowSchema>;
 export type PublicDrawsInsert = z.infer<
@@ -220,6 +244,22 @@ export type PublicNotificationsLogsInsert = z.infer<
 export type PublicNotificationsLogsUpdate = z.infer<
   typeof generated.publicNotificationsLogsUpdateSchema
 >;
+export type PublicPodcastCategoryCoversRow = z.infer<
+  typeof generated.publicPodcastCategoryCoversRowSchema
+>;
+export type PublicPodcastCategoryCoversInsert = z.infer<
+  typeof generated.publicPodcastCategoryCoversInsertSchema
+>;
+export type PublicPodcastCategoryCoversUpdate = z.infer<
+  typeof generated.publicPodcastCategoryCoversUpdateSchema
+>;
+export type PublicPrizesRow = z.infer<typeof generated.publicPrizesRowSchema>;
+export type PublicPrizesInsert = z.infer<
+  typeof generated.publicPrizesInsertSchema
+>;
+export type PublicPrizesUpdate = z.infer<
+  typeof generated.publicPrizesUpdateSchema
+>;
 export type PublicProfilesRow = z.infer<
   typeof generated.publicProfilesRowSchema
 >;
@@ -272,6 +312,12 @@ export type PublicFixturesLifetimeStatsRow = z.infer<
 export type PublicFixturesLifetimeStatsRelationships = z.infer<
   typeof generated.publicFixturesLifetimeStatsRelationshipsSchema
 >;
+export type PublicActiveMemberCountArgs = z.infer<
+  typeof generated.publicActiveMemberCountArgsSchema
+>;
+export type PublicActiveMemberCountReturns = z.infer<
+  typeof generated.publicActiveMemberCountReturnsSchema
+>;
 export type PublicBackfillPublicNamesArgs = z.infer<
   typeof generated.publicBackfillPublicNamesArgsSchema
 >;
@@ -295,6 +341,12 @@ export type PublicDetermineDefendingChampionArgs = z.infer<
 >;
 export type PublicDetermineDefendingChampionReturns = z.infer<
   typeof generated.publicDetermineDefendingChampionReturnsSchema
+>;
+export type PublicExecuteDueDrawsArgs = z.infer<
+  typeof generated.publicExecuteDueDrawsArgsSchema
+>;
+export type PublicExecuteDueDrawsReturns = z.infer<
+  typeof generated.publicExecuteDueDrawsReturnsSchema
 >;
 export type PublicGetLeagueCurrentRoundArgs = z.infer<
   typeof generated.publicGetLeagueCurrentRoundArgsSchema

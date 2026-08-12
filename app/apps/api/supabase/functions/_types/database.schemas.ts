@@ -65,6 +65,13 @@ export const publicOrientationSchema = z.union([
   z.literal("Portrait"),
 ]);
 
+export const publicPrizestatusSchema = z.union([
+  z.literal("scheduled"),
+  z.literal("drawing"),
+  z.literal("completed"),
+  z.literal("cancelled"),
+]);
+
 export const publicPushTokenMethodSchema = z.union([
   z.literal("add"),
   z.literal("remove"),
@@ -261,6 +268,95 @@ export const publicContentRelationshipsSchema = z.tuple([
     columns: z.tuple([z.literal("collection")]),
     isOneToOne: z.literal(false),
     referencedRelation: z.literal("collections"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+]);
+
+export const publicDiscountCodesRowSchema = z.object({
+  active: z.boolean(),
+  code: z.string().nullable(),
+  created_at: z.string(),
+  headline: z.string(),
+  href: z.string().nullable(),
+  id: z.string(),
+  image: z.string().nullable(),
+  image_mode: z.string(),
+  name: z.string(),
+  sort_order: z.number(),
+});
+
+export const publicDiscountCodesInsertSchema = z.object({
+  active: z.boolean().optional(),
+  code: z.string().optional().nullable(),
+  created_at: z.string().optional(),
+  headline: z.string(),
+  href: z.string().optional().nullable(),
+  id: z.string().optional(),
+  image: z.string().optional().nullable(),
+  image_mode: z.string().optional(),
+  name: z.string(),
+  sort_order: z.number().optional(),
+});
+
+export const publicDiscountCodesUpdateSchema = z.object({
+  active: z.boolean().optional(),
+  code: z.string().optional().nullable(),
+  created_at: z.string().optional(),
+  headline: z.string().optional(),
+  href: z.string().optional().nullable(),
+  id: z.string().optional(),
+  image: z.string().optional().nullable(),
+  image_mode: z.string().optional(),
+  name: z.string().optional(),
+  sort_order: z.number().optional(),
+});
+
+export const publicDrawResultsRowSchema = z.object({
+  audit_log: jsonSchema,
+  executed_at: z.string(),
+  id: z.string(),
+  prize_id: z.string(),
+  random_seed: z.string().nullable(),
+  winner_email: z.string().nullable(),
+  winner_name: z.string().nullable(),
+  winner_user_id: z.string().nullable(),
+});
+
+export const publicDrawResultsInsertSchema = z.object({
+  audit_log: jsonSchema.optional(),
+  executed_at: z.string().optional(),
+  id: z.string().optional(),
+  prize_id: z.string(),
+  random_seed: z.string().optional().nullable(),
+  winner_email: z.string().optional().nullable(),
+  winner_name: z.string().optional().nullable(),
+  winner_user_id: z.string().optional().nullable(),
+});
+
+export const publicDrawResultsUpdateSchema = z.object({
+  audit_log: jsonSchema.optional(),
+  executed_at: z.string().optional(),
+  id: z.string().optional(),
+  prize_id: z.string().optional(),
+  random_seed: z.string().optional().nullable(),
+  winner_email: z.string().optional().nullable(),
+  winner_name: z.string().optional().nullable(),
+  winner_user_id: z.string().optional().nullable(),
+});
+
+export const publicDrawResultsRelationshipsSchema = z.tuple([
+  z.object({
+    foreignKeyName: z.literal("draw_results_prize_id_fkey"),
+    columns: z.tuple([z.literal("prize_id")]),
+    isOneToOne: z.literal(true),
+    referencedRelation: z.literal("prizes"),
+    referencedColumns: z.tuple([z.literal("id")]),
+  }),
+  z.object({
+    foreignKeyName: z.literal("draw_results_winner_user_id_fkey"),
+    columns: z.tuple([z.literal("winner_user_id")]),
+    isOneToOne: z.literal(false),
+    referencedRelation: z.literal("profiles"),
     referencedColumns: z.tuple([z.literal("id")]),
   }),
 ]);
@@ -892,6 +988,54 @@ export const publicNotificationsLogsUpdateSchema = z.object({
   type: z.string().optional(),
 });
 
+export const publicPodcastCategoryCoversRowSchema = z.object({
+  category: z.string(),
+  image: z.string().nullable(),
+  updated_at: z.string(),
+});
+
+export const publicPodcastCategoryCoversInsertSchema = z.object({
+  category: z.string(),
+  image: z.string().optional().nullable(),
+  updated_at: z.string().optional(),
+});
+
+export const publicPodcastCategoryCoversUpdateSchema = z.object({
+  category: z.string().optional(),
+  image: z.string().optional().nullable(),
+  updated_at: z.string().optional(),
+});
+
+export const publicPrizesRowSchema = z.object({
+  created_at: z.string(),
+  description: z.string(),
+  draw_time: z.string(),
+  id: z.string(),
+  image: z.string().nullable(),
+  status: publicPrizestatusSchema,
+  title: z.string(),
+});
+
+export const publicPrizesInsertSchema = z.object({
+  created_at: z.string().optional(),
+  description: z.string().optional(),
+  draw_time: z.string(),
+  id: z.string().optional(),
+  image: z.string().optional().nullable(),
+  status: publicPrizestatusSchema.optional(),
+  title: z.string(),
+});
+
+export const publicPrizesUpdateSchema = z.object({
+  created_at: z.string().optional(),
+  description: z.string().optional(),
+  draw_time: z.string().optional(),
+  id: z.string().optional(),
+  image: z.string().optional().nullable(),
+  status: publicPrizestatusSchema.optional(),
+  title: z.string().optional(),
+});
+
 export const publicProfilesRowSchema = z.object({
   avatar_url: z.string().nullable(),
   birth_year: z.number().nullable(),
@@ -1122,6 +1266,10 @@ export const publicFixturesLifetimeStatsRelationshipsSchema = z.tuple([
   }),
 ]);
 
+export const publicActiveMemberCountArgsSchema = z.never();
+
+export const publicActiveMemberCountReturnsSchema = z.number();
+
 export const publicBackfillPublicNamesArgsSchema = z.never();
 
 export const publicBackfillPublicNamesReturnsSchema = z.undefined();
@@ -1141,6 +1289,10 @@ export const publicDetermineDefendingChampionArgsSchema = z.object({
 });
 
 export const publicDetermineDefendingChampionReturnsSchema = z.undefined();
+
+export const publicExecuteDueDrawsArgsSchema = z.never();
+
+export const publicExecuteDueDrawsReturnsSchema = z.number();
 
 export const publicGetLeagueCurrentRoundArgsSchema = z.object({
   _league_id: z.string(),

@@ -190,6 +190,93 @@ export type Database = {
           },
         ]
       }
+      discount_codes: {
+        Row: {
+          active: boolean
+          code: string | null
+          created_at: string
+          headline: string
+          href: string | null
+          id: string
+          image: string | null
+          image_mode: string
+          name: string
+          sort_order: number
+        }
+        Insert: {
+          active?: boolean
+          code?: string | null
+          created_at?: string
+          headline: string
+          href?: string | null
+          id?: string
+          image?: string | null
+          image_mode?: string
+          name: string
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          code?: string | null
+          created_at?: string
+          headline?: string
+          href?: string | null
+          id?: string
+          image?: string | null
+          image_mode?: string
+          name?: string
+          sort_order?: number
+        }
+        Relationships: []
+      }
+      draw_results: {
+        Row: {
+          audit_log: Json
+          executed_at: string
+          id: string
+          prize_id: string
+          random_seed: string | null
+          winner_email: string | null
+          winner_name: string | null
+          winner_user_id: string | null
+        }
+        Insert: {
+          audit_log?: Json
+          executed_at?: string
+          id?: string
+          prize_id: string
+          random_seed?: string | null
+          winner_email?: string | null
+          winner_name?: string | null
+          winner_user_id?: string | null
+        }
+        Update: {
+          audit_log?: Json
+          executed_at?: string
+          id?: string
+          prize_id?: string
+          random_seed?: string | null
+          winner_email?: string | null
+          winner_name?: string | null
+          winner_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "draw_results_prize_id_fkey"
+            columns: ["prize_id"]
+            isOneToOne: true
+            referencedRelation: "prizes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "draw_results_winner_user_id_fkey"
+            columns: ["winner_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       draws: {
         Row: {
           created_at: string
@@ -784,6 +871,54 @@ export type Database = {
         }
         Relationships: []
       }
+      podcast_category_covers: {
+        Row: {
+          category: string
+          image: string | null
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          image?: string | null
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          image?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      prizes: {
+        Row: {
+          created_at: string
+          description: string
+          draw_time: string
+          id: string
+          image: string | null
+          status: Database["public"]["Enums"]["PrizeStatus"]
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          draw_time: string
+          id?: string
+          image?: string | null
+          status?: Database["public"]["Enums"]["PrizeStatus"]
+          title: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          draw_time?: string
+          id?: string
+          image?: string | null
+          status?: Database["public"]["Enums"]["PrizeStatus"]
+          title?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1018,6 +1153,7 @@ export type Database = {
       }
     }
     Functions: {
+      active_member_count: { Args: never; Returns: number }
       backfill_public_names: { Args: never; Returns: undefined }
       compute_public_name: { Args: { full_name: string }; Returns: string }
       count_total_unique_players: { Args: never; Returns: number }
@@ -1025,6 +1161,7 @@ export type Database = {
         Args: { _season_id: string }
         Returns: undefined
       }
+      execute_due_draws: { Args: never; Returns: number }
       get_league_current_round: {
         Args: { _league_id: string }
         Returns: {
@@ -1183,6 +1320,7 @@ export type Database = {
       DrawType: "Weekly" | "Monthly"
       Environment: "Development" | "Staging" | "Production"
       Orientation: "Landscape" | "Portrait"
+      PrizeStatus: "scheduled" | "drawing" | "completed" | "cancelled"
       push_token_method: "add" | "remove"
       SupportType: "general" | "technical"
     }
@@ -1348,6 +1486,7 @@ export const Constants = {
       DrawType: ["Weekly", "Monthly"],
       Environment: ["Development", "Staging", "Production"],
       Orientation: ["Landscape", "Portrait"],
+      PrizeStatus: ["scheduled", "drawing", "completed", "cancelled"],
       push_token_method: ["add", "remove"],
       SupportType: ["general", "technical"],
     },

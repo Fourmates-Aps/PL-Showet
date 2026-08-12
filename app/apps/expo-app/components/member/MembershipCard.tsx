@@ -49,9 +49,11 @@ interface MembershipCardProps {
   profile: Profile;
   /** Admin-set background image URL. Falls back to a team-tinted gradient. */
   backgroundImage?: string | null;
+  /** Hide the scannable QR (e.g. the card embedded on the home feed). Default true. */
+  showQr?: boolean;
 }
 
-export const MembershipCard = ({ profile, backgroundImage }: MembershipCardProps) => {
+export const MembershipCard = ({ profile, backgroundImage, showQr = true }: MembershipCardProps) => {
   const name = profile.full_name || profile.public_name || "Medlem";
   const memberNumber = memberNumberFor(profile.id);
   const fanClub = profile.fan_of ? clubs[profile.fan_of as keyof typeof clubs] : null;
@@ -75,7 +77,7 @@ export const MembershipCard = ({ profile, backgroundImage }: MembershipCardProps
   const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, !showQr && styles.cardNoQr]}>
       {/* Background — admin image or team-tinted gradient */}
       {bgImage ? (
         <Image source={{ uri: bgImage }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
@@ -142,11 +144,13 @@ export const MembershipCard = ({ profile, backgroundImage }: MembershipCardProps
         </View>
 
         {/* Scannable member QR */}
-        <View style={styles.qrWrap}>
-          <View style={styles.qrTile}>
-            <QRCode value={profile.id} size={72} color={DARK} backgroundColor="#FFFFFF" />
+        {showQr && (
+          <View style={styles.qrWrap}>
+            <View style={styles.qrTile}>
+              <QRCode value={profile.id} size={72} color={DARK} backgroundColor="#FFFFFF" />
+            </View>
           </View>
-        </View>
+        )}
       </View>
 
       {/* Gold foil strip */}
@@ -171,6 +175,11 @@ const styles = StyleSheet.create({
     borderColor: "rgba(242,201,76,0.3)",
     backgroundColor: DARK,
     boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
+  },
+  // No-QR variant (embedded on the home feed): trim the wasted height the QR
+  // block used to occupy so the card doesn't leave a gap above the gold strip.
+  cardNoQr: {
+    aspectRatio: 380 / 468,
   },
   content: {
     flex: 1,

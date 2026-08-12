@@ -37,7 +37,8 @@ type ContentQueryKey =
   'content' |
   'public_content' |
   'collection' |
-  'episodes_by_collection';
+  'episodes_by_collection' |
+  'podcast_category_covers';
 
 type ConfigQueryKey =
   'config';
