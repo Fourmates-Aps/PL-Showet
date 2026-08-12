@@ -155,7 +155,7 @@ export default function LykkehjulScreen() {
   return (
     <Screen variant="bare">
       <Content>
-        <Text variant="h2">Lykkehjul</Text>
+        <Text variant="h2">Ugentlig lodtrækninger</Text>
         <Text variant="body" color="secondary">
           Hver uge trækker vi en heldig vinder blandt alle medlemmer. Du er automatisk med!
         </Text>

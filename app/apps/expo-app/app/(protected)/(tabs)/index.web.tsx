@@ -42,13 +42,13 @@ type Shortcut = { key: string; Icon: typeof IconTag; title: string; sub: string;
 
 const MEMBER_SHORTCUTS: Shortcut[] = [
   { key: "rabat", Icon: IconTag, title: "Rabatkoder", sub: "Se dine eksklusive medlemsrabatter", href: "/rabatkoder" },
-  { key: "lykke", Icon: IconGift, title: "Lykkehjul", sub: "Drej hjulet og vind fede præmier hver uge", href: "/lykkehjul" },
+  { key: "lykke", Icon: IconGift, title: "Ugentlig lodtrækninger", sub: "Vær automatisk med i den ugentlige lodtrækning om fede præmier", href: "/lykkehjul" },
   { key: "rejser", Icon: IconPlane, title: "Rejser", sub: "Book rejser til eksklusiv medlemspris", href: "/rejser" },
 ];
 
 const GUEST_SHORTCUTS: Shortcut[] = [
   { key: "rabat", Icon: IconLock, title: "Rabatkoder", sub: "Bliv medlem for at få adgang til eksklusive rabatter", href: "/priser" },
-  { key: "lykke", Icon: IconLock, title: "Lykkehjul", sub: "Bliv medlem for at dreje lykkehjulet og vinde fede præmier", href: "/priser" },
+  { key: "lykke", Icon: IconLock, title: "Ugentlig lodtrækninger", sub: "Bliv medlem og kom med i de ugentlige lodtrækninger om fede præmier", href: "/priser" },
 ];
 
 const ActionCards = ({ isMember }: { isMember: boolean }) => (

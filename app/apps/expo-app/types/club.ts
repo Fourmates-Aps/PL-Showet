@@ -26,6 +26,16 @@ export type Club = {
   logo: ImageSourcePropType;
 };
 
+// UI-only aliases: the fixtures API sometimes returns a different short code
+// than our canonical `Club` enum key (e.g. "CVC" for Coventry, whose key is
+// "COV"). Resolve to the canonical code before looking up / displaying a club,
+// so the label, badge and colours all match. Data is left untouched.
+export const CLUB_CODE_ALIASES: Record<string, ClubName> = {
+  CVC: "COV",
+};
+
+export const resolveClubCode = (code: string): ClubName => (CLUB_CODE_ALIASES[code] ?? code) as ClubName;
+
 export const clubs: Record<ClubName, Club> = {
   "ARS": {
     name: "Arsenal",

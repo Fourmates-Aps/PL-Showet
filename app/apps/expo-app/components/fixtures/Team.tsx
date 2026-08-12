@@ -4,7 +4,7 @@ import { useUserProfileId } from "@/api/profile";
 import { Text } from "@/components/text/Text";
 import { useDispatch, useSelector } from "@/redux";
 import { userActions, userSelectors } from "@/redux/user.slice";
-import { ClubName } from "@/types/club";
+import { ClubName, resolveClubCode } from "@/types/club";
 import { getClub } from "@/utils/getClub";
 import { FixturesMatch } from "@/types/Fixtures";
 import { didMatchStart as checkDidMatchStart } from "@/utils/didMatchStart";
@@ -31,7 +31,8 @@ interface TeamProps {
 }
 
 export const Team = ({ location, children, match, index, guess, userId }: TeamProps) => {
-  const shortName = match[location] as ClubName;
+  // Resolve UI-only code aliases (e.g. API "CVC" → "COV") for the label, badge and colours.
+  const shortName = resolveClubCode(match[location]);
   const isHome = location === Location.HOME;
   const dispatch = useDispatch();
   const isMember = useIsMember();
