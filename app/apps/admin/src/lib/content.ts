@@ -2,7 +2,32 @@ import { supabase } from '@/utils/supabase';
 import { publicContentRowSchema } from 'auth/supabase/database.schemas';
 import { z } from 'zod';
 
-export type PublicContentRow = z.infer<typeof publicContentRowSchema>;
+export type PublicContentRow = z.infer<typeof publicContentRowSchema> & {
+  // Not yet in the generated schema (`packages/auth/supabase/database.schemas.ts`) —
+  // migration/types for these two columns aren't applied everywhere yet. Preserved
+  // manually below so `publicContentRowSchema.parse()`'s strip mode doesn't silently
+  // drop them from rows read out of the DB.
+  preview_seconds?: number;
+  preview_playback_id?: string | null;
+};
+
+/**
+ * `publicContentRowSchema` has no `preview_seconds`/`preview_playback_id` fields and
+ * no `.passthrough()`, so Zod's default `.parse()` strips those columns from any row
+ * that has them. Re-attach them from the raw DB row after validation so callers (the
+ * content form) actually see the stored value instead of always falling back to 0/null
+ * and re-writing that fallback on every save.
+ */
+function withPreviewFields<T extends Record<string, unknown>>(
+  parsed: T,
+  raw: Record<string, unknown>
+): T & { preview_seconds?: number; preview_playback_id?: string | null } {
+  return {
+    ...parsed,
+    preview_seconds: (raw as any)?.preview_seconds ?? 0,
+    preview_playback_id: (raw as any)?.preview_playback_id ?? null
+  };
+}
 
 export interface ContentFilters {
   page?: number;
@@ -118,11 +143,14 @@ export async function getContent(filters: ContentFilters = {}): Promise<ContentR
     throw new Error(`Failed to fetch content: ${error.message}`);
   }
 
-  // Parse and validate the data using the schema
+  // Parse and validate the data using the schema, then re-attach preview_seconds /
+  // preview_playback_id (stripped by the schema — see withPreviewFields above).
   const parsedContent = publicContentRowSchema.array().parse(data || []);
+  const rawRows = (data || []) as Record<string, unknown>[];
+  const content = parsedContent.map((row, i) => withPreviewFields(row, rawRows[i] ?? {}));
 
   return {
-    content: parsedContent,
+    content,
     total: count || 0,
     page,
     limit
@@ -148,8 +176,10 @@ export async function getContentById(id: number): Promise<PublicContentRow | nul
     throw new Error(`Failed to fetch content: ${error.message}`);
   }
 
-  // Parse and validate the data using the schema
-  return publicContentRowSchema.parse(data);
+  // Parse and validate the data using the schema, then re-attach preview_seconds /
+  // preview_playback_id (stripped by the schema — see withPreviewFields above).
+  const parsed = publicContentRowSchema.parse(data);
+  return withPreviewFields(parsed, data as Record<string, unknown>);
 }
 
 /**

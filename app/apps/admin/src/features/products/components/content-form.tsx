@@ -678,11 +678,13 @@ export default function ContentForm({
                     }}
                     value={accessType}
                   >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder='Select access type' />
-                      </SelectTrigger>
-                    </FormControl>
+                    {/* No <FormControl> here on purpose: this Select isn't bound to a
+                        single RHF field (it drives both `premium` and `video_premium`),
+                        so wrapping it would make FormControl point aria-describedby at
+                        a FormDescription id that's never rendered for this FormItem. */}
+                    <SelectTrigger>
+                      <SelectValue placeholder='Select access type' />
+                    </SelectTrigger>
                     <SelectContent>
                       {ACCESS_TYPE_OPTIONS.map((option) => (
                         <SelectItem key={option.value} value={option.value}>
