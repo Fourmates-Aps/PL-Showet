@@ -69,6 +69,9 @@ const exitFs = () => {
 interface VideoPlayerProps {
   episode: Episode;
   onClose: () => void;
+  /** Embed the player in the page flow (no fixed backdrop, no close button) —
+      used by the episode detail page. Default is the full-screen overlay. */
+  inline?: boolean;
   /** Entitled viewers (e.g. members in the protected app) stream the full
       episode; without it, premium episodes play only the {@link PREVIEW_SECONDS}s
       preview then surface the membership paywall. */
@@ -86,7 +89,7 @@ interface VideoPlayerProps {
  * membership paywall. NOTE: Mux streams are public here, so the preview cap is a
  * client-side UX gate — not DRM.
  */
-export const VideoPlayer = ({ episode, onClose, entitled = false }: VideoPlayerProps) => {
+export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const videoWrapRef = useRef<HTMLDivElement>(null);
@@ -325,9 +328,9 @@ export const VideoPlayer = ({ episode, onClose, entitled = false }: VideoPlayerP
   const overlayControls = !isFullscreen || controlsVisible || !isPlaying || scrubbing || showSpeedMenu;
 
   return (
-    <div style={{ ...styles.backdrop, padding: isPhone ? 8 : 24 }} onClick={close}>
+    <div style={inline ? styles.inlineRoot : { ...styles.backdrop, padding: isPhone ? 8 : 24 }} onClick={inline ? undefined : close}>
       <style>{`@keyframes vp-spin{to{transform:rotate(360deg)}}@keyframes vp-pulse{0%,100%{opacity:.6;transform:scale(.92)}50%{opacity:1;transform:scale(1)}}`}</style>
-      <div style={{ ...styles.theater, flexDirection: isWide ? "row" : "column" }} onClick={(e) => e.stopPropagation()}>
+      <div style={{ ...styles.theater, ...(inline ? styles.theaterInline : null), flexDirection: isWide ? "row" : "column" }} onClick={(e) => e.stopPropagation()}>
         <div
           ref={videoWrapRef}
           style={{ ...styles.videoWrap, ...(isFullscreen ? styles.videoWrapFullscreen : null) }}
@@ -411,9 +414,11 @@ export const VideoPlayer = ({ episode, onClose, entitled = false }: VideoPlayerP
               <div style={styles.topTitle}>{episode.title}</div>
               <div style={styles.topSub}>{isPreview ? "FORHÅNDSVISNING · 30 SEK" : (episode.tag ?? "VIDEO")}</div>
             </div>
-            <button type="button" onClick={close} aria-label="Luk" style={styles.iconBtn}>
-              <IconX size={22} color="#FFFFFF" />
-            </button>
+            {!inline && (
+              <button type="button" onClick={close} aria-label="Luk" style={styles.iconBtn}>
+                <IconX size={22} color="#FFFFFF" />
+              </button>
+            )}
           </div>
 
           {/* Bottom scrim: seek bar + controls */}
@@ -538,6 +543,16 @@ const styles: Record<string, CSSProperties> = {
     width: "100%",
     maxWidth: 1200,
     maxHeight: "92vh",
+  },
+  inlineRoot: {
+    position: "relative",
+    width: "100%",
+    display: "flex",
+    justifyContent: "center",
+  },
+  theaterInline: {
+    maxWidth: "100%",
+    maxHeight: "none",
   },
   videoWrap: {
     position: "relative",

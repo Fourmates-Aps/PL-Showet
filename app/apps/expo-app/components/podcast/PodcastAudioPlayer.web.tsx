@@ -1,0 +1,315 @@
+import Hls from "hls.js";
+import { IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
+import { CSSProperties, useEffect, useRef, useState } from "react";
+import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
+import type { Episode } from "@/types/Content";
+import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
+import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
+import { videoHlsConfig } from "@/utils/hlsConfig";
+
+const GOLD = "#DFB50C";
+const GOLD_SOFT = "#F4D77A";
+const PREVIEW_SECONDS = 30;
+
+const fmt = (seconds: number) => {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+};
+
+interface Props {
+  episode: Episode;
+  /** Members stream in full; otherwise premium episodes stop at the 30s preview. */
+  entitled: boolean;
+  onUpgrade: () => void;
+}
+
+/**
+ * Inline podcast audio player for the episode page: a circular thumbnail with
+ * animated sonar sound-waves, plus the full transport (speed, ±15s, play, seek).
+ * Self-contained (its own <audio> + HLS) so it lives in the page flow.
+ */
+export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [progress, setProgress] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [speed, setSpeed] = useState(1);
+  const [previewEnded, setPreviewEnded] = useState(false);
+  const [token, setToken] = useState<string | undefined>();
+
+  const isPreviewLocked = !entitled && !!episode.premium;
+  const seekMax = isPreviewLocked ? PREVIEW_SECONDS : duration || 0;
+  const artwork = episode.image ?? `https://image.mux.com/${episode.playback_id}/thumbnail.jpg`;
+
+  /* Mint a signed Mux token for premium audio before building the URL. */
+  useEffect(() => {
+    let cancelled = false;
+    if (requiresSignedToken(episode, false)) {
+      getPlaybackToken(episode.id, "audio").then((t) => {
+        if (!cancelled) setToken(t ?? undefined);
+      });
+    } else {
+      setToken(undefined);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [episode.id, episode]);
+
+  const src = getPlaybackUrl(episode, false, token);
+
+  /* Apply speed (resets per source). */
+  useEffect(() => {
+    const el = audioRef.current;
+    if (el && Number.isFinite(speed) && speed > 0) el.playbackRate = speed;
+  }, [speed, episode.id]);
+
+  /* Attach HLS when the source changes. */
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el || !src) return;
+
+    setIsLoading(true);
+    setProgress(0);
+    setPreviewEnded(false);
+
+    if (Hls.isSupported()) {
+      const hls = new Hls(videoHlsConfig);
+      hlsRef.current = hls;
+      hls.loadSource(src);
+      hls.attachMedia(el);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => setIsLoading(false));
+    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      el.src = src;
+      el.addEventListener("loadedmetadata", () => setIsLoading(false), { once: true });
+    } else {
+      setIsLoading(false);
+    }
+
+    return () => {
+      hlsRef.current?.destroy();
+      hlsRef.current = null;
+    };
+  }, [src]);
+
+  const togglePlay = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (previewEnded) return onUpgrade();
+    if (el.paused) el.play().catch(() => {});
+    else el.pause();
+  };
+
+  const skip = (delta: number) => {
+    const el = audioRef.current;
+    if (!el) return;
+    const next = Math.max(0, (el.currentTime || 0) + delta);
+    el.currentTime = isPreviewLocked ? Math.min(next, PREVIEW_SECONDS) : next;
+  };
+
+  const cycleSpeed = () => {
+    const i = (PLAYBACK_SPEEDS as readonly number[]).indexOf(speed);
+    setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
+  };
+
+  const ART = "clamp(200px, 46vw, 280px)";
+
+  return (
+    <div style={styles.card}>
+      <style>{`
+        @keyframes plsSonar { 0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.55; } 100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; } }
+        @keyframes plsArtPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+        @keyframes plsGlowSpin { to { transform: rotate(360deg); } }
+      `}</style>
+
+      <audio
+        ref={audioRef}
+        style={{ display: "none" }}
+        onPlaying={() => {
+          setIsPlaying(true);
+          setIsLoading(false);
+        }}
+        onPause={() => setIsPlaying(false)}
+        onWaiting={() => setIsLoading(true)}
+        onCanPlay={() => setIsLoading(false)}
+        onDurationChange={(e) => setDuration((e.target as HTMLAudioElement).duration)}
+        onTimeUpdate={(e) => {
+          const el = e.target as HTMLAudioElement;
+          const t = el.currentTime;
+          if (isPreviewLocked && t >= PREVIEW_SECONDS) {
+            el.pause();
+            el.currentTime = PREVIEW_SECONDS;
+            setProgress(PREVIEW_SECONDS);
+            setPreviewEnded(true);
+            setIsPlaying(false);
+            return;
+          }
+          setProgress(t);
+        }}
+      />
+
+      {/* Circular artwork with sonar sound-waves. */}
+      <div style={{ position: "relative", width: ART, height: ART, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        {[0, 1, 2].map((i) => (
+          <div
+            key={i}
+            style={{
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              width: "100%",
+              height: "100%",
+              borderRadius: "50%",
+              border: `2px solid rgba(223,181,12,0.55)`,
+              transform: "translate(-50%, -50%)",
+              animation: `plsSonar 2.8s ease-out ${i * 0.9}s infinite`,
+              animationPlayState: isPlaying ? "running" : "paused",
+              opacity: isPlaying ? undefined : 0,
+            }}
+          />
+        ))}
+        <div
+          style={{
+            position: "absolute",
+            width: "112%",
+            height: "112%",
+            borderRadius: "50%",
+            background: `conic-gradient(from 0deg, transparent 0deg, rgba(223,181,12,0.5) 120deg, transparent 260deg)`,
+            filter: "blur(8px)",
+            animation: "plsGlowSpin 9s linear infinite",
+            animationPlayState: isPlaying ? "running" : "paused",
+          }}
+        />
+        <img
+          src={artwork}
+          alt=""
+          style={{
+            width: "100%",
+            height: "100%",
+            borderRadius: "50%",
+            objectFit: "cover",
+            border: `4px solid ${GOLD}`,
+            background: "#1a1020",
+            boxShadow: "0 0 44px rgba(223,181,12,0.4)",
+            position: "relative",
+            zIndex: 2,
+            animation: isPlaying ? "plsArtPulse 3.4s ease-in-out infinite" : "none",
+          }}
+        />
+      </div>
+
+      {/* Preview banner. */}
+      {previewEnded && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", maxWidth: 520 }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontWeight: 700, fontSize: 14 }}>Forhåndsvisningen er slut</div>
+            <div style={{ fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
+          </div>
+          <button
+            type="button"
+            onClick={onUpgrade}
+            style={{ background: GOLD, color: "#0D0013", border: "none", borderRadius: 3, padding: "10px 18px", fontWeight: 700, fontSize: 12, letterSpacing: 1, cursor: "pointer", textTransform: "uppercase", flexShrink: 0 }}
+          >
+            Bliv medlem
+          </button>
+        </div>
+      )}
+
+      {/* Progress. */}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", maxWidth: 520 }}>
+        <span style={styles.time}>{fmt(progress)}</span>
+        <input
+          type="range"
+          min={0}
+          max={seekMax}
+          step={1}
+          value={Math.min(progress, seekMax)}
+          onChange={(e) => {
+            const t = Math.min(Number(e.target.value), seekMax);
+            const el = audioRef.current;
+            if (el) el.currentTime = t;
+            setProgress(t);
+            if (isPreviewLocked && t < PREVIEW_SECONDS) setPreviewEnded(false);
+          }}
+          style={{ flex: 1, accentColor: GOLD, cursor: "pointer" }}
+          aria-label="Søgning"
+        />
+        <span style={styles.time}>{fmt(seekMax)}</span>
+      </div>
+
+      {/* Transport. */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 24 }}>
+        <button type="button" onClick={cycleSpeed} aria-label="Afspilningshastighed" style={styles.speedBtn}>
+          {`${speed}×`}
+        </button>
+        <button type="button" onClick={() => skip(-15)} aria-label="15 sekunder tilbage" style={styles.iconBtn}>
+          <IconRewindBackward15 size={30} color={GOLD_SOFT} />
+        </button>
+        <button type="button" onClick={togglePlay} aria-label={previewEnded ? "Bliv medlem" : isPlaying ? "Pause" : "Afspil"} style={styles.playBtn}>
+          {previewEnded ? "🔒" : isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+        </button>
+        <button type="button" onClick={() => skip(15)} aria-label="15 sekunder frem" style={styles.iconBtn}>
+          <IconRewindForward15 size={30} color={GOLD_SOFT} />
+        </button>
+        <span style={{ minWidth: 46 }} />
+      </div>
+    </div>
+  );
+};
+
+const styles: Record<string, CSSProperties> = {
+  card: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 26,
+    padding: "40px 24px",
+    borderRadius: 18,
+    background: "radial-gradient(120% 90% at 50% 0%, #1D1029 0%, #120019 62%)",
+    border: "1px solid rgba(255,255,255,0.08)",
+    color: "#FAF9FB",
+    boxSizing: "border-box",
+  },
+  time: { fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" },
+  speedBtn: {
+    minWidth: 46,
+    height: 34,
+    border: "1px solid rgba(223,181,12,0.5)",
+    borderRadius: 17,
+    background: "transparent",
+    color: GOLD_SOFT,
+    cursor: "pointer",
+    fontSize: 13,
+    fontWeight: 700,
+    fontVariantNumeric: "tabular-nums",
+  },
+  iconBtn: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 48,
+    height: 48,
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+  },
+  playBtn: {
+    width: 74,
+    height: 74,
+    borderRadius: "50%",
+    border: "none",
+    background: "radial-gradient(circle at 34% 28%, #F4D77A 0%, #DFB50C 56%, #B8930A 100%)",
+    boxShadow: "0 0 0 1px rgba(244,215,122,0.7), 0 6px 26px rgba(223,181,12,0.55)",
+    color: "#130019",
+    cursor: "pointer",
+    fontSize: 28,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+};

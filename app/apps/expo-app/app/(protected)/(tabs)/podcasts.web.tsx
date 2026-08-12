@@ -2,9 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { useContent } from "@/api/content";
 import { usePodcastCategories } from "@/api/podcastCategories";
 import { useUserProfile } from "@/api/profile";
-import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
-import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
+import { hasVideo } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
+import { router } from "expo-router";
 import { formatTime } from "@/utils/formatTime";
 import { IconArrowsSort, IconCheck, IconChevronDown, IconCrown, IconLock, IconPlayerPlayFilled, IconSearch, IconX } from "@tabler/icons-react-native";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
@@ -216,8 +216,6 @@ const EpisodeCard = ({
 export default function PodcastsPage() {
   const { data: rawItems = [], isLoading } = useContent();
   const { data: profile } = useUserProfile();
-  const mediaPlayer = useMediaPlayer();
-  const videoOverlay = useVideoOverlay();
   const { data: categories = [] } = usePodcastCategories();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
@@ -279,12 +277,10 @@ export default function PodcastsPage() {
     return [...filtered].sort(sorters[sort]);
   }, [episodes, category, selected, q, sort]);
 
+  // Open the dedicated episode page (audio + video play inline there).
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
-    if (!episode) return;
-    if (hasVideo(episode)) return videoOverlay.openVideo(episode);
-    /* Queue the currently shown, sorted list so playback continues after this one. */
-    mediaPlayer.load(episode, { queue: results });
+    if (episode) router.push(`/episode/${episode.id}` as any);
   };
 
   return (
