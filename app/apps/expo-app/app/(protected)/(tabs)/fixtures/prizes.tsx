@@ -19,11 +19,11 @@ export default function FixturesPrizes() {
 
       <Content>
         <Text align="center" variant="h2">
-          Hovedpræmier forår 2026
+          Fixtures-præmier 2026/27
         </Text>
 
         <Text align="center" variant="body">
-          Der er hovedpræmier på højkant for forårssæsonen 2026 til de 3 bedst placerede spillere i den samlede stilling.
+          De tre bedste i den samlede stilling når sæsonen er slut, vinder følgende præmier!
         </Text>
 
         <Prize

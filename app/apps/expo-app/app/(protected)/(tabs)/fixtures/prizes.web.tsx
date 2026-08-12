@@ -86,10 +86,8 @@ export default function FixturesPrizesWeb() {
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <Text style={styles.breadcrumb}>PROFIL / FIXTURES / PRÆMIER</Text>
-        <Text style={styles.h1}>Hovedpræmier · forår 2026</Text>
-        <Text style={styles.subtitle}>
-          De 3 bedst placerede spillere i den samlede stilling vinder disse præmier, når forårssæsonen 2026 er slut.
-        </Text>
+        <Text style={styles.h1}>Fixtures-præmier 2026/27</Text>
+        <Text style={styles.subtitle}>De tre bedste i den samlede stilling når sæsonen er slut, vinder følgende præmier!</Text>
 
         <View style={[styles.prizeGrid, isDesktop && styles.prizeGridDesktop]}>
           {MAIN_PRIZES.map((p) => (

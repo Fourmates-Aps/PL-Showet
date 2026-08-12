@@ -226,7 +226,7 @@ export default function FixturesGameWeb() {
           </View>
 
           {/* Round selector */}
-          <View style={styles.roundNav}>
+          <View style={[styles.roundNav, !isDesktop && styles.roundNavCentered]}>
             <Pressable
               style={[styles.roundBtn, !canGoOlder && styles.roundBtnDisabled]}
               disabled={!canGoOlder}
@@ -238,7 +238,6 @@ export default function FixturesGameWeb() {
               <Text style={styles.roundLabel}>
                 {roundPrefix}Runde {round?.number ?? "—"}
               </Text>
-              {isLiveRound && <Text style={styles.roundLive}>LIVE RUNDE</Text>}
             </View>
             <Pressable
               style={[styles.roundBtn, !canGoNewer && styles.roundBtnDisabled]}
@@ -340,7 +339,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     flexWrap: "wrap",
     gap: 16,
-    marginBottom: 28,
+    marginBottom: 16,
   },
   headerText: {
     minWidth: 240,
@@ -371,6 +370,9 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 6,
   },
+  roundNavCentered: {
+    _web: { marginLeft: "auto" as any, marginRight: "auto" as any },
+  },
   roundBtn: {
     width: 38,
     height: 38,
@@ -393,13 +395,6 @@ const styles = StyleSheet.create({
     fontFamily: "InterSemiBold",
     fontSize: 14,
     color: CLOUD,
-  },
-  roundLive: {
-    fontFamily: "InterSemiBold",
-    fontSize: 9,
-    letterSpacing: 1,
-    color: GOLD,
-    marginTop: 2,
   },
 
   // ── Stat cards ───────────────────────────────────────────
