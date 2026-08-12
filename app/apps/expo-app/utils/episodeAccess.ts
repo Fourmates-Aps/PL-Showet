@@ -24,6 +24,6 @@ export const flagsForAccessType = (t: AccessType): { premium: boolean; video_pre
   }
 };
 
-export const isFormatPremium = (e: Flags, format: Format): boolean => (format === "audio" ? !!e.premium : !!e.video_premium);
+export const isFormatPremium = (e: Flags, format: Format): boolean => (format === "audio" ? !!e.premium : !!e.premium || !!e.video_premium);
 
 export const canPlayFormat = (e: Flags, format: Format, isMember: boolean): boolean => !isFormatPremium(e, format) || isMember;

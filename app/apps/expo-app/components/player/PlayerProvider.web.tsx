@@ -443,11 +443,24 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
 
   const onUpgrade = () => subscribe({ source: "player" });
 
+  /* Default format when the caller doesn't force one: video whenever the
+     episode has a video track — UNLESS the viewer isn't entitled to the video
+     (not a member, on a premium-video episode) but IS entitled to the audio
+     (e.g. `audio_free_video_premium`). That combination should land on the
+     free audio instead of routing a non-member straight into the paywall. */
+  const defaultFormat = (episode: Episode): Format => {
+    if (!hasVideoFormat(episode)) return "audio";
+    const videoEntitled = canPlayFormat(episode, "video", isMember);
+    const audioEntitled = canPlayFormat(episode, "audio", isMember);
+    if (!videoEntitled && audioEntitled) return "audio";
+    return "video";
+  };
+
   const load = (episode: Episode, opts: LoadOptions = {}) => {
     const q = opts.queue ?? [episode];
     let i = opts.index ?? q.findIndex((e) => e.id === episode.id);
     if (i < 0) i = 0;
-    const fmt: Format = opts.format ?? (hasVideoFormat(episode) ? "video" : "audio");
+    const fmt: Format = opts.format ?? defaultFormat(episode);
     dispatch({ type: "LOAD", queue: q, index: i, format: fmt, autoPlay: opts.autoPlay });
   };
 
