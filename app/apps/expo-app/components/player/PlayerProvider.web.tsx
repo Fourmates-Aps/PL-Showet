@@ -42,6 +42,22 @@ const theaterVideoStyle: CSSProperties = {
   zIndex: 1500,
 };
 
+/* ---------------------------------------------------------------------- */
+/* Chromecast (Google Cast Web Sender)                                     */
+/*                                                                         */
+/* The Cast Web Sender SDK has no published types, so the window-level     */
+/* namespaces it installs are accessed via `any`-typed handles rather than */
+/* an @types dependency. `window.__onGCastApiAvailable` is the one symbol  */
+/* the SDK itself expects to find, so it gets a minimal ambient decl.      */
+/* ---------------------------------------------------------------------- */
+declare global {
+  interface Window {
+    __onGCastApiAvailable?: (isAvailable: boolean) => void;
+  }
+}
+
+const CAST_SENDER_SRC = "https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1";
+
 /**
  * The unified web podcast/video player engine. Owns the two stable `<video>`
  * elements (audio + video engines), the entitlement/preview branching, HLS
@@ -68,8 +84,28 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   const [previewEnded, setPreviewEnded] = useState(false);
   const [token, setToken] = useState<string | undefined>();
 
+  /* Chromecast — castAvailable/isCasting are driven by CastContext/RemotePlayer
+     events (see the effect below); castApiRef holds the `chrome`/`cast`
+     namespaces once the SDK has booted, remotePlayer(Controller)Ref the
+     high-level session handles startCast()/transport mirroring use. */
+  const [castAvailable, setCastAvailable] = useState(false);
+  const [isCasting, setIsCasting] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const castApiRef = useRef<{ chrome: any; cast: any } | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const remotePlayerRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const remotePlayerControllerRef = useRef<any>(null);
+  const castLastPositionRef = useRef(0);
+
   const { queue, index, format, view, isPlaying, speed, volume, muted } = state;
   const current = currentEpisode(state);
+
+  /* "Latest values" box for the mount-once Cast effect below — its event
+     handlers are registered once but fire long after mount, so they read
+     through this ref rather than closing over render-local `format`/`isPlaying`. */
+  const castLatestRef = useRef({ format, isPlaying });
+  castLatestRef.current = { format, isPlaying };
 
   const activeEl = () => (format === "video" ? videoRef.current : audioRef.current);
 
@@ -91,6 +127,91 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     const persisted = (store.getState() as RootState).mediaPlayer?.speed;
     if (Number.isFinite(persisted) && persisted > 0 && persisted !== initialPlayerState.speed) {
       dispatch({ type: "SET_SPEED", speed: persisted });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /* Chromecast bootstrap — runs once. Injects the Cast Web Sender script (guarded
+     against double-injection), and on `window.__onGCastApiAvailable` wires up
+     `CastContext` + `RemotePlayer(Controller)`. On non-Chrome browsers the SDK
+     never calls back, so castAvailable simply stays false and nothing errors. */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const win = window;
+    const activeCastEl = () => (castLatestRef.current.format === "video" ? videoRef.current : audioRef.current);
+
+    const initCastContext = () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const castNs = (win as any).cast;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const chromeNs = (win as any).chrome;
+      if (!castNs?.framework || !chromeNs?.cast) return;
+      castApiRef.current = { chrome: chromeNs, cast: castNs };
+
+      const context = castNs.framework.CastContext.getInstance();
+      context.setOptions({
+        receiverApplicationId: chromeNs.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
+        autoJoinPolicy: chromeNs.cast.AutoJoinPolicy.ORIGIN_SCOPED,
+      });
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const applyCastState = (castState: any) => {
+        setCastAvailable(!!castState && castState !== castNs.framework.CastState.NO_DEVICES_AVAILABLE);
+      };
+      applyCastState(context.getCastState());
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      context.addEventListener(castNs.framework.CastContextEventType.CAST_STATE_CHANGED, (e: any) => applyCastState(e.castState));
+
+      const remotePlayer = new castNs.framework.RemotePlayer();
+      const remotePlayerController = new castNs.framework.RemotePlayerController(remotePlayer);
+      remotePlayerRef.current = remotePlayer;
+      remotePlayerControllerRef.current = remotePlayerController;
+
+      remotePlayerController.addEventListener(castNs.framework.RemotePlayerEventType.IS_CONNECTED_CHANGED, () => {
+        const connected = !!remotePlayer.isConnected;
+        setIsCasting(connected);
+        if (!connected) {
+          // Session ended (or never started) — fall back to the local element at
+          // the last-known cast position.
+          const el = activeCastEl();
+          if (el) {
+            el.currentTime = castLastPositionRef.current;
+            setPosition(castLastPositionRef.current);
+            if (castLatestRef.current.isPlaying) el.play().catch(() => {});
+          }
+        }
+      });
+
+      remotePlayerController.addEventListener(castNs.framework.RemotePlayerEventType.IS_PAUSED_CHANGED, () => {
+        if (remotePlayer.isConnected) dispatch({ type: "SET_PLAYING", playing: !remotePlayer.isPaused });
+      });
+
+      remotePlayerController.addEventListener(castNs.framework.RemotePlayerEventType.CURRENT_TIME_CHANGED, () => {
+        if (!remotePlayer.isConnected) return;
+        const t = remotePlayer.currentTime || 0;
+        castLastPositionRef.current = t;
+        setPosition(t);
+      });
+
+      remotePlayerController.addEventListener(castNs.framework.RemotePlayerEventType.DURATION_CHANGED, () => {
+        if (remotePlayer.isConnected && remotePlayer.duration) setDuration(remotePlayer.duration);
+      });
+    };
+
+    win.__onGCastApiAvailable = (isAvailable: boolean) => {
+      if (isAvailable) initCastContext();
+    };
+
+    if (!document.querySelector(`script[src="${CAST_SENDER_SRC}"]`)) {
+      const script = document.createElement("script");
+      script.src = CAST_SENDER_SRC;
+      script.async = true;
+      document.head.appendChild(script);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } else if ((win as any).cast?.framework) {
+      // Script already present and the framework already booted (e.g. Fast Refresh).
+      initCastContext();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -231,14 +352,30 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
       onUpgrade();
       return;
     }
-    activeEl()?.play().catch(() => {});
+    if (isCasting && remotePlayerControllerRef.current) {
+      if (remotePlayerRef.current?.isPaused) remotePlayerControllerRef.current.playOrPause();
+      return;
+    }
+    activeEl()
+      ?.play()
+      .catch(() => {});
   };
 
-  const pause = () => activeEl()?.pause();
+  const pause = () => {
+    if (isCasting && remotePlayerControllerRef.current) {
+      if (remotePlayerRef.current && !remotePlayerRef.current.isPaused) remotePlayerControllerRef.current.playOrPause();
+      return;
+    }
+    activeEl()?.pause();
+  };
 
   const toggle = () => {
     if (previewEnded) {
       onUpgrade();
+      return;
+    }
+    if (isCasting && remotePlayerControllerRef.current) {
+      remotePlayerControllerRef.current.playOrPause();
       return;
     }
     const el = activeEl();
@@ -248,8 +385,22 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const seek = (t: number) => {
+    if (!current) return;
+
+    if (isCasting && remotePlayerControllerRef.current && remotePlayerRef.current) {
+      const max = previewMode ? previewSeconds : remotePlayerRef.current.duration || duration || t;
+      const clamped = Math.max(0, Math.min(t, max));
+      remotePlayerRef.current.currentTime = clamped;
+      remotePlayerControllerRef.current.seek();
+      castLastPositionRef.current = clamped;
+      setPosition(clamped);
+      if (previewMode && clamped < previewSeconds) setPreviewEnded(false);
+      reduxDispatch(mediaPlayerActions.setCurrentTime(clamped));
+      return;
+    }
+
     const el = activeEl();
-    if (!el || !current) return;
+    if (!el) return;
     const max = previewMode ? previewSeconds : el.duration || duration || t;
     const clamped = Math.max(0, Math.min(t, max));
     el.currentTime = clamped;
@@ -259,6 +410,10 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const skip = (delta: number) => {
+    if (isCasting) {
+      seek((remotePlayerRef.current?.currentTime ?? position) + delta);
+      return;
+    }
     const el = activeEl();
     seek((el?.currentTime ?? position) + delta);
   };
@@ -292,6 +447,57 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     }
     dispatch({ type: "STOP" });
     reduxDispatch(mediaPlayerActions.stop());
+  };
+
+  /**
+   * Requests (or reuses) a Cast session and loads the currently-playing `src`
+   * onto it — same Mux HLS URL (with signed token when premium) the local
+   * `<video>` element uses; the receiver fetches it directly. Once loaded, the
+   * local element is paused so audio doesn't double up; transport mirroring
+   * from that point on happens via the RemotePlayer(Controller) event
+   * listeners wired in the bootstrap effect above.
+   */
+  const startCast = () => {
+    const api = castApiRef.current;
+    if (!api || !current || !src) return;
+    const { cast: castNs, chrome: chromeNs } = api;
+
+    const loadOntoSession = (session: unknown) => {
+      if (!session) return;
+
+      const mediaInfo = new chromeNs.cast.media.MediaInfo(src, "application/vnd.apple.mpegurl");
+      mediaInfo.streamType = chromeNs.cast.media.StreamType.BUFFERED;
+
+      const metadata = new chromeNs.cast.media.GenericMediaMetadata();
+      metadata.title = current.title;
+      if (current.collection) metadata.subtitle = current.collection;
+      if (current.image) metadata.images = [{ url: current.image }];
+      mediaInfo.metadata = metadata;
+
+      const request = new chromeNs.cast.media.LoadRequest(mediaInfo);
+      request.currentTime = position;
+      request.autoplay = isPlaying;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (session as any).loadMedia(request).then(
+        () => {
+          castLastPositionRef.current = position;
+          activeEl()?.pause();
+        },
+        () => {
+          // Load failed — leave local playback untouched.
+        },
+      );
+    };
+
+    const context = castNs.framework.CastContext.getInstance();
+    const existingSession = context.getCurrentSession();
+    if (existingSession) loadOntoSession(existingSession);
+    else
+      context
+        .requestSession()
+        .then(loadOntoSession)
+        .catch(() => {});
   };
 
   /* ---------------------------------------------------------------------- */
@@ -345,8 +551,8 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     speed,
     volume,
     muted,
-    castAvailable: false,
-    isCasting: false,
+    castAvailable,
+    isCasting,
     airplayAvailable: false,
     load,
     toggle,
@@ -363,7 +569,7 @@ export const PlayerProvider = ({ children }: { children: ReactNode }) => {
     expand,
     collapse,
     stop,
-    startCast: () => {},
+    startCast,
     showAirPlay: () => {},
     onUpgrade,
   };
