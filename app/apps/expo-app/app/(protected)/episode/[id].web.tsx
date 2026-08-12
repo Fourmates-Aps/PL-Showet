@@ -1,16 +1,12 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web screens (podcasts.web.tsx) which use RN Text directly.
 import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconArrowLeft, IconBrandApple, IconBrandSpotify, IconDownload, IconRss } from "@tabler/icons-react-native";
-import { Link, router, useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams } from "expo-router";
 import { useContent } from "@/api/content";
-import { hasVideo } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
-import { PodcastAudioPlayer } from "@/components/podcast/PodcastAudioPlayer";
-import { VideoPlayer } from "@/components/landing/VideoPlayer";
+import { usePlayer } from "@/components/player/usePlayer";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
-import { useIsMember } from "@/utils/useUserProfile";
-import { useSubscribe } from "@/services/subscription/useSubscribe";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -35,8 +31,7 @@ const openUrl = (url: string) => {
 export default function EpisodePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: rawItems = [], isLoading } = useContent();
-  const isMember = useIsMember();
-  const subscribe = useSubscribe();
+  const player = usePlayer();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
@@ -52,6 +47,14 @@ export default function EpisodePage() {
     }
     return null;
   }, [rawItems, id]);
+
+  /* Hand the episode to the unified provider — it renders the docked MiniBar
+     (or full overlay, if already expanded) itself; this page only owns the
+     surrounding detail content below. */
+  useEffect(() => {
+    if (episode) player.load(episode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [episode?.id]);
 
   if (isLoading) {
     return (
@@ -72,7 +75,6 @@ export default function EpisodePage() {
     );
   }
 
-  const isVideo = hasVideo(episode);
   const tags = (episode.tag ?? "")
     .split(/[,/]/)
     .map((t) => t.trim())
@@ -84,15 +86,6 @@ export default function EpisodePage() {
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <BackLink />
-
-        {/* Player */}
-        <View style={styles.playerWrap}>
-          {isVideo ? (
-            <VideoPlayer episode={episode} inline entitled={isMember} onClose={() => {}} />
-          ) : (
-            <PodcastAudioPlayer episode={episode} entitled={isMember} onUpgrade={() => subscribe({ source: "episode_page" })} />
-          )}
-        </View>
 
         {/* Title + description */}
         <Text style={styles.title}>{episode.title}</Text>
@@ -168,8 +161,6 @@ const styles = StyleSheet.create({
 
   back: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 22, _web: { cursor: "pointer" as any } },
   backText: { fontFamily: "InterSemiBold", fontSize: 14, color: GRAY },
-
-  playerWrap: { marginBottom: 28 },
 
   title: { fontFamily: "Anton", fontSize: 30, color: CLOUD, marginBottom: 14, lineHeight: 36 },
   description: { fontFamily: "Inter", fontSize: 15, color: "rgba(250,249,251,0.7)", lineHeight: 25, marginBottom: 24 },
