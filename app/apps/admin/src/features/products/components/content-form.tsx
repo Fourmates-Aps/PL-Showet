@@ -6,6 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -36,6 +37,38 @@ const formatDateForDatabase = (date: Date): string => {
   return date.toISOString().slice(0, 19).replace('T', ' ') + '+00';
 };
 
+// Access type: a single admin-friendly selector that maps to the two underlying
+// DB flags (`premium`, `video_premium`) the player enforces. Inlined here rather
+// than importing the expo-app's `utils/episodeAccess.ts` (different package).
+type AccessType = 'free' | 'member' | 'audio_free_video_premium';
+
+const ACCESS_TYPE_OPTIONS: { value: AccessType; label: string }[] = [
+  { value: 'free', label: 'Gratis (alle)' },
+  { value: 'member', label: 'Kun medlemmer' },
+  { value: 'audio_free_video_premium', label: 'Lyd gratis · Video kun medlemmer' }
+];
+
+const flagsForAccessType = (
+  accessType: AccessType
+): { premium: boolean; video_premium: boolean } => {
+  switch (accessType) {
+    case 'free':
+      return { premium: false, video_premium: false };
+    case 'audio_free_video_premium':
+      return { premium: false, video_premium: true };
+    case 'member':
+      return { premium: true, video_premium: true };
+  }
+};
+
+const accessTypeOf = (flags: { premium: boolean; video_premium: boolean }): AccessType => {
+  const audioPremium = !!flags.premium;
+  const videoPremium = !!flags.video_premium;
+  if (!audioPremium && !videoPremium) return 'free';
+  if (!audioPremium && videoPremium) return 'audio_free_video_premium';
+  return 'member'; // both premium, or the unusual audio-only-premium — gate everything.
+};
+
 // Create form schema based on content insert schema but with more flexible validation
 const contentFormSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -52,6 +85,9 @@ const contentFormSchema = z.object({
   hidden: z.boolean(),
   premium: z.boolean(),
   video_premium: z.boolean(),
+  // `preview_seconds` migration/types are not yet applied everywhere — keep this
+  // optional so the form doesn't hard-depend on the regenerated DB types.
+  preview_seconds: z.number().optional(),
   image: z.string().nullable().optional(),
   blurhash: z.string().nullable().optional(),
   playback_id: z.string().min(1, 'Playback ID is required'),
@@ -93,6 +129,8 @@ export default function ContentForm({
     hidden: initialData?.hidden || false,
     premium: initialData?.premium || false,
     video_premium: initialData?.video_premium || false,
+    // Not yet on the typed row (migration/types not regenerated) — read defensively.
+    preview_seconds: (initialData as any)?.preview_seconds ?? 0,
     image: initialData?.image || '',
     blurhash: initialData?.blurhash || '',
     playback_id: initialData?.playback_id || '',
@@ -111,6 +149,12 @@ export default function ContentForm({
     control: form.control,
     name: 'content_type'
   });
+
+  // Watch the underlying premium flags so the Access type selector always
+  // reflects (and never drifts from) the values actually being submitted.
+  const premiumValue = useWatch({ control: form.control, name: 'premium' });
+  const videoPremiumValue = useWatch({ control: form.control, name: 'video_premium' });
+  const accessType = accessTypeOf({ premium: premiumValue, video_premium: videoPremiumValue });
 
   // Fetch collections on component mount
   useEffect(() => {
@@ -606,42 +650,6 @@ export default function ContentForm({
 
                 <FormField
                   control={form.control}
-                  name='premium'
-                  render={({ field }) => (
-                    <FormItem className='flex flex-row items-start space-x-3 space-y-0'>
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                      <div className='space-y-1 leading-none'>
-                        <FormLabel>Premium</FormLabel>
-                      </div>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name='video_premium'
-                  render={({ field }) => (
-                    <FormItem className='flex flex-row items-start space-x-3 space-y-0'>
-                      <FormControl>
-                        <Checkbox
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                      <div className='space-y-1 leading-none'>
-                        <FormLabel>Video premium (audio stays free)</FormLabel>
-                      </div>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
                   name='hidden'
                   render={({ field }) => (
                     <FormItem className='flex flex-row items-start space-x-3 space-y-0'>
@@ -654,6 +662,57 @@ export default function ContentForm({
                       <div className='space-y-1 leading-none'>
                         <FormLabel>Hidden</FormLabel>
                       </div>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
+                <FormItem>
+                  <FormLabel>Access type</FormLabel>
+                  <Select
+                    onValueChange={(value) => {
+                      const flags = flagsForAccessType(value as AccessType);
+                      form.setValue('premium', flags.premium, { shouldDirty: true });
+                      form.setValue('video_premium', flags.video_premium, { shouldDirty: true });
+                    }}
+                    value={accessType}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder='Select access type' />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {ACCESS_TYPE_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </FormItem>
+
+                <FormField
+                  control={form.control}
+                  name='preview_seconds'
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Preview-sekunder</FormLabel>
+                      <FormControl>
+                        <Input
+                          type='number'
+                          min='0'
+                          placeholder='0'
+                          {...field}
+                          value={field.value ?? 0}
+                          onChange={(e) => field.onChange(e.target.value ? parseInt(e.target.value) : 0)}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        0 = låst; f.eks. 30 = 30 sek. smugkig (kræver et preview-klip)
+                      </FormDescription>
+                      <FormMessage />
                     </FormItem>
                   )}
                 />
