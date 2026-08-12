@@ -42,6 +42,7 @@ export type Database = {
           image: string | null
           message: string | null
           name: string | null
+          sort_order: number
         }
         Insert: {
           blurhash?: string | null
@@ -52,6 +53,7 @@ export type Database = {
           image?: string | null
           message?: string | null
           name?: string | null
+          sort_order?: number
         }
         Update: {
           blurhash?: string | null
@@ -62,6 +64,7 @@ export type Database = {
           image?: string | null
           message?: string | null
           name?: string | null
+          sort_order?: number
         }
         Relationships: []
       }
@@ -868,24 +871,6 @@ export type Database = {
           payload?: Json | null
           sent?: number
           type?: string
-        }
-        Relationships: []
-      }
-      podcast_category_covers: {
-        Row: {
-          category: string
-          image: string | null
-          updated_at: string
-        }
-        Insert: {
-          category: string
-          image?: string | null
-          updated_at?: string
-        }
-        Update: {
-          category?: string
-          image?: string | null
-          updated_at?: string
         }
         Relationships: []
       }

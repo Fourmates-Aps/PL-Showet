@@ -121,6 +121,7 @@ export const publicCollectionsRowSchema = z.object({
   image: z.string().nullable(),
   message: z.string().nullable(),
   name: z.string().nullable(),
+  sort_order: z.number(),
 });
 
 export const publicCollectionsInsertSchema = z.object({
@@ -132,6 +133,7 @@ export const publicCollectionsInsertSchema = z.object({
   image: z.string().optional().nullable(),
   message: z.string().optional().nullable(),
   name: z.string().optional().nullable(),
+  sort_order: z.number().optional(),
 });
 
 export const publicCollectionsUpdateSchema = z.object({
@@ -143,6 +145,7 @@ export const publicCollectionsUpdateSchema = z.object({
   image: z.string().optional().nullable(),
   message: z.string().optional().nullable(),
   name: z.string().optional().nullable(),
+  sort_order: z.number().optional(),
 });
 
 export const publicConfigRowSchema = z.object({
@@ -986,24 +989,6 @@ export const publicNotificationsLogsUpdateSchema = z.object({
   payload: jsonSchema.optional().nullable(),
   sent: z.number().optional(),
   type: z.string().optional(),
-});
-
-export const publicPodcastCategoryCoversRowSchema = z.object({
-  category: z.string(),
-  image: z.string().nullable(),
-  updated_at: z.string(),
-});
-
-export const publicPodcastCategoryCoversInsertSchema = z.object({
-  category: z.string(),
-  image: z.string().optional().nullable(),
-  updated_at: z.string().optional(),
-});
-
-export const publicPodcastCategoryCoversUpdateSchema = z.object({
-  category: z.string().optional(),
-  image: z.string().optional().nullable(),
-  updated_at: z.string().optional(),
 });
 
 export const publicPrizesRowSchema = z.object({

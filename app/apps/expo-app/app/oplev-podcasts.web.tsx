@@ -7,7 +7,7 @@ import { PageHero, PageShell } from '@/components/landing/PageShell';
 import { ContentGridSection } from '@/components/landing/ContentGrid';
 import { usePublicPlayer } from '@/components/landing/PublicPlayerProvider';
 import { usePublicPodcasts } from '@/api/content';
-import { usePodcastCategoryCovers } from '@/api/podcastCategoryCovers';
+import { usePodcastCategories } from '@/api/podcastCategories';
 import { Episode } from '@/types/Content';
 
 type FilterKey = 'free' | 'premium' | 'featured' | 'audio' | 'video';
@@ -74,29 +74,10 @@ const matchesFilters = (e: Episode, selected: Set<FilterKey>) => {
 const matchesQuery = (e: Episode, q: string) =>
   e.title?.toLowerCase().includes(q) || e.tag?.toLowerCase().includes(q) || e.description?.toLowerCase().includes(q);
 
-type Category = 'pl' | 'transfer' | 'clubhouse' | 'special';
-
-const CATEGORIES: { key: Category; label: string }[] = [
-  { key: 'pl', label: 'PL Showet' },
-  { key: 'transfer', label: 'Transfer Showet' },
-  { key: 'clubhouse', label: 'Clubhouse' },
-  { key: 'special', label: 'Specials & Extra' },
-];
+// A category is a collection id; episodes belong to it via content.collection.
+type Category = string;
 
 const CATEGORY_FALLBACK = '/images/app/pls-hosts.png';
-
-// Best-effort bucketing of an episode into one of the four shows via its
-// collection/tag. Transfer is tested first so "Transfer Showet" doesn't fall
-// into the generic "…Showet" (PL Showet) bucket; anything unmatched lands in
-// Specials & Extra.
-const categoryOf = (e: Episode): Category => {
-  const s = `${e.collection ?? ''} ${e.tag ?? ''}`.toLowerCase();
-  if (s.includes('transfer')) return 'transfer';
-  if (s.includes('clubhouse') || s.includes('club house')) return 'clubhouse';
-  if (s.includes('special') || s.includes('extra') || s.includes('on-tour') || s.includes('on tour')) return 'special';
-  if (s.includes('showet') || s.includes('pl-showet') || s.includes('pl showet')) return 'pl';
-  return 'special';
-};
 
 const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) => {
   const [open, setOpen] = useState(false);
@@ -151,7 +132,7 @@ const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) 
 
 export default function PodcastsPage() {
   const { data, isLoading } = usePublicPodcasts();
-  const { data: categoryCovers } = usePodcastCategoryCovers();
+  const { data: categories = [] } = usePodcastCategories();
   const { playing, playEpisode } = usePublicPlayer();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<FilterKey>>(new Set());
@@ -170,28 +151,31 @@ export default function PodcastsPage() {
       return next;
     });
 
-  // One tile per show. Prefer the admin-set cover; else the first episode's
-  // artwork from that bucket; else the house fallback.
+  // One tile per admin-managed category (collection). Cover: the category's own
+  // image; else the first episode's artwork; else the house fallback. Empty
+  // categories are hidden so tiles always map to something playable.
   const tiles = useMemo(
     () =>
-      CATEGORIES.map((c) => {
-        const inCat = episodes.filter((e) => categoryOf(e) === c.key);
-        const withImg = inCat.find((e) => e.image);
-        return { ...c, image: categoryCovers?.[c.key] ?? withImg?.image ?? CATEGORY_FALLBACK, count: inCat.length };
-      }),
-    [episodes, categoryCovers],
+      categories
+        .map((c) => {
+          const inCat = episodes.filter((e) => e.collection === c.id);
+          const withImg = inCat.find((e) => e.image);
+          return { key: c.id, label: c.name, image: c.image ?? withImg?.image ?? CATEGORY_FALLBACK, count: inCat.length };
+        })
+        .filter((t) => t.count > 0),
+    [episodes, categories],
   );
 
   // Category tile → faceted filters → search → sort (newest first by default).
   const results = useMemo(() => {
     const filtered = episodes.filter(
-      (e) => (!category || categoryOf(e) === category) && matchesFilters(e, selected) && (!q || matchesQuery(e, q)),
+      (e) => (!category || e.collection === category) && matchesFilters(e, selected) && (!q || matchesQuery(e, q)),
     );
     return [...filtered].sort(sorters[sort]);
   }, [episodes, category, selected, q, sort]);
 
-  const activeCat = CATEGORIES.find((c) => c.key === category);
-  const heading = activeCat ? activeCat.label.toUpperCase() : 'ALLE AFSNIT';
+  const activeCat = categories.find((c) => c.id === category);
+  const heading = activeCat ? activeCat.name.toUpperCase() : 'ALLE AFSNIT';
 
   return (
     <PageShell

@@ -244,15 +244,6 @@ export type PublicNotificationsLogsInsert = z.infer<
 export type PublicNotificationsLogsUpdate = z.infer<
   typeof generated.publicNotificationsLogsUpdateSchema
 >;
-export type PublicPodcastCategoryCoversRow = z.infer<
-  typeof generated.publicPodcastCategoryCoversRowSchema
->;
-export type PublicPodcastCategoryCoversInsert = z.infer<
-  typeof generated.publicPodcastCategoryCoversInsertSchema
->;
-export type PublicPodcastCategoryCoversUpdate = z.infer<
-  typeof generated.publicPodcastCategoryCoversUpdateSchema
->;
 export type PublicPrizesRow = z.infer<typeof generated.publicPrizesRowSchema>;
 export type PublicPrizesInsert = z.infer<
   typeof generated.publicPrizesInsertSchema
