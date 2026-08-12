@@ -80,9 +80,9 @@ export const MembershipCard = ({ profile, backgroundImage, showQr = true }: Memb
     <View style={[styles.card, !showQr && styles.cardNoQr]}>
       {/* Background — admin image or team-tinted gradient, dimmed via opacity */}
       {bgImage ? (
-        <Image source={{ uri: bgImage }} style={[StyleSheet.absoluteFillObject, styles.bgFill]} resizeMode="cover" />
+        <Image source={{ uri: bgImage }} style={[StyleSheet.absoluteFillObject]} resizeMode="cover" />
       ) : (
-        <LinearGradient colors={bgGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFillObject, styles.bgFill]} />
+        <LinearGradient colors={bgGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFillObject]} />
       )}
       {/* Dark scrim for legibility */}
       <LinearGradient
@@ -183,9 +183,6 @@ const styles = StyleSheet.create({
   },
   // Dim the background (admin image / team gradient) so it reads as a subtle
   // backdrop under the card content; the dark scrim above adds the rest.
-  bgFill: {
-    opacity: 0.5,
-  },
   content: {
     flex: 1,
     paddingTop: 20,

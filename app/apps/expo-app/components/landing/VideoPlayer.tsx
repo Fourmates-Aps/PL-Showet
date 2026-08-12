@@ -1,9 +1,8 @@
 import Hls from "hls.js";
-import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 import { router } from "expo-router";
 import {
   IconCheck,
-  IconLock,
   IconMaximize,
   IconMinimize,
   IconPictureInPicture,
@@ -19,7 +18,6 @@ import {
 } from "@tabler/icons-react-native";
 import { Episode } from "@/types/Content";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
-import { usePublicPodcasts, usePublicVideos } from "@/api/content";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 
 /** Free preview length (seconds) for premium episodes on the public route. */
@@ -29,9 +27,6 @@ const IDLE_MS = 2600;
 const WIDE_BP = 960;
 const PHONE_BP = 600;
 
-/** An episode plays as video when it is video-typed or carries a video track. */
-const hasVideo = (e: Episode) => e.content_type === "Video" || !!e.video_playback_id;
-
 const fmt = (input: number) => {
   const s = Number.isFinite(input) && input > 0 ? input : 0;
   const h = Math.floor(s / 3600);
@@ -39,12 +34,6 @@ const fmt = (input: number) => {
   const sec = Math.floor(s % 60);
   const mm = h > 0 ? String(m).padStart(2, "0") : String(m);
   return `${h > 0 ? `${h}:` : ""}${mm}:${String(sec).padStart(2, "0")}`;
-};
-
-const thumbFor = (e: Episode) => {
-  if (e.image) return e.image;
-  const id = e.content_type === "Video" ? e.video_playback_id : e.playback_id;
-  return id ? `https://image.mux.com/${id}/thumbnail.jpg` : undefined;
 };
 
 const goToAuth = () => router.push("/auth");
@@ -80,7 +69,6 @@ const exitFs = () => {
 interface VideoPlayerProps {
   episode: Episode;
   onClose: () => void;
-  onSelectEpisode: (episode: Episode) => void;
   /** Entitled viewers (e.g. members in the protected app) stream the full
       episode; without it, premium episodes play only the {@link PREVIEW_SECONDS}s
       preview then surface the membership paywall. */
@@ -88,8 +76,8 @@ interface VideoPlayerProps {
 }
 
 /**
- * Public, web-only video player with YouTube-style layout: a theater video pane
- * plus a recommendations rail. Full control set (draggable seek with buffered
+ * Public, web-only video player: a theater video pane.
+ * Full control set (draggable seek with buffered
  * range, ±10s skip, volume, playback speed, picture-in-picture, fullscreen,
  * keyboard shortcuts). Controls stay interactive in windowed mode and only
  * auto-hide in fullscreen.
@@ -98,7 +86,7 @@ interface VideoPlayerProps {
  * membership paywall. NOTE: Mux streams are public here, so the preview cap is a
  * client-side UX gate — not DRM.
  */
-export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = false }: VideoPlayerProps) => {
+export const VideoPlayer = ({ episode, onClose, entitled = false }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const videoWrapRef = useRef<HTMLDivElement>(null);
@@ -123,20 +111,6 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
   // Phone-width: trim the control row (drop PiP, tighten spacing/padding) so no
   // button overflows the screen edge.
   const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.innerWidth < PHONE_BP);
-
-  const { data: videos } = usePublicVideos();
-  const { data: podcasts } = usePublicPodcasts();
-
-  const recommendations = useMemo(() => {
-    const seen = new Set<number>();
-    const out: Episode[] = [];
-    for (const e of [...(videos ?? []), ...(podcasts ?? [])]) {
-      if (e.id === episode.id || seen.has(e.id) || !hasVideo(e)) continue;
-      seen.add(e.id);
-      out.push(e);
-    }
-    return out.slice(0, 16);
-  }, [videos, podcasts, episode.id]);
 
   const videoId = episode.video_playback_id || episode.playback_id;
   const src = `https://stream.mux.com/${videoId}.m3u8`;
@@ -539,46 +513,8 @@ export const VideoPlayer = ({ episode, onClose, onSelectEpisode, entitled = fals
             </div>
           </div>
         </div>
-
-        {/* Recommendations rail */}
-        {recommendations.length > 0 && (
-          <aside style={{ ...styles.rail, ...(isWide ? styles.railWide : styles.railNarrow) }}>
-            <div style={styles.railHeading}>MERE AT SE</div>
-            {recommendations.map((rec) => (
-              <RecCard key={rec.id} item={rec} onSelect={() => onSelectEpisode(rec)} />
-            ))}
-          </aside>
-        )}
       </div>
     </div>
-  );
-};
-
-const RecCard = ({ item, onSelect }: { item: Episode; onSelect: () => void }) => {
-  const [hover, setHover] = useState(false);
-  const thumb = thumbFor(item);
-  return (
-    <button
-      type="button"
-      onClick={onSelect}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      style={{ ...styles.recCard, ...(hover ? styles.recCardHover : null) }}
-    >
-      <div style={styles.recThumbWrap}>
-        {thumb ? <img src={thumb} alt="" style={styles.recThumb} /> : <div style={styles.recThumbFallback} />}
-        {item.duration > 0 && <div style={styles.recDuration}>{fmt(item.duration)}</div>}
-        {item.premium && (
-          <div style={styles.recLock}>
-            <IconLock size={11} color="#FFFFFF" />
-          </div>
-        )}
-      </div>
-      <div style={styles.recMeta}>
-        <div style={styles.recTitle}>{item.title}</div>
-        <div style={styles.recSub}>{item.tag ?? (item.content_type === "Video" ? "VIDEO" : "PODCAST")}</div>
-      </div>
-    </button>
   );
 };
 
@@ -597,9 +533,10 @@ const styles: Record<string, CSSProperties> = {
   theater: {
     display: "flex",
     alignItems: "flex-start",
+    justifyContent: "center",
     gap: 16,
     width: "100%",
-    maxWidth: 1480,
+    maxWidth: 1200,
     maxHeight: "92vh",
   },
   videoWrap: {
@@ -908,111 +845,5 @@ const styles: Record<string, CSSProperties> = {
     color: "#FFFFFF",
     minWidth: 26,
     textAlign: "center",
-  },
-  rail: {
-    boxSizing: "border-box",
-    background: "#0D0013",
-    border: "1px solid rgba(255,255,255,0.08)",
-    borderRadius: 12,
-    padding: 10,
-    overflowY: "auto",
-    display: "flex",
-    flexDirection: "column",
-    gap: 6,
-  },
-  railWide: {
-    width: 360,
-    flexShrink: 0,
-    alignSelf: "stretch",
-    maxHeight: "84vh",
-  },
-  railNarrow: {
-    width: "100%",
-    maxHeight: "38vh",
-  },
-  railHeading: {
-    fontFamily: "InterBold",
-    fontSize: 11,
-    letterSpacing: 1.2,
-    color: "rgba(250,249,251,0.5)",
-    padding: "6px 6px 10px",
-  },
-  recCard: {
-    display: "flex",
-    gap: 10,
-    width: "100%",
-    border: "none",
-    background: "transparent",
-    cursor: "pointer",
-    padding: 6,
-    borderRadius: 8,
-    textAlign: "left",
-    transition: "background .15s ease",
-  },
-  recCardHover: {
-    background: "rgba(255,255,255,0.06)",
-  },
-  recThumbWrap: {
-    position: "relative",
-    width: 132,
-    flexShrink: 0,
-    aspectRatio: "16 / 9",
-    borderRadius: 6,
-    overflow: "hidden",
-    background: "#2D0539",
-  },
-  recThumb: {
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-    display: "block",
-  },
-  recThumbFallback: {
-    width: "100%",
-    height: "100%",
-    background: "#2D0539",
-  },
-  recDuration: {
-    position: "absolute",
-    right: 5,
-    bottom: 5,
-    background: "rgba(0,0,0,0.78)",
-    color: "#FFFFFF",
-    fontFamily: "InterSemiBold",
-    fontSize: 11,
-    padding: "1px 5px",
-    borderRadius: 3,
-  },
-  recLock: {
-    position: "absolute",
-    left: 5,
-    top: 5,
-    background: "rgba(45,5,57,0.9)",
-    borderRadius: 3,
-    padding: 3,
-    display: "inline-flex",
-  },
-  recMeta: {
-    minWidth: 0,
-    flex: 1,
-    paddingTop: 2,
-  },
-  recTitle: {
-    fontFamily: "InterSemiBold",
-    fontSize: 13,
-    color: "#FAF9FB",
-    lineHeight: 1.35,
-    display: "-webkit-box",
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: "vertical",
-    overflow: "hidden",
-  },
-  recSub: {
-    fontFamily: "InterSemiBold",
-    fontSize: 10,
-    letterSpacing: 0.8,
-    color: "rgba(250,249,251,0.4)",
-    marginTop: 5,
-    textTransform: "uppercase",
   },
 };

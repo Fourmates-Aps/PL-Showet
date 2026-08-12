@@ -31,7 +31,7 @@ export const VideoOverlayProvider = ({ children }: { children: ReactNode }) => {
   return (
     <VideoOverlayContext.Provider value={value}>
       {children}
-      {!!episode && <VideoPlayer episode={episode} entitled={isMember} onClose={() => setEpisode(null)} onSelectEpisode={setEpisode} />}
+      {!!episode && <VideoPlayer episode={episode} entitled={isMember} onClose={() => setEpisode(null)} />}
     </VideoOverlayContext.Provider>
   );
 };

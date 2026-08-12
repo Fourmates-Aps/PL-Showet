@@ -382,8 +382,16 @@ const WebPlayerBar = ({
   const [duration, setDuration] = useState(0);
   const [previewEnded, setPreviewEnded] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < NARROW_BP);
+  // Full-screen audio player (podcast view): opened by tapping the dock's
+  // now-playing area; video uses the separate video overlay instead.
+  const [expanded, setExpanded] = useState(false);
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
+
+  // Video never uses the audio podcast view — collapse it if we switch to video.
+  useEffect(() => {
+    if (isVideo) setExpanded(false);
+  }, [isVideo]);
 
   // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
   // mobile so no control ever overflows the screen edge.
@@ -485,13 +493,15 @@ const WebPlayerBar = ({
   const iconColor = isMember ? GOLD_SOFT : "#FAF9FB";
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        left: 0,
-        right: 0,
-        // Dock above the bottom tab bar rather than covering it.
-        bottom: spacing.navigation.height + spacing.navigation.safeAreaInset,
+    <>
+      {renderExpanded()}
+      <div
+        style={{
+          position: "fixed",
+          left: 0,
+          right: 0,
+          // Dock above the bottom tab bar rather than covering it.
+          bottom: spacing.navigation.height + spacing.navigation.safeAreaInset,
         zIndex: 1000,
         background: isMember ? "linear-gradient(180deg, #1A0E26 0%, #0D0013 62%)" : "#0D0013",
         borderTop: isMember ? "1px solid rgba(223,181,12,0.55)" : "1px solid #2a1f33",
@@ -580,11 +590,261 @@ const WebPlayerBar = ({
         </div>
       )}
 
-      {renderBar()}
-    </div>
+        {renderBar()}
+      </div>
+    </>
   );
 
+  function renderExpanded() {
+    if (isVideo || !expanded || !media) return null;
+
+    const collection = media.collection ?? "Podcast";
+    const ringColor = isMember ? "rgba(223,181,12,0.6)" : "rgba(140,120,230,0.55)";
+    const artBorder = isMember ? GOLD : "#FAF9FB";
+    const ART = "clamp(200px, 52vw, 300px)";
+    const timeStyle = { fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" as const };
+
+    return (
+      <div
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 1100,
+          display: "flex",
+          flexDirection: "column",
+          background: "radial-gradient(120% 80% at 50% 0%, #1D1029 0%, #0D0013 58%)",
+          color: "#FAF9FB",
+        }}
+      >
+        <style>{`
+          @keyframes plsSonar { 0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.55; } 100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; } }
+          @keyframes plsArtPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+          @keyframes plsGlowSpin { to { transform: rotate(360deg); } }
+        `}</style>
+
+        {/* Top bar: collapse back to the dock (playback keeps going). */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 20px" }}>
+          <span style={{ fontSize: 11, letterSpacing: 1.6, fontWeight: 700, opacity: 0.55, textTransform: "uppercase" }}>Afspiller nu</span>
+          <button
+            type="button"
+            onClick={() => setExpanded(false)}
+            aria-label="Minimer afspiller"
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: "50%",
+              border: "1px solid rgba(255,255,255,0.16)",
+              background: "rgba(255,255,255,0.05)",
+              color: "#FAF9FB",
+              cursor: "pointer",
+              fontSize: 22,
+              lineHeight: 1,
+            }}
+          >
+            ⌄
+          </button>
+        </div>
+
+        {/* Centre: circular artwork with sonar sound-waves. */}
+        <div
+          style={{
+            flex: 1,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 30,
+            padding: "0 24px",
+            overflowY: "auto",
+          }}
+        >
+          <div style={{ position: "relative", width: ART, height: ART, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            {/* Sonar rings — only animate while playing. */}
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                style={{
+                  position: "absolute",
+                  left: "50%",
+                  top: "50%",
+                  width: "100%",
+                  height: "100%",
+                  borderRadius: "50%",
+                  border: `2px solid ${ringColor}`,
+                  transform: "translate(-50%, -50%)",
+                  animation: `plsSonar 2.8s ease-out ${i * 0.9}s infinite`,
+                  animationPlayState: isPlaying ? "running" : "paused",
+                  opacity: isPlaying ? undefined : 0,
+                }}
+              />
+            ))}
+            {/* Rotating soft glow behind the disc. */}
+            <div
+              style={{
+                position: "absolute",
+                width: "112%",
+                height: "112%",
+                borderRadius: "50%",
+                background: `conic-gradient(from 0deg, transparent 0deg, ${isMember ? "rgba(223,181,12,0.5)" : "rgba(140,120,230,0.5)"} 120deg, transparent 260deg)`,
+                filter: "blur(8px)",
+                animation: "plsGlowSpin 9s linear infinite",
+                animationPlayState: isPlaying ? "running" : "paused",
+              }}
+            />
+            <img
+              src={artwork}
+              alt=""
+              style={{
+                width: "100%",
+                height: "100%",
+                borderRadius: "50%",
+                objectFit: "cover",
+                border: `4px solid ${artBorder}`,
+                background: "#1a1020",
+                boxShadow: isMember ? "0 0 44px rgba(223,181,12,0.4)" : "0 20px 44px rgba(0,0,0,0.6)",
+                position: "relative",
+                zIndex: 2,
+                animation: isPlaying ? "plsArtPulse 3.4s ease-in-out infinite" : "none",
+              }}
+            />
+          </div>
+
+          <div style={{ textAlign: "center", maxWidth: 560 }}>
+            <div style={{ fontSize: 11, letterSpacing: 1.5, fontWeight: 700, color: isMember ? GOLD : "#9CA3AF", textTransform: "uppercase", marginBottom: 8 }}>
+              {collection}
+            </div>
+            <div style={{ fontFamily: "Anton", fontSize: "clamp(22px, 5vw, 30px)", lineHeight: 1.15, marginBottom: 12 }}>{media.title}</div>
+            {media.description ? (
+              <div
+                style={{
+                  fontSize: 13.5,
+                  lineHeight: 1.6,
+                  opacity: 0.6,
+                  display: "-webkit-box",
+                  WebkitLineClamp: 3,
+                  WebkitBoxOrient: "vertical",
+                  overflow: "hidden",
+                }}
+              >
+                {media.description}
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {/* Bottom: preview banner, progress, transport. */}
+        <div style={{ padding: "16px 24px calc(26px + env(safe-area-inset-bottom))", maxWidth: 620, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+          {previewEnded && (
+            <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, fontSize: 14 }}>Forhåndsvisningen er slut</div>
+                <div style={{ fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
+              </div>
+              <button
+                type="button"
+                onClick={onUpgrade}
+                style={{ background: "#DFB50C", color: "#0D0013", border: "none", borderRadius: 3, padding: "10px 18px", fontWeight: 700, fontSize: 12, letterSpacing: 1, cursor: "pointer", textTransform: "uppercase", flexShrink: 0 }}
+              >
+                Bliv medlem
+              </button>
+            </div>
+          )}
+
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={timeStyle}>{formatTime(progress)}</span>
+            <input
+              type="range"
+              min={0}
+              max={seekMax}
+              step={1}
+              value={Math.min(progress, seekMax)}
+              onChange={(e) => {
+                const t = Math.min(Number(e.target.value), seekMax);
+                setProgress(t);
+                onSeek(t);
+                if (isPreviewLocked && t < PREVIEW_SECONDS) setPreviewEnded(false);
+              }}
+              style={{ flex: 1, accentColor: "#DFB50C", cursor: "pointer" }}
+              aria-label="Søgning"
+            />
+            <span style={timeStyle}>{formatTime(seekMax)}</span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 24, marginTop: 22 }}>
+            <button
+              type="button"
+              onClick={onCycleSpeed}
+              aria-label="Afspilningshastighed"
+              style={{
+                minWidth: 46,
+                height: 34,
+                border: isMember ? "1px solid rgba(223,181,12,0.5)" : "1px solid rgba(255,255,255,0.22)",
+                borderRadius: 17,
+                background: "transparent",
+                color: isMember ? GOLD_SOFT : "#FAF9FB",
+                cursor: "pointer",
+                fontSize: 13,
+                fontWeight: 700,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {`${speed}×`}
+            </button>
+            <button
+              type="button"
+              onClick={() => skip(-15)}
+              aria-label="15 sekunder tilbage"
+              style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, border: "none", background: "transparent", color: iconColor, cursor: "pointer" }}
+            >
+              <IconRewindBackward15 size={30} color={iconColor} />
+            </button>
+            <button
+              type="button"
+              onClick={previewEnded ? onUpgrade : onTogglePlay}
+              aria-label={previewEnded ? "Bliv medlem" : isPlaying ? "Pause" : "Afspil"}
+              style={{
+                width: 74,
+                height: 74,
+                borderRadius: "50%",
+                border: "none",
+                background: isMember
+                  ? "radial-gradient(circle at 34% 28%, #F4D77A 0%, #DFB50C 56%, #B8930A 100%)"
+                  : "#DFB50C",
+                boxShadow: isMember ? "0 0 0 1px rgba(244,215,122,0.7), 0 6px 26px rgba(223,181,12,0.55)" : "0 6px 20px rgba(0,0,0,0.4)",
+                color: "#130019",
+                cursor: "pointer",
+                fontSize: 28,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {previewEnded ? "🔒" : isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+            </button>
+            <button
+              type="button"
+              onClick={() => skip(15)}
+              aria-label="15 sekunder frem"
+              style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, border: "none", background: "transparent", color: iconColor, cursor: "pointer" }}
+            >
+              <IconRewindForward15 size={30} color={iconColor} />
+            </button>
+            <button
+              type="button"
+              onClick={onStop}
+              aria-label="Luk afspiller"
+              style={{ minWidth: 46, height: 34, background: "transparent", border: "none", color: "#FAF9FB", opacity: 0.55, cursor: "pointer", fontSize: 18 }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function renderBar() {
+    if (!media) return null;
     const art = (
       <img
         src={artwork}
@@ -634,6 +894,26 @@ const WebPlayerBar = ({
         ) : (
           <div style={{ fontSize: 12, opacity: 0.6 }}>{collection}</div>
         )}
+      </div>
+    );
+
+    // Tapping the now-playing area opens the full podcast player (audio only).
+    const nowPlaying = (
+      <div
+        onClick={isVideo ? undefined : () => setExpanded(true)}
+        role={isVideo ? undefined : "button"}
+        aria-label={isVideo ? undefined : "Åbn afspiller"}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          minWidth: 0,
+          flex: isNarrow ? 1 : "0 1 auto",
+          cursor: isVideo ? "default" : "pointer",
+        }}
+      >
+        {art}
+        {meta}
       </div>
     );
 
@@ -790,10 +1070,7 @@ const WebPlayerBar = ({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
-              {art}
-              {meta}
-            </div>
+            {nowPlaying}
             {closeBtn}
           </div>
           {seek}
@@ -820,8 +1097,7 @@ const WebPlayerBar = ({
           boxSizing: "border-box",
         }}
       >
-        {art}
-        {meta}
+        {nowPlaying}
         {skipBack}
         {play}
         {skipFwd}

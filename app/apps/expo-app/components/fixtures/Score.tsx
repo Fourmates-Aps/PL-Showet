@@ -5,7 +5,7 @@ import { ScoreBackground } from "./ScoreBackground";
 import { Location } from "@/api/fixtures";
 import { FixturesMatch } from "@/types/Fixtures";
 import { didMatchStart } from "@/utils/didMatchStart";
-import { ClubName } from "@/types/club";
+import { resolveClubCode } from "@/types/club";
 
 interface ScoreProps {
   style?: TextStyle;
@@ -15,7 +15,7 @@ interface ScoreProps {
 
 export const Score = ({ style, match, location }: ScoreProps) => {
   const isHome = location === Location.HOME;
-  const shortName = match[location] as ClubName;
+  const shortName = resolveClubCode(match[location]);
   const score = match[location === Location.HOME ? "home_score" : "away_score"];
   const align = isHome ? "right" : "left";
 

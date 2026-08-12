@@ -36,7 +36,7 @@ export const PublicPlayerProvider = ({ children }: { children: ReactNode }) => {
       {children}
       {!!playing &&
         (hasVideo(playing) ? (
-          <VideoPlayer episode={playing} onClose={() => setPlaying(null)} onSelectEpisode={setPlaying} />
+          <VideoPlayer episode={playing} onClose={() => setPlaying(null)} />
         ) : (
           <PodcastPlayer episode={playing} onClose={() => setPlaying(null)} />
         ))}
