@@ -15,8 +15,10 @@ const goToAuth = () => router.push('/auth');
 const GOLD = '#D0AE55';
 
 const STORY = [
-  'PL Showet er Danmarks hyggeligste Premier League-klubhus. Vi er fans, der lever og ånder for engelsk fodbold — og vi laver indhold for dig, der har det på samme måde.',
-  'Hver uge samler vi de bedste analyser, de skarpeste meninger og masser af passion i vores podcasts, videoer og konkurrencer. Som medlem bliver du en del af fællesskabet — med eksklusivt indhold, gættespil og fede medlemsfordele.',
+  'PL Showet er fan-dækning af Premier League - leveret af fans, for fans.\nVi har eksisteret siden 2021 og har til formål at skabe en faglig seriøs dækning af verdens bedste liga med et tvist af underholdning og hygge.',
+  'Vi går meget op i at samtalen omkring den liga vi alle elsker skal foregå i øjenhøjde med vores ligesindede, nemlig andre Premier League-fans, hvorfor vi gør en dyd ud af at afholde events, komme afsted på halvårlige grupperejser & i det hele taget bare snakke og dyrke passionen med vores medfans.',
+  'Vores mission er at skabe det fedeste klubhus for fans af engelsk fodbold på dansk grund.',
+  'Vi håber du vil være med ombord!',
 ];
 
 const OFFERINGS = [

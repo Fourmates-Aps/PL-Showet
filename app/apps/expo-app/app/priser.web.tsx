@@ -5,18 +5,18 @@ import { router } from 'expo-router';
 import { IconCheck } from '@tabler/icons-react-native';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
 import { MemberBenefits } from '@/components/landing/MemberBenefits';
-import { MembershipComparison } from '@/components/landing/MembershipComparison';
 import { initializePurchases } from '@/services/subscription/initialize';
 import { usePackages } from '@/services/subscription/usePackages';
 
 const goToAuth = () => router.push('/auth');
 
 const FEATURES = [
-  'Alle podcasts + eksklusive medlemsafsnit',
-  'Fixtures gættespil med præmier',
-  'Konkurrencer hver uge',
-  'Op til 10% rabat på rejser via Travel Sense',
-  'Ingen reklamer',
+  'Adgang til alt indhold – både på lyd & video.',
+  'Deltagelse i lodtrækninger om fodboldtrøjer - hver uge',
+  'Alle fordele i vores gættespil Fixtures',
+  'Spar op til 10% på fodboldrejser til England',
+  'Spar 10% på vintage fodboldtrøjer + mystery boxes',
+  'Skarpe barpriser til vores events',
 ];
 
 const anonId = () => {
@@ -143,7 +143,6 @@ export default function PriserPage() {
         subtitle="Én pris — alt indholdet. Vælg månedligt eller årligt og bliv en del af klubhuset."
       />
       <MemberBenefits />
-      <MembershipComparison />
       <Plans />
     </PageShell>
   );

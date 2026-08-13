@@ -40,17 +40,21 @@ export const getProductItems = (packages?: Packages) => {
       const headline = bestDeal && discount ? [bestDeal, discount].join(" – ") : undefined;
       const isDKK = currency === "DKK";
 
-      const monthlyPrice = isDKK && pricePerMonth ? `${Math.round(pricePerMonth)} kr.` : price?.formattedPrice;
-      const totalPrice = isDKK ? `${Math.round(getPriceFromMicro(product.price?.amountMicros))} kr.` : product.price.formattedPrice;
+      const totalAmount = Math.round(getPriceFromMicro(product.price?.amountMicros));
+      const monthlyAmount = Math.round(pricePerMonth);
+      // Monthly plans bill exactly what they cost per month; anything else is billed for a longer period (yearly).
+      const isYearly = totalAmount !== monthlyAmount;
+      const monthlyPrice = isDKK && pricePerMonth ? `${monthlyAmount} kr.` : price?.formattedPrice;
+      const totalPrice = isDKK ? `${totalAmount},-` : product.price.formattedPrice;
 
       const item: ProductItem = {
         value: pkg.identifier,
-        title: getProductItemTitle(product.title),
-        description: `Total: ${totalPrice}`,
-        extra: `${monthlyPrice} / mdr`,
+        title: isYearly ? "Årlig" : "Månedlig",
+        description: `Total: ${totalPrice} (${isYearly ? "betales årligt" : "betales månedligt"})`,
+        extra: monthlyPrice,
         headline,
       }
-      
+
       return [...acc, item];
     } else if ("product" in pkg) {
       const product = pkg.product;
