@@ -21,7 +21,7 @@ const EPISODES = [
   },
   {
     id: 2,
-    badge: 'PREMIUM',
+    badge: 'MEDLEMSINDHOLD',
     badgeBg: '#2D0539',
     series: 'TRANSFER SPECIAL',
     title: 'Transfer Special: Sommerens rygter',
@@ -33,7 +33,7 @@ const EPISODES = [
   },
   {
     id: 3,
-    badge: 'PREMIUM',
+    badge: 'MEDLEMSINDHOLD',
     badgeBg: '#2D0539',
     series: 'TAKTISK TAVLE',
     title: 'Taktisk Analyse: Dominans på midten',
@@ -45,7 +45,7 @@ const EPISODES = [
   },
   {
     id: 4,
-    badge: 'PREMIUM',
+    badge: 'MEDLEMSINDHOLD',
     badgeBg: '#2D0539',
     series: 'FANPANEL',
     title: 'Fanpanelet: Jeres spørgsmål',

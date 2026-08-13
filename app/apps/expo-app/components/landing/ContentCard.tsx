@@ -42,7 +42,7 @@ export const ContentCard = ({ item, onPress }: { item: Episode; onPress?: (item:
 
         <View style={[styles.badge, item.premium ? styles.badgePremium : styles.badgeDefault]}>
           <Text style={[styles.badgeText, item.premium && styles.badgeTextDark]}>
-            {item.premium ? 'PREMIUM' : seriesLabel(item)}
+            {item.premium ? 'MEDLEMSINDHOLD' : seriesLabel(item)}
           </Text>
         </View>
 
