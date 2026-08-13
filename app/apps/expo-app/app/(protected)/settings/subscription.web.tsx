@@ -150,8 +150,7 @@ const InAppPurchaseSubscription = () => {
         renewalLabel={activeEntitlement.expirationDate ? (activeEntitlement.willRenew ? "Næste fornyelse" : "Udløber den") : undefined}
         renewalDate={activeEntitlement.expirationDate ? formatDate(activeEntitlement.expirationDate) : undefined}
       />
-      <GhostButton label="Administrer abonnement" onPress={handleManage} loading={managing} />
-      <Text style={styles.manageHint}>Skift plan eller opsig via RevenueCats sikre portal.</Text>
+      <GhostButton label="Afmeld abonnement" onPress={handleManage} loading={managing} danger />
     </>
   );
 };

@@ -520,7 +520,7 @@ export default function LykkehjulPage() {
       <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
           <Text style={styles.breadcrumb}>PROFIL / UGENTLIG LODTRÆKNINGER</Text>
-          <Text style={styles.h1}>Træk vinderen</Text>
+          <Text style={styles.h1}>Ugentlige lodtrækninger</Text>
           <View style={styles.loading}>
             <ActivityIndicator color={GOLD} />
           </View>
@@ -533,8 +533,8 @@ export default function LykkehjulPage() {
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <Text style={styles.breadcrumb}>PROFIL / UGENTLIG LODTRÆKNINGER</Text>
-        <Text style={styles.h1}>Træk vinderen</Text>
-        <Text style={styles.subtitle}>Hver uge trækker vi lod blandt alle betalende medlemmer. Du er automatisk med!</Text>
+        <Text style={styles.h1}>Ugentlige lodtrækninger</Text>
+        <Text style={styles.subtitle}>Her kan du se de ugentlige lodtrækninger, hvornår de trækkes, hvad der er på højkant & holde øje med om du vinder</Text>
 
         {!demo && !isMember ? (
           <View style={styles.lockedCard}>

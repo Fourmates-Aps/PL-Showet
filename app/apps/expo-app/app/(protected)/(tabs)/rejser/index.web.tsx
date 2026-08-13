@@ -47,7 +47,10 @@ export default function RejserPageWeb() {
         <View style={styles.heroOverlay} />
         <View style={styles.heroTextWrap}>
           <Text style={styles.heroEyebrow}>MEDLEMSFORDEL · REJSER</Text>
-          <Text style={[styles.heroTitle, isDesktop && styles.heroTitleDesktop]}>{"REJSER TIL\nENGLAND"}</Text>
+          <Text style={[styles.heroTitle, isDesktop && styles.heroTitleDesktop]}>Rejser</Text>
+          <Text style={styles.heroDesc}>
+            Oplev en lang række forskellige klubber live i PL, cup-turneringerne og Europa. Du sparer penge på det hele som medlem!
+          </Text>
           <View style={styles.heroBrandRow}>
             <Text style={styles.heroSub}>I samarbejde med</Text>
             <Image source={{ uri: "/images/app/sponsors/travelsense.png" }} style={styles.heroBrandLogo} resizeMode="contain" />
@@ -126,6 +129,7 @@ const styles = StyleSheet.create({
   heroEyebrow: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 2, color: GOLD, marginBottom: 12 },
   heroTitle: { fontFamily: "Anton", fontSize: 34, color: CLOUD, textAlign: "center", lineHeight: 42, marginBottom: 10 },
   heroTitleDesktop: { fontSize: 52, lineHeight: 62 },
+  heroDesc: { fontFamily: "Inter", fontSize: 15, lineHeight: 24, color: "rgba(250,249,251,0.85)", textAlign: "center", maxWidth: 540, marginBottom: 18 },
   heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   heroSub: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center" },
   heroBrandLogo: { width: 118, height: 22 },
