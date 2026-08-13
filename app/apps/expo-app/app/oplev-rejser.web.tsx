@@ -2,15 +2,6 @@ import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'r
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
-import {
-  IconBuildingStadium,
-  IconClock,
-  IconDiscount2,
-  IconPlane,
-  IconStar,
-  IconTicket,
-  IconUsers,
-} from '@tabler/icons-react-native';
 import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
 import { NavBar } from '@/components/landing/NavBar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
@@ -26,41 +17,6 @@ const goToAuth = () => router.push('/auth');
 
 // Trips render through the shared, API-backed <TravelTrips /> (see api/travel.ts) —
 // the same club-coloured, filterable list as the logged-in Rejser tab.
-
-const ADVANTAGES = [
-  {
-    Icon: IconDiscount2,
-    title: 'Op til 10% rabat',
-    desc: 'Spar på alle rejser booket gennem vores partner Travel Sense — kun for medlemmer.',
-  },
-  {
-    Icon: IconTicket,
-    title: 'Kampbilletter sikret',
-    desc: 'Vi hjælper dig med billetter til de mest eftertragtede kampe på Englands stadioner.',
-  },
-  {
-    Icon: IconUsers,
-    title: 'Rejs med fællesskabet',
-    desc: 'Tag afsted sammen med andre PL-fans fra klubhuset og oplev magien i flok.',
-  },
-  {
-    Icon: IconBuildingStadium,
-    title: 'Stadionoplevelser',
-    desc: 'Guidede ture og oplevelser på de mest ikoniske stadioner i Premier League.',
-  },
-  {
-    Icon: IconStar,
-    title: 'Eksklusive medlemsrejser',
-    desc: 'Adgang til rejsepakker og oplevelser, der kun tilbydes medlemmer af PL Showet.',
-  },
-  {
-    Icon: IconClock,
-    title: 'Prioriteret booking',
-    desc: 'Book før alle andre, når nye rejser og pakker åbner for tilmelding.',
-  },
-];
-
-const GOLD = '#D0AE55';
 
 // Each logo carries its own width/height (matched to its real crop) rather than
 // a shared box — the source files have very different aspect ratios, so a single
@@ -101,40 +57,6 @@ const Hero = () => {
           <Pressable style={styles.ghostBtn} onPress={goToAuth}>
             <Text style={styles.ghostBtnText}>SÅDAN FÅR DU RABAT</Text>
           </Pressable>
-        </View>
-      </View>
-    </View>
-  );
-};
-
-const Advantages = () => {
-  const { width } = useWindowDimensions();
-  const isDesktop = width >= 900;
-  const contentRef = useScrollFade({ y: 40 });
-
-  return (
-    <View style={styles.section}>
-      <View ref={contentRef} style={styles.advWrap}>
-        <View style={[styles.advPanel, isDesktop && styles.advPanelDesktop]}>
-          <Text style={styles.advKicker}>DERFOR MEDLEMSKAB</Text>
-          <Text style={[styles.advTitle, isDesktop && styles.advTitleDesktop]}>
-            Fordele på dine <Text style={styles.advTitleGold}>rejser</Text>
-          </Text>
-
-          <View style={styles.advRow}>
-            {ADVANTAGES.map((a, i) => (
-              <View key={a.title} style={[styles.advCard, isDesktop && styles.advCardDesktop]}>
-                <View style={styles.advBadge}>
-                  <Text style={styles.advBadgeText}>{i + 1}</Text>
-                </View>
-                <View style={styles.advDisc}>
-                  <a.Icon size={28} color={GOLD} />
-                </View>
-                <Text style={styles.advCardTitle}>{a.title}</Text>
-                <Text style={styles.advCardDesc}>{a.desc}</Text>
-              </View>
-            ))}
-          </View>
         </View>
       </View>
     </View>
@@ -206,28 +128,6 @@ const TravelDeals = () => {
   );
 };
 
-const FinalCta = () => {
-  const { width } = useWindowDimensions();
-  const isDesktop = width >= 900;
-  const contentRef = useScrollFade({ y: 40 });
-
-  return (
-    <View style={styles.finalCta}>
-      <View ref={contentRef} style={styles.finalInner}>
-        <Text style={[styles.finalHeading, isDesktop && styles.finalHeadingDesktop]}>
-          KLAR TIL AT REJSE MED PL SHOWET?
-        </Text>
-        <Text style={styles.finalSub}>
-          Bliv medlem i dag og lås op for rabatter, kampbilletter og eksklusive medlemsrejser.
-        </Text>
-        <Pressable style={styles.primaryBtn} onPress={goToAuth}>
-          <Text style={styles.primaryBtnText}>BLIV MEDLEM</Text>
-        </Pressable>
-      </View>
-    </View>
-  );
-};
-
 export default function OplevRejserPage() {
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
@@ -247,9 +147,7 @@ export default function OplevRejserPage() {
       <NavBar />
       <Hero />
       <TravelDeals />
-      <Advantages />
       <PartnerBand />
-      <FinalCta />
       <LandingFooter />
     </ScrollView>
   );

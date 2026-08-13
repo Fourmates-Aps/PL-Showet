@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web dashboard/landing screens use RN primitives directly.
 import { Image, Linking, Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { IconLock, IconPlane, IconX } from "@tabler/icons-react-native";
 import { TravelDeal, TravelLeague, useTravelDeals } from "@/api/travel";
@@ -97,14 +98,19 @@ const TripCard = ({ trip, isMember }: { trip: TravelDeal; isMember: boolean }) =
                 <Text style={[styles.priceBoxValue, styles.memberValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
               </Pressable>
             ) : (
-              // Free users: member price is locked and NOT clickable.
-              <View style={[styles.priceBox, styles.memberBox, styles.memberBoxLocked]}>
+              // Non-members: tapping the locked member price nudges to membership.
+              <Pressable
+                style={[styles.priceBox, styles.memberBox, styles.memberBoxLocked, styles.priceBoxClickable]}
+                onPress={() => router.push("/priser" as any)}
+                accessibilityRole="button"
+                accessibilityLabel="Bliv medlem for at få medlemsprisen"
+              >
                 <View style={styles.lockChip} pointerEvents="none">
                   <IconLock size={13} color={GOLD} />
                 </View>
                 <Text style={styles.priceBoxLabel}>MEDLEMSPRIS</Text>
                 <Text style={[styles.priceBoxValue, styles.lockedValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
-              </View>
+              </Pressable>
             ))}
           {trip.normalPrice != null && (
             // Normal price: bookable by everyone.
