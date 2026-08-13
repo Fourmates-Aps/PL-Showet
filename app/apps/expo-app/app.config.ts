@@ -33,12 +33,8 @@ const getRedirects = (): { source: string, destination: string }[] => ([
     destination: "/member",
   },
   {
-    source: "/shop",
-    destination: "https://beatdown.dk/collections/pl-showet",
-  },
-  {
     source: "/butik",
-    destination: "https://beatdown.dk/collections/pl-showet",
+    destination: "/shop",
   },
 ]);
 
