@@ -42,7 +42,7 @@ const PRIMARY_NAV: NavItem[] = [
   { label: 'Podcasts', path: '/podcasts', Icon: IconMicrophone },
   { label: 'Fixtures', path: '/fixtures', Icon: IconCalendar },
   { label: 'Rejser', path: '/rejser', Icon: IconPlane },
-  { label: 'Shop', path: 'https://beatdown.dk/collections/pl-showet', Icon: IconShoppingBag, external: true },
+  { label: 'Shop', path: '/shop', Icon: IconShoppingBag },
 ];
 
 const SECONDARY_NAV: NavItem[] = [

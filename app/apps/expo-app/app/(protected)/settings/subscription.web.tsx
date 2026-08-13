@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-restricted-imports -- web settings page uses RN primitives directly.
-import { ActivityIndicator, Linking, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
@@ -91,8 +91,9 @@ const Loading = () => (
 );
 
 const InAppPurchaseSubscription = () => {
-  const { data: activeEntitlement } = useActiveEntitlement();
-  const [managing, setManaging] = useState(false);
+  const { data: activeEntitlement, refetch } = useActiveEntitlement();
+  const [confirming, setConfirming] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -101,28 +102,36 @@ const InAppPurchaseSubscription = () => {
     }, []),
   );
 
-  // Mint a fresh single-use customer-portal URL on click (change + cancel live there).
-  const handleManage = async () => {
-    setManaging(true);
+  // Cancel the subscription server-side (RevenueCat v2). Web Billing subs are
+  // cancelled directly (access kept until expiry); store/promotional grants
+  // return a reason and are handled with a message.
+  const handleCancel = async () => {
+    setCancelling(true);
     try {
-      const { data, error } = await supabase.functions.invoke<{ url: string | null; reason?: string }>("subscription-portal", {
+      const { data, error } = await supabase.functions.invoke<{ status?: string; reason?: string }>("subscription-cancel", {
         body: {},
       });
-      const url = error ? null : (data?.url ?? null);
-      if (url) {
-        Linking.openURL(url);
+      if (error) {
+        showToast({ text: "Kunne ikke afmelde lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.", status: "error" });
+        return;
+      }
+      if (data?.status === "cancelled") {
+        showToast({ text: "Dit abonnement er afmeldt. Du beholder adgang, indtil det udløber.", status: "success" });
+        await syncCustomerInfo();
+        refetch();
+        setConfirming(false);
         return;
       }
       const reason = data?.reason;
       const text =
-        reason === "promotional"
-          ? "Dit medlemskab er tildelt af PL Showet og styres ikke her."
-          : reason === "store"
-            ? "Administrer dit abonnement i App Store eller Google Play."
-            : "Kunne ikke åbne abonnementsstyring lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.";
+        reason === "store"
+          ? "Afmeld dit abonnement i App Store eller Google Play."
+          : reason === "promotional"
+            ? "Dit medlemskab er tildelt af PL Showet og styres ikke her."
+            : "Kunne ikke afmelde lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.";
       showToast({ text, status: "error" });
     } finally {
-      setManaging(false);
+      setCancelling(false);
     }
   };
 
@@ -141,6 +150,13 @@ const InAppPurchaseSubscription = () => {
       : "Aktivt indtil udløb"
     : "Inaktivt medlemskab";
 
+  // Only Web Billing (RC Billing / Stripe) subscriptions can be self-cancelled here.
+  // Store subs (App Store / Play) and promotional (comped) grants can't, so the
+  // cancel button is hidden for those. NOTE: the web SDK reports `store` lowercase
+  // at runtime while the native TS types are uppercase — normalise before comparing.
+  const store = String(activeEntitlement.store ?? "").toLowerCase();
+  const cancellable = store === "rc_billing" || store === "stripe";
+
   return (
     <>
       <MembershipCard
@@ -150,7 +166,18 @@ const InAppPurchaseSubscription = () => {
         renewalLabel={activeEntitlement.expirationDate ? (activeEntitlement.willRenew ? "Næste fornyelse" : "Udløber den") : undefined}
         renewalDate={activeEntitlement.expirationDate ? formatDate(activeEntitlement.expirationDate) : undefined}
       />
-      <GhostButton label="Afmeld abonnement" onPress={handleManage} loading={managing} danger />
+      {cancellable &&
+        (confirming ? (
+          <View style={styles.confirmBox}>
+            <Text style={styles.confirmText}>Er du sikker på, at du vil afmelde dit abonnement? Du beholder adgang, indtil det udløber.</Text>
+            <GhostButton label="Ja, afmeld abonnement" onPress={handleCancel} loading={cancelling} danger />
+            <Pressable onPress={() => setConfirming(false)} disabled={cancelling}>
+              <Text style={styles.cancelLink}>Fortryd</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <GhostButton label="Afmeld abonnement" onPress={() => setConfirming(true)} danger />
+        ))}
     </>
   );
 };
@@ -247,6 +274,9 @@ const styles = StyleSheet.create({
   ghostText: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
   manageHint: { fontFamily: "Inter", fontSize: 12, color: GRAY, textAlign: "center", marginTop: 10 },
   ghostDanger: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.28)" },
+  confirmBox: { gap: 12 },
+  confirmText: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: GRAY, textAlign: "center" },
+  cancelLink: { fontFamily: "InterSemiBold", fontSize: 13, color: GRAY, textAlign: "center", paddingVertical: 6, _web: { cursor: "pointer" as any } },
   ghostDangerText: { color: RED },
 
   loading: { paddingVertical: 48, alignItems: "center" },
