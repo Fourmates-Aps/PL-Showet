@@ -51,6 +51,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
+  const [scrubbing, setScrubbing] = useState(false);
   const [token, setToken] = useState<string | undefined>();
 
   const isPreviewLocked = !entitled && !!episode.premium;
@@ -214,6 +215,15 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     el.currentTime = isPreviewLocked ? Math.min(next, PREVIEW_SECONDS) : next;
   };
 
+  /* Commit a scrubbed position to the media element (on drag release / click). */
+  const commitSeek = (raw: number) => {
+    const t = Math.min(Math.max(0, raw), seekMax);
+    const el = audioRef.current;
+    if (el) el.currentTime = t;
+    setProgress(t);
+    if (isPreviewLocked && t < PREVIEW_SECONDS) setPreviewEnded(false);
+  };
+
   const cycleSpeed = () => {
     const i = (PLAYBACK_SPEEDS as readonly number[]).indexOf(speed);
     setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
@@ -265,7 +275,8 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
             setIsPlaying(false);
             return;
           }
-          setProgress(t);
+          // While the user is scrubbing, don't let the playhead yank the thumb back.
+          if (!scrubbing) setProgress(t);
           updatePositionState();
         }}
       />
@@ -346,13 +357,25 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
           max={seekMax}
           step={1}
           value={Math.min(progress, seekMax)}
+          onPointerDown={() => setScrubbing(true)}
           onChange={(e) => {
+            // Move the thumb + time label live; the actual seek is committed on
+            // release so the playhead's timeupdate can't fight the drag.
             const t = Math.min(Number(e.target.value), seekMax);
-            const el = audioRef.current;
-            if (el) el.currentTime = t;
             setProgress(t);
             if (isPreviewLocked && t < PREVIEW_SECONDS) setPreviewEnded(false);
           }}
+          onPointerUp={(e) => {
+            commitSeek(Number((e.currentTarget as HTMLInputElement).value));
+            setScrubbing(false);
+          }}
+          // Safety nets so `scrubbing` can never stick (which would freeze the bar):
+          onLostPointerCapture={(e) => {
+            commitSeek(Number((e.currentTarget as HTMLInputElement).value));
+            setScrubbing(false);
+          }}
+          onBlur={() => setScrubbing(false)}
+          onKeyUp={(e) => commitSeek(Number((e.currentTarget as HTMLInputElement).value))}
           style={{ flex: 1, accentColor: GOLD, cursor: "pointer" }}
           aria-label="Søgning"
         />

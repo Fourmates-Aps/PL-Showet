@@ -95,6 +95,7 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
   const videoWrapRef = useRef<HTMLDivElement>(null);
   const seekRef = useRef<HTMLDivElement>(null);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const previewEndedRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -184,6 +185,88 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+
+  /* Keep the preview-ended ref in sync for the (stable) MediaSession handlers. */
+  useEffect(() => {
+    previewEndedRef.current = previewEnded;
+  }, [previewEnded]);
+
+  /* Push now-playing metadata to the OS (lock screen / notification / media keys)
+     so the audio keeps playing — with controls — when the tab is backgrounded. */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new window.MediaMetadata({
+        title: episode.title ?? "PL Showet",
+        artist: "PL Showet",
+        album: episode.tag ?? "Video",
+        artwork: poster ? [{ src: poster, sizes: "512x512", type: "image/jpeg" }] : [],
+      });
+    } catch {
+      /* MediaMetadata unsupported — controls still work without artwork. */
+    }
+  }, [episode.id, episode.title, episode.tag, poster]);
+
+  /* Wire lock-screen transport controls. Handlers read the live <video> element
+     (+ a ref for preview state) so they never go stale. Registered per source. */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+
+    const clampSeek = (t: number) => {
+      const el = videoRef.current;
+      const cap = isPreview ? PREVIEW_SECONDS : el?.duration || t;
+      return Math.min(Math.max(0, t), cap);
+    };
+    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        /* Some UAs don't support every action — ignore. */
+      }
+    };
+
+    set("play", () => {
+      const el = videoRef.current;
+      if (el && !previewEndedRef.current) void el.play().catch(() => {});
+    });
+    set("pause", () => videoRef.current?.pause());
+    set("seekbackward", (details) => {
+      const el = videoRef.current;
+      if (el) el.currentTime = clampSeek((el.currentTime || 0) - (details.seekOffset || 10));
+    });
+    set("seekforward", (details) => {
+      const el = videoRef.current;
+      if (el) el.currentTime = clampSeek((el.currentTime || 0) + (details.seekOffset || 10));
+    });
+    set("seekto", (details) => {
+      const el = videoRef.current;
+      if (el && typeof details.seekTime === "number") el.currentTime = clampSeek(details.seekTime);
+    });
+
+    return () => {
+      (["play", "pause", "seekbackward", "seekforward", "seekto"] as MediaSessionAction[]).forEach((a) => set(a, null));
+    };
+  }, [episode.id, isPreview]);
+
+  /* Reflect play/pause state to the OS widget. */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+  }, [isPlaying]);
+
+  /* Report playback position so the lock-screen scrubber tracks progress. */
+  const updatePositionState = () => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+    const el = videoRef.current;
+    const d = el?.duration;
+    if (!el || !Number.isFinite(d) || !d || d <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({ duration: d, position: Math.min(el.currentTime, d), playbackRate: el.playbackRate || 1 });
+    } catch {
+      /* Ignore invalid-state races. */
+    }
+  };
 
   const showControls = useCallback(() => {
     setControlsVisible(true);
@@ -357,7 +440,10 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
             }}
             onWaiting={() => setIsLoading(true)}
             onCanPlay={() => setIsLoading(false)}
-            onLoadedMetadata={(e) => setDuration((e.target as HTMLVideoElement).duration)}
+            onLoadedMetadata={(e) => {
+              setDuration((e.target as HTMLVideoElement).duration);
+              updatePositionState();
+            }}
             onProgress={(e) => {
               const v = e.target as HTMLVideoElement;
               if (v.buffered.length) setBuffered(v.buffered.end(v.buffered.length - 1));
@@ -374,6 +460,7 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
                 return;
               }
               if (!scrubbing) setCurrent(t);
+              updatePositionState();
             }}
             onEnded={() => setIsPlaying(false)}
           />
