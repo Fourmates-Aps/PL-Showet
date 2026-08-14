@@ -3,6 +3,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import { IconCheck } from '@tabler/icons-react-native';
+import { Purchases } from '@revenuecat/purchases-js';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
 import { MemberBenefits } from '@/components/landing/MemberBenefits';
 import { initializePurchases } from '@/services/subscription/initialize';
@@ -90,10 +91,14 @@ const Plans = () => {
 
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    try {
-      initializePurchases(anonId());
-    } catch {
-      /* No RevenueCat config — fall back to the generic membership card. */
+    // Public pricing preview: only configure an anonymous RevenueCat user when
+    // nothing is configured yet. If a real user is already signed in, DON'T
+    // switch them to an anonymous id here — the price list doesn't need it and
+    // it would detach their identity right before they buy.
+    if (!Purchases.isConfigured()) {
+      initializePurchases(anonId()).catch(() => {
+        /* No RevenueCat config — fall back to the generic membership card. */
+      });
     }
     setReady(true);
   }, []);

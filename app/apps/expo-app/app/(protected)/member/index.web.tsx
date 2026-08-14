@@ -7,7 +7,6 @@ import { useInterval } from "usehooks-ts";
 import { IconCheck, IconShieldCheck, IconX } from "@tabler/icons-react-native";
 import { useUserProfileId } from "@/api/profile";
 import { useCancelLegacySubscription } from "@/api/subscription";
-import { getIsConfigured } from "@/services/subscription/getIsConfigured";
 import { initializePurchases } from "@/services/subscription/initialize";
 import { hasActiveSubscription } from "@/services/subscription/hasActiveSubscription";
 import { purchasePackage } from "@/services/subscription/purchasePackage";
@@ -182,8 +181,11 @@ export default function BecomeMemberWeb() {
   useInterval(
     async () => {
       if (isConfigured || !userProfileId) return;
-      setIsConfigured(await getIsConfigured());
-      initializePurchases(userProfileId);
+      // Await the bind/switch so RevenueCat is guaranteed to point at the
+      // CURRENT user before the purchase UI is shown (avoids buying against a
+      // still-in-flight user switch).
+      await initializePurchases(userProfileId);
+      setIsConfigured(true);
     },
     isConfigured ? null : 500,
   );
