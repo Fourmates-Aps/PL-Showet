@@ -10,7 +10,7 @@ import { usePublicPodcasts } from '@/api/content';
 import { usePodcastCategories } from '@/api/podcastCategories';
 import { Episode } from '@/types/Content';
 
-type FilterKey = 'free' | 'premium' | 'featured' | 'audio' | 'video';
+type FilterKey = 'free' | 'premium' | 'audio' | 'video';
 type SortKey = 'newest' | 'oldest' | 'longest' | 'title';
 
 /** An episode carries a video track when it is video-typed or has a video playback id. */
@@ -19,7 +19,6 @@ const hasVideo = (e: Episode) => e.content_type === 'Video' || !!e.video_playbac
 const predicates: Record<FilterKey, (e: Episode) => boolean> = {
   free: (e) => !e.premium,
   premium: (e) => !!e.premium,
-  featured: (e) => !!e.featured,
   audio: (e) => !hasVideo(e),
   video: (e) => hasVideo(e),
 };

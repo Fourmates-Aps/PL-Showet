@@ -2,7 +2,7 @@
 import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconExternalLink } from "@tabler/icons-react-native";
-import { useFixturesRoundPrizes } from "@/api/fixtures";
+import { useFixturesMainPrizes, useFixturesRoundPrizes } from "@/api/fixtures";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -15,7 +15,7 @@ const BORDER = "rgba(255,255,255,0.08)";
 const RANK_COLORS: Record<number, string> = { 1: "#F2C94C", 2: "#C4CBD4", 3: "#CD8B54" };
 
 interface MainPrize {
-  number: 1 | 2 | 3;
+  number: number;
   name: string;
   price: string;
   link: string;
@@ -51,7 +51,7 @@ const openLink = (url?: string | null) => {
 };
 
 const PrizeCard = ({ prize, isDesktop }: { prize: MainPrize; isDesktop: boolean }) => {
-  const accent = RANK_COLORS[prize.number];
+  const accent = RANK_COLORS[prize.number] ?? GOLD;
   return (
     <Pressable style={[styles.prizeCard, isDesktop && styles.prizeCardDesktop]} onPress={() => openLink(prize.link)}>
       <View style={[styles.rankBadge, { backgroundColor: accent }]}>
@@ -81,6 +81,19 @@ export default function FixturesPrizesWeb() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const { data: roundPrizes } = useFixturesRoundPrizes();
+  const { data: mainPrizes } = useFixturesMainPrizes();
+
+  // Admin-editable prizes take over when present; otherwise keep the hardcoded podium.
+  const prizes: MainPrize[] =
+    mainPrizes && mainPrizes.length > 0
+      ? mainPrizes.map((p) => ({
+          number: p.rank,
+          name: p.name,
+          price: p.price ?? "",
+          link: p.link ?? "",
+          source: p.image ?? "",
+        }))
+      : MAIN_PRIZES;
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
@@ -90,8 +103,8 @@ export default function FixturesPrizesWeb() {
         <Text style={styles.subtitle}>De tre bedste i den samlede stilling når sæsonen er slut, vinder følgende præmier!</Text>
 
         <View style={[styles.prizeGrid, isDesktop && styles.prizeGridDesktop]}>
-          {MAIN_PRIZES.map((p) => (
-            <PrizeCard key={p.number} prize={p} isDesktop={isDesktop} />
+          {prizes.map((p, i) => (
+            <PrizeCard key={`${p.number}-${i}`} prize={p} isDesktop={isDesktop} />
           ))}
         </View>
 

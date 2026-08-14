@@ -86,6 +86,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Fixtures Main Prizes',
+    url: '/dashboard/fixtures/main-prizes',
+    icon: 'trophy',
+    shortcut: ['n', 'z'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Rabatkoder',
     url: '/dashboard/rabatkoder',
     icon: 'billing',

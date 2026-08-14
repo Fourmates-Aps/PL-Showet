@@ -1,4 +1,4 @@
-import { useFixturesRoundPrizes } from "@/api/fixtures";
+import { useFixturesMainPrizes, useFixturesRoundPrizes } from "@/api/fixtures";
 import { Content } from "@/components/Content";
 import { FixturesLogo } from "@/components/fixtures/FixturesLogo";
 import { Prize } from "@/components/fixtures/Prize";
@@ -10,8 +10,45 @@ import { spacing } from "@/theme/spacing";
 import { isIOS } from "@/utils/isIOS";
 import { Linking, View } from "react-native";
 
+const FALLBACK_MAIN_PRIZES = [
+  {
+    source: "https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize1.png",
+    number: 1,
+    name: 'Cepter 55" 4K UHD Google TV',
+    link: "https://www.power.dk/tv-og-lyd/tv/cepter-55-4k-uhd-google-tv-cr55eu6002a/p-4119759/",
+    price: "5.499 kr.",
+  },
+  {
+    source: "https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize2.png",
+    number: 2,
+    name: 'Cepter Atilius X1 27" QHD gamingskærm',
+    link: "https://www.power.dk/cepter-atilius-x1-27-qhd-gamingskaerm/p-4110017/",
+    price: "2.499 kr.",
+  },
+  {
+    source: "https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize3.png",
+    number: 3,
+    name: "Cepter Soundbar 3",
+    link: "https://www.power.dk/cepter-soundbar-3-21-soundbar-graa/p-3076355/",
+    price: "1.499 kr.",
+  },
+];
+
 export default function FixturesPrizes() {
   const { data: roundPrizes } = useFixturesRoundPrizes();
+  const { data: mainPrizes } = useFixturesMainPrizes();
+
+  // Admin-editable prizes take over when present; otherwise keep the hardcoded podium.
+  const prizes =
+    mainPrizes && mainPrizes.length > 0
+      ? mainPrizes.map((p) => ({
+          source: p.image ?? "",
+          number: p.rank,
+          name: p.name,
+          link: p.link ?? "",
+          price: p.price ?? "",
+        }))
+      : FALLBACK_MAIN_PRIZES;
 
   return (
     <Screen variant="bare">
@@ -26,27 +63,9 @@ export default function FixturesPrizes() {
           De tre bedste i den samlede stilling når sæsonen er slut, vinder følgende præmier!
         </Text>
 
-        <Prize
-          source="https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize1.png"
-          number={1}
-          name='Cepter 55" 4K UHD Google TV'
-          link="https://www.power.dk/tv-og-lyd/tv/cepter-55-4k-uhd-google-tv-cr55eu6002a/p-4119759/"
-          price="5.499 kr."
-        />
-        <Prize
-          source="https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize2.png"
-          number={2}
-          name='Cepter Atilius X1 27" QHD gamingskærm'
-          link="https://www.power.dk/cepter-atilius-x1-27-qhd-gamingskaerm/p-4110017/"
-          price="2.499 kr."
-        />
-        <Prize
-          source="https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize3.png"
-          number={3}
-          name="Cepter Soundbar 3"
-          link="https://www.power.dk/cepter-soundbar-3-21-soundbar-graa/p-3076355/"
-          price="1.499 kr."
-        />
+        {prizes.map((p, i) => (
+          <Prize key={`${p.number}-${i}`} source={p.source} number={p.number} name={p.name} link={p.link} price={p.price} />
+        ))}
       </Content>
 
       {!!roundPrizes && roundPrizes.length > 0 && (

@@ -18,6 +18,7 @@ type FixturesQueryKey =
   'fixtures_current_round_stats' |
   'fixtures_round_rankings' |
   'fixtures_round_prizes' |
+  'fixtures_main_prizes' |
   'fixtures_stats' |
   'fixtures_lifetime_stats' |
   'fixtures_latest_active_round_number';

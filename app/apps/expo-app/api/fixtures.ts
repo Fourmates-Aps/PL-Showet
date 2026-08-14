@@ -667,6 +667,34 @@ export const useFixturesRoundPrizes = () => {
   });
 }
 
+export interface FixturesMainPrize {
+  id: string;
+  rank: number;
+  name: string;
+  price: string | null;
+  image: string | null;
+  link: string | null;
+}
+
+// Top-3 season prizes shown on the Fixtures "Præmier" tab. Admin-editable via
+// the `fixtures_main_prizes` table (public read); the screen falls back to a
+// hardcoded podium when the table is empty. Cast to any until `pnpm types`
+// regenerates the Database types with this table.
+export const useFixturesMainPrizes = () => {
+  return useQuery({
+    queryKey: ["fixtures_main_prizes"],
+    queryFn: async (): Promise<FixturesMainPrize[]> => {
+      const { data } = await (supabase as any)
+        .from("fixtures_main_prizes")
+        .select("id, rank, name, price, image, link")
+        .order("rank", { ascending: true })
+        .throwOnError();
+
+      return (data ?? []) as FixturesMainPrize[];
+    },
+  });
+};
+
 export enum Location {
   HOME = "home",
   AWAY = "away"
