@@ -22,13 +22,15 @@ const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
 const BORDER = "rgba(255,255,255,0.08)";
 
-const BENEFITS = [
-  "Alle podcasts + eksklusive medlemsafsnit",
-  "Fixtures gættespil med præmier",
-  "Konkurrencer hver uge",
-  "Op til 10% rabat på rejser via Travel Sense",
-  "Digitalt medlemskort & medlemsfordele",
-  "Ingen reklamer",
+// Same per-card feature list as the public priser page, so both membership
+// surfaces read identically.
+const FEATURES = [
+  "Adgang til alt indhold – både på lyd & video.",
+  "Deltagelse i lodtrækninger om fodboldtrøjer - hver uge",
+  "Alle fordele i vores gættespil Fixtures",
+  "Spar op til 10% på fodboldrejser til England",
+  "Spar 10% på vintage fodboldtrøjer + mystery boxes",
+  "Skarpe barpriser til vores events",
 ];
 
 const dismiss = () => {
@@ -102,18 +104,6 @@ function WebPaywall() {
         <Text style={[styles.h1, isDesktop && styles.h1Desktop]}>Bliv medlem</Text>
         <Text style={styles.subtitle}>Lås op for alt indhold og en lang række fordele & rabatter!</Text>
 
-        {/* Benefits */}
-        <View style={styles.benefits}>
-          {BENEFITS.map((b) => (
-            <View key={b} style={styles.benefitRow}>
-              <View style={styles.benefitCheck}>
-                <IconCheck size={13} color={DARK} strokeWidth={3} />
-              </View>
-              <Text style={styles.benefitText}>{b}</Text>
-            </View>
-          ))}
-        </View>
-
         {/* Plans */}
         <View style={[styles.plansRow, isDesktop && styles.plansRowDesktop]}>
           {showSkeleton ? (
@@ -133,8 +123,21 @@ function WebPaywall() {
                     </View>
                   )}
                   <Text style={styles.planTitle}>{item.title}</Text>
-                  <Text style={styles.planPrice}>{item.extra}</Text>
+                  <View style={styles.priceRow}>
+                    <Text style={styles.planPrice}>{item.extra}</Text>
+                    <Text style={styles.priceUnit}>/ måned</Text>
+                  </View>
                   {!!item.description && <Text style={styles.planTotal}>{item.description}</Text>}
+
+                  <View style={styles.features}>
+                    {FEATURES.map((f) => (
+                      <View key={f} style={styles.featureRow}>
+                        <IconCheck size={17} color={GOLD} />
+                        <Text style={styles.featureText}>{f}</Text>
+                      </View>
+                    ))}
+                  </View>
+
                   <Pressable
                     style={[styles.planCta, highlighted && styles.planCtaHighlighted]}
                     onPress={() => handleBuy(item.value)}
@@ -258,8 +261,15 @@ const styles = StyleSheet.create({
   ribbon: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 10, marginBottom: 14 },
   ribbonText: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 0.4, color: DARK },
   planTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD, marginBottom: 8 },
-  planPrice: { fontFamily: "Anton", fontSize: 34, color: CLOUD },
+  priceRow: { flexDirection: "row", alignItems: "flex-end", gap: 6 },
+  planPrice: { fontFamily: "Anton", fontSize: 34, color: CLOUD, lineHeight: 38 },
+  priceUnit: { fontFamily: "Inter", fontSize: 14, color: "rgba(250,249,251,0.5)", marginBottom: 5 },
   planTotal: { fontFamily: "Inter", fontSize: 13, color: GRAY, marginTop: 6 },
+  // Per-card feature list (mirrors the priser page). flexGrow pushes the CTA to
+  // the bottom so both cards' buttons align even when their heights differ.
+  features: { gap: 12, marginTop: 22, marginBottom: 24, flexGrow: 1 },
+  featureRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  featureText: { fontFamily: "Inter", fontSize: 14, color: "rgba(250,249,251,0.7)", flex: 1 },
   planCta: {
     backgroundColor: "rgba(242,201,76,0.14)",
     borderWidth: 1,

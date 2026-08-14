@@ -232,6 +232,9 @@ const styles = StyleSheet.create({
     gap: 12,
     marginTop: 22,
     marginBottom: 26,
+    // Grow to fill the card so the CTA pins to the bottom — both cards stretch to
+    // equal height (plansRowDesktop alignItems: stretch) with aligned buttons.
+    flexGrow: 1,
   },
   featureRow: {
     flexDirection: 'row',
