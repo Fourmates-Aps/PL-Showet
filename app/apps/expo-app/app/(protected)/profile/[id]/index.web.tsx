@@ -150,12 +150,12 @@ export default function ProfileWeb() {
         )}
 
         <View style={styles.followerRow}>
-          <Pressable style={styles.followerPill} onPress={() => router.push(`/profile/${id}/followers` as any)}>
+          <Pressable style={styles.followerPill} onPress={() => router.push({ pathname: "/profile/[id]/followers", params: { id: id ?? "" } })}>
             <Text style={styles.followerNum}>{profile?.followers ?? 0}</Text>
             <Text style={styles.followerLabel}>Følgere</Text>
           </Pressable>
           <View style={styles.followerDivider} />
-          <Pressable style={styles.followerPill} onPress={() => router.push(`/profile/${id}/following` as any)}>
+          <Pressable style={styles.followerPill} onPress={() => router.push({ pathname: "/profile/[id]/following", params: { id: id ?? "" } })}>
             <Text style={styles.followerNum}>{profile?.following ?? 0}</Text>
             <Text style={styles.followerLabel}>Følger</Text>
           </Pressable>
@@ -222,9 +222,7 @@ export default function ProfileWeb() {
         </View>
       )}
 
-      {!hasAnyFixtures && !isError && (
-        <Text style={styles.emptyState}>Ingen Fixtures-aktivitet endnu.</Text>
-      )}
+      {!hasAnyFixtures && !isError && <Text style={styles.emptyState}>Ingen Fixtures-aktivitet endnu.</Text>}
 
       {isError && <Text style={styles.emptyState}>Kunne ikke hente profil.</Text>}
     </ScrollView>

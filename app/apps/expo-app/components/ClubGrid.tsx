@@ -84,14 +84,7 @@ export function ClubGrid({ onSelected }: { onSelected?: () => void }) {
   return (
     <View style={styles.grid}>
       {TEAMS.map(({ code, name }) => (
-        <ClubTile
-          key={code}
-          code={code}
-          name={name}
-          active={profile?.fan_of === code}
-          tileWidth={tileWidth}
-          onPress={() => handlePress(code)}
-        />
+        <ClubTile key={code} code={code} name={name} active={profile?.fan_of === code} tileWidth={tileWidth} onPress={() => handlePress(code)} />
       ))}
     </View>
   );
