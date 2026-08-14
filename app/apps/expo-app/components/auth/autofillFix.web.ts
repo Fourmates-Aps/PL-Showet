@@ -15,10 +15,15 @@ if (typeof document !== "undefined" && !document.getElementById("pls-autofill-fi
     input:-webkit-autofill:focus,
     input:-webkit-autofill:active {
       -webkit-text-fill-color: #F6ECF9 !important;
-      -webkit-box-shadow: 0 0 0 1000px #3B0A48 inset !important;
+      /* Match the field's dark "glass" fill on the auth gradient (was a bright
+         purple built for the old modal panel). Solid inset covers Chrome's own
+         opaque autofill background. Radius matches the field container so the
+         fill box aligns under the rounded border instead of cutting its corners. */
+      -webkit-box-shadow: 0 0 0 1000px #1A0F24 inset !important;
+      border-radius: 14px !important;
       caret-color: #F6ECF9;
       transition: background-color 9999s ease-in-out 0s;
-      font-family: Lato, sans-serif;
+      font-family: Inter, sans-serif;
     }
     /* Drop the browser's default blue focus ring — the field draws its own gold
        ring on focus, which is the visible focus indicator. */

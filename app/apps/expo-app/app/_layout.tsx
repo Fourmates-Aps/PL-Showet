@@ -78,7 +78,9 @@ const Layout = () => {
           <Stack.Screen name="oplev-podcasts" />
           <Stack.Screen name="priser" />
           <Stack.Screen name="om-pl-showet" />
-          <Stack.Screen name="auth" options={{ presentation: "modal" }} />
+          {/* Native keeps the sheet-style modal; web uses a full-page card so the
+              auth flow is a full-bleed branded page (no gray modal scrim). */}
+          <Stack.Screen name="auth" options={{ presentation: isWeb ? "card" : "modal" }} />
         </Stack.Protected>
         <Stack.Screen name="+not-found" />
         {/* <Stack.Screen name="(tabs)" options={{ headerShown: false }} /> */}

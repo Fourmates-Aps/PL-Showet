@@ -1,4 +1,4 @@
-import { Text, useWindowDimensions, View } from 'react-native';
+import { Image, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
 import { MemberBenefits } from '@/components/landing/MemberBenefits';
@@ -16,6 +16,8 @@ const Story = () => {
 
   return (
     <View style={styles.section}>
+      <Image source={{ uri: '/images/app/om-pl-showet.JPG' }} style={styles.storyBg} resizeMode="cover" />
+      <View style={styles.storyScrim} />
       <View style={styles.storyInner}>
         <Text style={styles.kicker}>VORES HISTORIE</Text>
         <Text style={[styles.storyHeading, isDesktop && styles.storyHeadingDesktop]}>
@@ -51,11 +53,35 @@ export default function OmPlShowetPage() {
 
 const styles = StyleSheet.create({
   section: {
+    position: 'relative',
+    overflow: 'hidden',
     backgroundColor: '#0D0013',
     paddingVertical: 72,
     paddingHorizontal: 24,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255,255,255,0.05)',
+  },
+  storyBg: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+  },
+  storyScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // Darken the photo so the story text stays readable; slightly heavier at the
+    // top edge where the kicker/heading sit.
+    backgroundColor: 'rgba(13,0,19,0.8)',
+    _web: {
+      background: 'linear-gradient(180deg, rgba(13,0,19,0.9) 0%, rgba(13,0,19,0.78) 45%, rgba(13,0,19,0.85) 100%)' as any,
+    },
   },
   sectionAlt: {
     backgroundColor: '#130019',
@@ -72,6 +98,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   storyInner: {
+    position: 'relative',
+    zIndex: 1,
     _web: {
       maxWidth: 780,
       marginHorizontal: 'auto' as any,
