@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { IconCrown, IconLock, IconPlayerPlayFilled } from "@tabler/icons-react-native";
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
+import { useIsMember } from "@/utils/useUserProfile";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
 import { Content } from "@/components/Content";
@@ -87,7 +88,7 @@ export default function PodcastsScreen() {
   const mediaPlayer = useMediaPlayer();
   const videoOverlay = useVideoOverlay();
 
-  const isMember = !!profile?.is_member;
+  const isMember = useIsMember();
   const contentItems = rawItems.filter((item) => isEpisode(item) || isCollection(item)) as (Episode | Collection)[];
 
   const handlePlay = (item: Episode | Collection) => {

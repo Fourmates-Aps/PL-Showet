@@ -1,5 +1,6 @@
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
+import { useIsMember } from "@/utils/useUserProfile";
 import { MembershipCard } from "@/components/member/MembershipCard";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
@@ -128,7 +129,9 @@ export default function HomeFeed() {
   const { data: profile } = useUserProfile();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
-  const isMember = !!profile?.is_member;
+  // Use the shared check — a legacy (Reepay) member has is_legacy_member=true but
+  // is_member=false, so `!!profile?.is_member` alone wrongly showed them as free.
+  const isMember = useIsMember();
 
   // Flatten to individual episodes so each card carries its own premium flag — a
   // collection card badges premium but plays its newest (often free) episode, so

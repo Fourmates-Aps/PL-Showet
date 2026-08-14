@@ -17,6 +17,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
 import { IconClockHour3, IconLock, IconPlayerPlayFilled, IconTrophyFilled } from "@tabler/icons-react-native";
 import { useUserProfile } from "@/api/profile";
+import { useIsMember } from "@/utils/useUserProfile";
 import { useCurrentDraw, useDrawHistory, type HistoryEntry, type Prize } from "@/api/draws";
 
 const DARK = "#0E0A16";
@@ -476,7 +477,7 @@ export default function LykkehjulPage() {
   const drawSize = Math.min(isDesktop ? 340 : 300, width - 72);
 
   const { data: profile } = useUserProfile();
-  const isMember = !!profile?.is_member;
+  const isMember = useIsMember();
 
   const { data: current, isLoading } = useCurrentDraw();
   const { data: history = [] } = useDrawHistory();

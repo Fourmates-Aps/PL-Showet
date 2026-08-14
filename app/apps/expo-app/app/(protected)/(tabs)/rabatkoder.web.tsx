@@ -6,6 +6,7 @@ import { IconCheck, IconCopy, IconGiftFilled, IconLock, IconStarFilled } from "@
 import { router } from "expo-router";
 import { useDiscountCodes, type DiscountCode } from "@/api/discountCodes";
 import { useUserProfile } from "@/api/profile";
+import { useIsMember } from "@/utils/useUserProfile";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -71,7 +72,7 @@ export default function RabatkoderPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const { data: profile } = useUserProfile();
-  const isMember = !!profile?.is_member;
+  const isMember = useIsMember();
 
   const { data, isLoading } = useDiscountCodes();
   const deals = (data ?? []).map(toDeal);

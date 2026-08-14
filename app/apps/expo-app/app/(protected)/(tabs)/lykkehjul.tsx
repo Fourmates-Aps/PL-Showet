@@ -8,6 +8,7 @@ import { Content } from "@/components/Content";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/text/Text";
 import { useUserProfile } from "@/api/profile";
+import { useIsMember } from "@/utils/useUserProfile";
 import { useCurrentDraw, useDrawHistory, type HistoryEntry } from "@/api/draws";
 
 const DARK = "#0E0A16";
@@ -120,7 +121,7 @@ export default function LykkehjulScreen() {
   const wheelSize = Math.min(300, width - 96);
 
   const { data: profile } = useUserProfile();
-  const isMember = !!profile?.is_member;
+  const isMember = useIsMember();
 
   const { data: current, isLoading } = useCurrentDraw();
   const { data: history = [] } = useDrawHistory();
