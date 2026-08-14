@@ -3,9 +3,11 @@ import { useMemo, useState } from 'react';
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { IconArrowsSort, IconCheck, IconChevronDown, IconSearch, IconX } from '@tabler/icons-react-native';
+import { router } from 'expo-router';
 import { PageHero, PageShell } from '@/components/landing/PageShell';
 import { ContentGridSection } from '@/components/landing/ContentGrid';
-import { usePublicPlayer } from '@/components/landing/PublicPlayerProvider';
+import { PodcastAudioPlayer } from '@/components/podcast/PodcastAudioPlayer';
+import { VideoPlayer } from '@/components/landing/VideoPlayer';
 import { usePublicPodcasts } from '@/api/content';
 import { usePodcastCategories } from '@/api/podcastCategories';
 import { Episode } from '@/types/Content';
@@ -121,7 +123,9 @@ const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) 
 export default function PodcastsPage() {
   const { data, isLoading } = usePublicPodcasts();
   const { data: categories = [] } = usePodcastCategories();
-  const { playing, playEpisode } = usePublicPlayer();
+  // The new player, opened as an overlay. Public visitors are never entitled, so
+  // premium episodes play the 30s preview then surface the paywall (→ /auth).
+  const [playingEpisode, setPlayingEpisode] = useState<Episode | null>(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<FilterKey>>(new Set());
   const [sort, setSort] = useState<SortKey>('newest');
@@ -166,6 +170,7 @@ export default function PodcastsPage() {
   const heading = activeCat ? activeCat.name.toUpperCase() : 'ALLE AFSNIT';
 
   return (
+    <>
     <PageShell
       metaTitle="Podcasts — PL Showet"
       metaDescription="Ugentlige Premier League-podcasts fra PL Showet: dybe analyser, skarpe meninger og masser af passion."
@@ -259,16 +264,79 @@ export default function PodcastsPage() {
         isLoading={isLoading}
         heading={heading}
         emptyText="Ingen afsnit matcher dine filtre."
-        onItemPress={playEpisode}
+        onItemPress={setPlayingEpisode}
       />
-
-      {/* Keep the last row clear of the docked player. */}
-      {!!playing && <View style={{ height: 150 }} />}
     </PageShell>
+
+      {/* New player, as an overlay — rendered OUTSIDE PageShell so its fixed
+          positioning anchors to the viewport (PageShell's scroll transforms would
+          otherwise contain it). Video uses its own full-screen overlay; audio is
+          centred in a dark modal. Public → not entitled → 30s preview + paywall. */}
+      {playingEpisode &&
+        (hasVideo(playingEpisode) ? (
+          <VideoPlayer episode={playingEpisode} onClose={() => setPlayingEpisode(null)} entitled={false} />
+        ) : (
+          <View style={styles.audioOverlay}>
+            <Pressable style={styles.audioBackdrop} onPress={() => setPlayingEpisode(null)} />
+            <View style={styles.audioModal}>
+              <Pressable
+                style={styles.audioClose}
+                onPress={() => setPlayingEpisode(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Luk"
+              >
+                <IconX size={20} color="#FAF9FB" />
+              </Pressable>
+              <PodcastAudioPlayer episode={playingEpisode} entitled={false} onUpgrade={() => router.push('/auth')} />
+            </View>
+          </View>
+        ))}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  audioOverlay: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    _web: {
+      position: 'fixed' as any,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: '100vh' as any,
+      zIndex: 1100,
+      // Scroll if the player is taller than a short viewport (never clip the art).
+      overflowY: 'auto' as any,
+      boxSizing: 'border-box' as any,
+    },
+  },
+  audioBackdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(3,0,6,0.88)',
+  },
+  audioModal: {
+    position: 'relative',
+    width: '100%',
+    maxWidth: 560,
+  },
+  audioClose: {
+    position: 'absolute',
+    top: -14,
+    right: -6,
+    zIndex: 2,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#1C1625',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    _web: { cursor: 'pointer' as any },
+  },
   catWrap: {
     backgroundColor: '#0D0013',
     paddingTop: 40,
