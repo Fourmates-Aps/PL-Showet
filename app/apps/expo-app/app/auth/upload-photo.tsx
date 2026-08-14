@@ -1,8 +1,7 @@
 import { AuthHeader } from "@/components/auth/AuthHeader";
-import { BottomOverlay } from "@/components/BottomOverlay";
+import { AuthScreen } from "@/components/auth/AuthScreen";
 import { Button } from "@/components/Button";
 import { UploadAvatar, useUploadAvatar } from "@/components/profile/UploadAvatar";
-import { Screen } from "@/components/Screen";
 import { PressableText } from "@/components/text/PressableText";
 import { useDispatch } from "@/redux";
 import { userActions } from "@/redux/user.slice";
@@ -29,35 +28,41 @@ const UploadPhoto = () => {
   };
 
   return (
-    <Screen contentContainerStyle={styles.screen} scrollEnabled={false} variant="modal">
+    <AuthScreen
+      scrollEnabled={false}
+      action={
+        <View style={styles.actions}>
+          <Button onPress={handlePrimaryButtonPress} variant="gold">
+            {image ? "Fortsæt" : "Upload"}
+          </Button>
+          {!image && (
+            <PressableText align="center" onPress={handleContinue} style={styles.skipLink}>
+              Fortsæt uden billede
+            </PressableText>
+          )}
+        </View>
+      }
+    >
       <AuthHeader eyebrow="Sidste trin" title="Vis dit ansigt" subtitle="Upload et profilbillede og vis, hvem du hepper på." />
       <View style={styles.content}>
-        {/* <Universe /> */}
-        <UploadAvatar image={image} isLoading={isLoading} pickImage={pickImage} />
+        <UploadAvatar image={image} isLoading={isLoading} pickImage={pickImage} variant="gold" />
       </View>
-
-      <BottomOverlay>
-        <Button onPress={handlePrimaryButtonPress} variant="gold">{image ? "Fortsæt" : "Upload"}</Button>
-        {!image && (
-          <PressableText align="center" onPress={handleContinue}>
-            Fortsæt uden billede
-          </PressableText>
-        )}
-      </BottomOverlay>
-    </Screen>
+    </AuthScreen>
   );
 };
 
 const styles = StyleSheet.create((theme) => ({
-  screen: {
-    flex: 1,
-    paddingHorizontal: theme.spacing.page.horizontal,
-    paddingTop: theme.spacing.core[250],
-  },
   content: {
-    flex: 1,
-    justifyContent: "center",
     alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: theme.spacing.core[300],
+  },
+  actions: {
+    width: "100%",
+    gap: theme.spacing.core[150],
+  },
+  skipLink: {
+    marginTop: theme.spacing.core[50],
   },
 }));
 

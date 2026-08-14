@@ -18,6 +18,9 @@ interface UploadAvatarProps {
   image?: string | null;
   isLoading: boolean;
   pickImage: () => Promise<void>;
+  /** "gold" fills the picker with the platform gold instead of the purple primary
+   *  gradient — used on the branded auth flow. */
+  variant?: "primary" | "gold";
 }
 
 export const useUploadAvatar = () => {
@@ -77,15 +80,20 @@ export const useUploadAvatar = () => {
   return { avatar: data?.avatar_url, isLoading, pickImage };
 };
 
-export const UploadAvatar = ({ style, isLoading, pickImage, image: avatar }: UploadAvatarProps) => {
+export const UploadAvatar = ({ style, isLoading, pickImage, image: avatar, variant = "primary" }: UploadAvatarProps) => {
+  const gold = variant === "gold";
   return (
-    <Pressable onPress={pickImage} style={[styles.container, style]} containerStyle={styles.outer}>
-      <Gradient.ButtonPrimary style={StyleSheet.absoluteFill} pointerEvents="none" />
+    <Pressable onPress={pickImage} style={[styles.container, gold && styles.containerGold, style]} containerStyle={styles.outer}>
+      {gold ? (
+        <View style={[StyleSheet.absoluteFill, styles.goldFill]} pointerEvents="none" />
+      ) : (
+        <Gradient.ButtonPrimary style={StyleSheet.absoluteFill} pointerEvents="none" />
+      )}
 
       <View style={styles.content}>
         {avatar && <Image source={{ uri: avatar }} style={styles.avatar} />}
-        {!avatar && !isLoading && <Icon name="CameraUp" size="xl" />}
-        {isLoading && <ActivityIndicator size="large" color={"purple-100"} style={StyleSheet.absoluteFill} />}
+        {!avatar && !isLoading && (gold ? <Icon name="CameraUp" size="xl" color="onAccent" /> : <Icon name="CameraUp" size="xl" />)}
+        {isLoading && <ActivityIndicator size="large" color={gold ? "#0D0013" : "purple-100"} style={StyleSheet.absoluteFill} />}
       </View>
     </Pressable>
   );
@@ -113,6 +121,14 @@ const styles = StyleSheet.create((theme) => ({
       overflow: "hidden",
     },
     // boxShadow: `0 -6px 10px ${core["neutral-400"]}55 inset, 0 2px 5px #ffffff99 inset, 0 1px 0px 0 rgba(0, 0, 0, 0.05), 0 1px 3px 0 ${core["neutral-600"]}11, 0 4px 8px 0 ${core["neutral-500"]}33`,
+  },
+  containerGold: {
+    borderWidth: 2,
+    borderColor: "rgba(208,174,85,0.55)",
+    _web: { boxShadow: "0 0 40px rgba(208,174,85,0.35)" as unknown as undefined },
+  },
+  goldFill: {
+    backgroundColor: "#D0AE55",
   },
   content: {
     ...StyleSheet.absoluteFillObject,

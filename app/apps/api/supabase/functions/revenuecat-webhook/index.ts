@@ -26,8 +26,16 @@ async function hasActiveEntitlement(appUserId: string, apiKey: string): Promise<
   });
   if (!r.ok) throw new Error(`RevenueCat ${r.status}: ${await r.text()}`);
   const json = await r.json();
-  const active = json?.subscriber?.entitlements?.active ?? {};
-  return typeof active[ENTITLEMENT] !== "undefined";
+  // The v1 /subscribers endpoint returns `entitlements` as a FLAT map of
+  // entitlement_id -> { expires_date, product_identifier, ... } — there is no
+  // `.active` sub-object (that shape is the client SDK / v2 API). An entitlement
+  // is active when it has no expiry (lifetime) or its expiry is in the future.
+  const entitlements = json?.subscriber?.entitlements ?? {};
+  const ent = entitlements[ENTITLEMENT];
+  const now = Date.now();
+  const inFuture = (d: string | null | undefined) => d != null && Date.parse(d) > now;
+  // Active = lifetime (no expiry), not yet expired, or still within a grace period.
+  return !!ent && (ent.expires_date == null || inFuture(ent.expires_date) || inFuture(ent.grace_period_expires_date));
 }
 
 Deno.serve(async (req) => {
