@@ -82,7 +82,7 @@ function Reset() {
   return (
     <AuthScreen
       action={
-        <Button onPress={form.handleSubmit} variant="primary" disabled={!form.field.password.valid} loading={isAwaitingResponse}>
+        <Button onPress={form.handleSubmit} variant="gold" disabled={!form.field.password.valid} loading={isAwaitingResponse}>
           Nulstil adgangskode
         </Button>
       }

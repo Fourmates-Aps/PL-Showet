@@ -77,7 +77,7 @@ function Register() {
   return (
     <AuthScreen
       action={
-        <Button onPress={form.handleSubmit} variant="primary" disabled={isSubmitDisabled} loading={isAwaitingResponse}>
+        <Button onPress={form.handleSubmit} variant="gold" disabled={isSubmitDisabled} loading={isAwaitingResponse}>
           Opret profil
         </Button>
       }

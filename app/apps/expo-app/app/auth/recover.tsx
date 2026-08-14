@@ -57,7 +57,7 @@ function Recover() {
   return (
     <AuthScreen
       action={
-        <Button onPress={form.handleSubmit} variant="primary" disabled={!form.field.email.valid} loading={isAwaitingResponse}>
+        <Button onPress={form.handleSubmit} variant="gold" disabled={!form.field.email.valid} loading={isAwaitingResponse}>
           Send link
         </Button>
       }

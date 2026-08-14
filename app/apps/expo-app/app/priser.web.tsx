@@ -50,12 +50,14 @@ const PlanCard = ({
   highlighted?: boolean;
 }) => (
   <View style={[styles.card, highlighted && styles.cardHighlighted]}>
-    {!!headline && (
-      <View style={styles.ribbon}>
-        <Text style={styles.ribbonText}>{headline}</Text>
-      </View>
-    )}
-    <Text style={styles.planTitle}>{title}</Text>
+    <View style={styles.titleRow}>
+      <Text style={styles.planTitle}>{title}</Text>
+      {!!headline && (
+        <View style={styles.ribbon}>
+          <Text style={styles.ribbonText}>{headline}</Text>
+        </View>
+      )}
+    </View>
     {!!price && (
       <View style={styles.priceRow}>
         <Text style={styles.price}>{price}</Text>
@@ -184,13 +186,23 @@ const styles = StyleSheet.create({
     borderColor: '#D0AE55',
     borderWidth: 2,
   },
+  // Title on the left, ribbon pushed to the right on the same row — so the
+  // highlighted card's rows line up with the other card's (no extra leading line).
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginBottom: 8,
+    minHeight: 26,
+  },
   ribbon: {
     alignSelf: 'flex-start',
     backgroundColor: '#D0AE55',
     borderRadius: 3,
     paddingVertical: 5,
     paddingHorizontal: 10,
-    marginBottom: 16,
   },
   ribbonText: {
     fontFamily: 'InterBold',
@@ -203,7 +215,6 @@ const styles = StyleSheet.create({
     fontSize: 22,
     color: '#FAF9FB',
     letterSpacing: 0.3,
-    marginBottom: 8,
   },
   priceRow: {
     flexDirection: 'row',

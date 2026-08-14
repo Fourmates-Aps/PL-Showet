@@ -13,7 +13,7 @@ import * as Haptics from "expo-haptics";
 
 type Variant = UnistylesVariants<typeof styles>;
 
-type ButtonVariant = "primary" | "secondary" | "tertiary";
+type ButtonVariant = "primary" | "secondary" | "tertiary" | "gold";
 
 export type ButtonProps = Pick<PressableProps, "onPress" | "disabled"> & {
   style?: StyleProp<ViewStyle>;
@@ -39,6 +39,11 @@ export const SecondaryLoading = withUnistyles(ActivityIndicator, (theme) => ({
   size: "small",
 }));
 
+export const GoldLoading = withUnistyles(ActivityIndicator, (theme) => ({
+  color: theme.color.foreground.onAccent,
+  size: "small",
+}));
+
 export const Button = ({
   style,
   variant = "primary",
@@ -55,7 +60,7 @@ export const Button = ({
     name: "ArrowRight",
     variant: "outline",
     size: size === "small" ? "xs" : "s",
-    color: disabled ? "disabled" : variant === "secondary" ? "onSecondaryButton" : "onPrimaryButton",
+    color: disabled ? "disabled" : variant === "secondary" ? "onSecondaryButton" : variant === "gold" ? "onAccent" : "onPrimaryButton",
     strokeWidth: 2.2,
     ...icon,
   };
@@ -72,6 +77,7 @@ export const Button = ({
     primary: [foreground.onDisabled, foreground.onPrimaryButton],
     secondary: [foreground.onDisabled, foreground.onSecondaryButton],
     tertiary: [foreground.disabled, foreground.primary],
+    gold: [foreground.onDisabled, foreground.onAccent],
   };
 
   const animatedDisabledOpacity = useSharedValue(disabled ? 0 : 1);
@@ -218,6 +224,8 @@ export const Button = ({
           </Animated.View>
         )}
 
+        {variant === "gold" && <Animated.View style={[styles.background, styles.goldBackground, { opacity: animatedDisabledOpacity }]} />}
+
         <View style={styles.content}>
           {!!children && (
             <Animated.Text style={[styles.text, animatedTextStyle]} maxFontSizeMultiplier={font.multiplier.heading}>
@@ -230,7 +238,7 @@ export const Button = ({
               <Animated.View style={[styles.icon, { opacity: animatedIconOpacity }]}>{iconProps.name && <Icon {...iconProps} />}</Animated.View>
 
               <Animated.View style={[styles.icon, { opacity: animatedLoadingIconOpacity }]}>
-                {variant === "primary" ? <PrimaryLoading /> : <SecondaryLoading />}
+                {variant === "gold" ? <GoldLoading /> : variant === "primary" ? <PrimaryLoading /> : <SecondaryLoading />}
               </Animated.View>
             </View>
           )}
@@ -273,6 +281,10 @@ const styles = StyleSheet.create((theme) => ({
     ...StyleSheet.absoluteFillObject,
     borderRadius: theme.dimension.borderRadius.round,
     // borderCurve: "continuous",
+  },
+  // Solid platform gold (matches the landing / priser CTAs), for the auth flow.
+  goldBackground: {
+    backgroundColor: "#D0AE55",
   },
   text: {
     fontFamily: theme.font.family.Anton,

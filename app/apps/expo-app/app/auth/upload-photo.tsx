@@ -37,7 +37,7 @@ const UploadPhoto = () => {
       </View>
 
       <BottomOverlay>
-        <Button onPress={handlePrimaryButtonPress}>{image ? "Fortsæt" : "Upload"}</Button>
+        <Button onPress={handlePrimaryButtonPress} variant="gold">{image ? "Fortsæt" : "Upload"}</Button>
         {!image && (
           <PressableText align="center" onPress={handleContinue}>
             Fortsæt uden billede

@@ -117,12 +117,14 @@ function WebPaywall() {
               const isBuying = buying === item.value;
               return (
                 <View key={item.value} style={[styles.planCard, highlighted && styles.planCardHighlighted]}>
-                  {!!item.headline && (
-                    <View style={styles.ribbon}>
-                      <Text style={styles.ribbonText}>{item.headline}</Text>
-                    </View>
-                  )}
-                  <Text style={styles.planTitle}>{item.title}</Text>
+                  <View style={styles.titleRow}>
+                    <Text style={styles.planTitle}>{item.title}</Text>
+                    {!!item.headline && (
+                      <View style={styles.ribbon}>
+                        <Text style={styles.ribbonText}>{item.headline}</Text>
+                      </View>
+                    )}
+                  </View>
                   <View style={styles.priceRow}>
                     <Text style={styles.planPrice}>{item.extra}</Text>
                     <Text style={styles.priceUnit}>/ måned</Text>
@@ -258,9 +260,11 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   planCardHighlighted: { borderColor: GOLD, borderWidth: 2 },
-  ribbon: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 10, marginBottom: 14 },
+  // Title on the left, ribbon pushed right on the same row (aligns both cards).
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12, marginBottom: 8, minHeight: 26 },
+  ribbon: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 10 },
   ribbonText: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 0.4, color: DARK },
-  planTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD, marginBottom: 8 },
+  planTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD },
   priceRow: { flexDirection: "row", alignItems: "flex-end", gap: 6 },
   planPrice: { fontFamily: "Anton", fontSize: 34, color: CLOUD, lineHeight: 38 },
   priceUnit: { fontFamily: "Inter", fontSize: 14, color: "rgba(250,249,251,0.5)", marginBottom: 5 },
