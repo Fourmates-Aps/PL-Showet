@@ -53,6 +53,7 @@ type MembershipQueryKey =
 type TravelQueryKey =
   'travel_deals' |
   'club_backgrounds' |
+  'travel_club_backgrounds' |
   'discount_codes' |
   'draws';
 

@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { IconLock, IconPlane, IconX } from "@tabler/icons-react-native";
 import { TravelDeal, TravelLeague, useTravelDeals } from "@/api/travel";
+import { useTravelClubBackgrounds } from "@/api/clubBackgrounds";
 import { getClub } from "@/utils/getClub";
 import { track } from "@/tracking";
 
@@ -41,7 +42,7 @@ const LEAGUES: { key: TravelLeague; label: string }[] = [
 ];
 
 // ── Trip card — club-coloured, like the digital membership card ───────────────
-const TripCard = ({ trip, isMember }: { trip: TravelDeal; isMember: boolean }) => {
+const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: boolean; teamBg?: string }) => {
   const home = getClub(trip.homeTeam);
   const gradient = (home?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
   const fg = home?.colors.foreground ?? CLOUD;
@@ -52,6 +53,9 @@ const TripCard = ({ trip, isMember }: { trip: TravelDeal; isMember: boolean }) =
     <View style={styles.tripCard}>
       <View style={styles.tripTop}>
         <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
+        {/* Admin-set per-team background (wide banner). A deal-specific image, if
+            present, still wins by rendering on top. */}
+        {!!teamBg && <Image source={{ uri: teamBg }} style={[StyleSheet.absoluteFillObject, styles.tripImg]} resizeMode="cover" />}
         {!!trip.image && <Image source={{ uri: trip.image }} style={[StyleSheet.absoluteFillObject, styles.tripImg]} resizeMode="cover" />}
         <LinearGradient
           colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.45)"]}
@@ -133,6 +137,7 @@ const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPr
 
 export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean; isDesktop?: boolean }) => {
   const { data: deals = [], isLoading } = useTravelDeals();
+  const { data: teamBgs = {} } = useTravelClubBackgrounds();
   const [league, setLeague] = useState<TravelLeague | null>(null);
   const [team, setTeam] = useState<string | null>(null);
 
@@ -187,7 +192,7 @@ export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean;
         <View style={styles.grid}>
           {results.map((trip) => (
             <View key={trip.id} style={[styles.gridItem, isDesktop && styles.gridItemDesktop]}>
-              <TripCard trip={trip} isMember={isMember} />
+              <TripCard trip={trip} isMember={isMember} teamBg={teamBgs[trip.homeTeam]} />
             </View>
           ))}
         </View>

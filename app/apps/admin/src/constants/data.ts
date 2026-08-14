@@ -62,6 +62,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Rejser Backgrounds',
+    url: '/dashboard/rejser/backgrounds',
+    icon: 'media',
+    shortcut: ['n', 'j'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Fixtures',
     url: '/dashboard/fixtures',
     icon: 'trophy',
