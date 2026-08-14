@@ -1,6 +1,7 @@
 import { Image, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { useScrollFade } from '@/components/landing/useScrollFade';
+import { useMembershipBenefits } from '@/api/membershipBenefits';
 
 const GOLD = '#D0AE55';
 
@@ -9,6 +10,8 @@ const GOLD = '#D0AE55';
 // object shows on the dark card; photos default to 'cover'.
 type Benefit = { image: string; text: string; fit?: 'cover' | 'contain'; scale?: number };
 
+// Fallback shown until the admin-managed `membership_benefits` table loads (or
+// when it is empty). Keeps parity with the seeded rows.
 const BENEFITS: Benefit[] = [
   { image: '/images/app/pls-hosts.png', text: 'Adgang til alt eksklusivt indhold – både på lyd & video.' },
   { image: '/images/app/win-shirts.png', text: 'Deltagelse i lodtrækninger om fodboldtrøjer – hver uge!' },
@@ -22,6 +25,9 @@ export const MemberBenefits = () => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
+  const { data: managed } = useMembershipBenefits();
+  const benefits: Benefit[] = managed && managed.length > 0 ? managed : BENEFITS;
+
   const panelRef = useScrollFade({ y: 32 });
 
   return (
@@ -32,8 +38,8 @@ export const MemberBenefits = () => {
         </Text>
 
         <View style={styles.cardsRow}>
-          {BENEFITS.map((b, i) => (
-            <View key={b.text} style={[styles.card, isDesktop && styles.cardDesktop]}>
+          {benefits.map((b, i) => (
+            <View key={`${b.text}-${i}`} style={[styles.card, isDesktop && styles.cardDesktop]}>
               <View style={styles.imageWrap}>
                 <Image
                   source={{ uri: b.image }}

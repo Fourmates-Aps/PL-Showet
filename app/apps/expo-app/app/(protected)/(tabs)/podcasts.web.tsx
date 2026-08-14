@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useContent } from "@/api/content";
 import { usePodcastCategories } from "@/api/podcastCategories";
 import { useUserProfile } from "@/api/profile";
@@ -107,26 +107,10 @@ const CATEGORY_FALLBACK = "/images/app/pls-hosts.png";
 
 const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) => {
   const [open, setOpen] = useState(false);
-  const wrapRef = useRef<View | null>(null);
   const current = SORTS.find((s) => s.key === value);
 
-  // Close on clicks outside the menu. Ref-contains check instead of a blanket
-  // document handler — the toggle button lives inside the wrap, so its own
-  // clicks never fight the outside-close (which previously left `open` stuck).
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = (e: MouseEvent) => {
-      const node = wrapRef.current as unknown as HTMLElement | null;
-      const inside = !!(node && e.target instanceof Node && node.contains(e.target));
-      console.log("[SORTDBG] onDoc target=", (e.target as HTMLElement)?.tagName, "nodeOk=", !!node, "inside=", inside);
-      if (node && e.target instanceof Node && !node.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("click", onDoc);
-    return () => document.removeEventListener("click", onDoc);
-  }, [open]);
-
   return (
-    <View ref={wrapRef} style={styles.sortWrap}>
+    <View style={styles.sortWrap}>
       <Pressable style={styles.sortBtn} onPress={() => setOpen((o) => !o)}>
         <IconArrowsSort size={15} color={GRAY} />
         <Text style={styles.sortBtnText}>{current?.label}</Text>
@@ -134,25 +118,30 @@ const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) 
       </Pressable>
 
       {open && (
-        <View style={styles.sortMenu}>
-          {SORTS.map((s) => {
-            const active = s.key === value;
-            return (
-              <Pressable
-                key={s.key}
-                style={styles.sortItem}
-                onPress={() => {
-                  console.log("[SORTDBG] item onPress ->", s.key);
-                  onChange(s.key);
-                  setOpen(false);
-                }}
-              >
-                <Text style={[styles.sortItemText, active && styles.sortItemTextActive]}>{s.label}</Text>
-                {active && <IconCheck size={15} color={GOLD} />}
-              </Pressable>
-            );
-          })}
-        </View>
+        <>
+          {/* Full-viewport backdrop closes the menu on any outside click.
+              Reliable on RN-Web (unlike a document listener + ref.contains,
+              which mis-reported the ref as an ancestor of the portaled menu). */}
+          <Pressable style={styles.sortBackdrop} onPress={() => setOpen(false)} />
+          <View style={styles.sortMenu}>
+            {SORTS.map((s) => {
+              const active = s.key === value;
+              return (
+                <Pressable
+                  key={s.key}
+                  style={styles.sortItem}
+                  onPress={() => {
+                    onChange(s.key);
+                    setOpen(false);
+                  }}
+                >
+                  <Text style={[styles.sortItemText, active && styles.sortItemTextActive]}>{s.label}</Text>
+                  {active && <IconCheck size={15} color={GOLD} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
       )}
     </View>
   );
@@ -500,6 +489,10 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: 12,
     marginBottom: 16,
+    // Own stacking context above the filter row + grid, so the open sort menu
+    // (anchored inside this row) paints over them instead of behind.
+    position: "relative",
+    zIndex: 100,
   },
   searchBox: {
     flexDirection: "row",
@@ -525,7 +518,17 @@ const styles = StyleSheet.create({
   },
   sortWrap: {
     position: "relative",
-    zIndex: 20,
+    // Lift the whole control (and its menu/backdrop children) above the grid,
+    // which otherwise paints over the lower sort options.
+    zIndex: 1000,
+  },
+  sortBackdrop: {
+    _web: { position: "fixed" as any },
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    zIndex: 40,
   },
   sortBtn: {
     flexDirection: "row",
@@ -554,7 +557,7 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     borderRadius: 10,
     paddingVertical: 6,
-    zIndex: 30,
+    zIndex: 50,
     _web: { boxShadow: "0 12px 32px rgba(0,0,0,0.5)" as any },
   },
   sortItem: {

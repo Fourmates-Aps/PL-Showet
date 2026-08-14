@@ -94,6 +94,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Membership Benefits',
+    url: '/dashboard/membership/benefits',
+    icon: 'gift',
+    shortcut: ['n', 'y'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Rabatkoder',
     url: '/dashboard/rabatkoder',
     icon: 'billing',
