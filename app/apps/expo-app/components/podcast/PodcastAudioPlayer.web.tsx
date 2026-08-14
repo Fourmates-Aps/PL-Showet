@@ -53,6 +53,9 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
   const [previewEnded, setPreviewEnded] = useState(false);
   const [scrubbing, setScrubbing] = useState(false);
   const [token, setToken] = useState<string | undefined>();
+  // Mobile-first: phones get tighter spacing, smaller transport, and drop the
+  // volume slider (hardware volume covers it) so the row never overflows.
+  const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.innerWidth < 600);
 
   const isPreviewLocked = !entitled && !!episode.premium;
   const seekMax = isPreviewLocked ? PREVIEW_SECONDS : duration || 0;
@@ -88,6 +91,13 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     el.volume = volume;
     el.muted = muted || volume === 0;
   }, [volume, muted]);
+
+  /* Track phone width for the mobile-first layout. */
+  useEffect(() => {
+    const onResize = () => setIsPhone(window.innerWidth < 600);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   /* Keep the preview-ended ref in sync for the (stable) MediaSession handlers. */
   useEffect(() => {
@@ -240,10 +250,10 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
   const effectiveVolume = muted ? 0 : volume;
   const VolIcon = effectiveVolume === 0 ? IconVolume3 : effectiveVolume < 0.5 ? IconVolume2 : IconVolume;
 
-  const ART = "clamp(200px, 46vw, 280px)";
+  const ART = "clamp(168px, 52vw, 280px)";
 
   return (
-    <div style={styles.card}>
+    <div style={{ ...styles.card, padding: isPhone ? "26px 14px" : "40px 24px", gap: isPhone ? 18 : 26 }}>
       <style>{`
         @keyframes plsSonar { 0% { transform: translate(-50%, -50%) scale(0.72); opacity: 0.55; } 100% { transform: translate(-50%, -50%) scale(1.9); opacity: 0; } }
         @keyframes plsArtPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
@@ -298,6 +308,10 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
               animation: `plsSonar 2.8s ease-out ${i * 0.9}s infinite`,
               animationPlayState: isPlaying ? "running" : "paused",
               opacity: isPlaying ? undefined : 0,
+              // Decorative only — never intercept clicks. When scaled to 1.9× the
+              // ring's box reaches over the scrubber/transport and would otherwise
+              // eat their pointer events (freezing the controls, esp. when paused).
+              pointerEvents: "none",
             }}
           />
         ))}
@@ -311,6 +325,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
             filter: "blur(8px)",
             animation: "plsGlowSpin 9s linear infinite",
             animationPlayState: isPlaying ? "running" : "paused",
+            pointerEvents: "none",
           }}
         />
         <img
@@ -382,48 +397,67 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
         <span style={styles.time}>{fmt(seekMax)}</span>
       </div>
 
-      {/* Transport. */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", rowGap: 14, gap: 20, width: "100%", maxWidth: 520 }}>
+      {/* Transport. Mobile-first: tighter gaps + smaller play button on phones. */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexWrap: "wrap",
+          rowGap: 12,
+          gap: isPhone ? 8 : 20,
+          width: "100%",
+          maxWidth: 520,
+        }}
+      >
         <button type="button" onClick={cycleSpeed} aria-label="Afspilningshastighed" style={styles.speedBtn}>
           {`${speed}×`}
         </button>
         <button type="button" onClick={() => skip(-15)} aria-label="15 sekunder tilbage" style={styles.iconBtn}>
-          <IconRewindBackward15 size={30} color={GOLD_SOFT} />
+          <IconRewindBackward15 size={isPhone ? 26 : 30} color={GOLD_SOFT} />
         </button>
-        <button type="button" onClick={togglePlay} aria-label={previewEnded ? "Bliv medlem" : isPlaying ? "Pause" : "Afspil"} style={styles.playBtn}>
+        <button
+          type="button"
+          onClick={togglePlay}
+          aria-label={previewEnded ? "Bliv medlem" : isPlaying ? "Pause" : "Afspil"}
+          style={{ ...styles.playBtn, width: isPhone ? 62 : 74, height: isPhone ? 62 : 74 }}
+        >
           {previewEnded ? (
             "🔒"
           ) : isLoading ? (
             "…"
           ) : isPlaying ? (
-            <IconPlayerPauseFilled size={28} color="#130019" />
+            <IconPlayerPauseFilled size={isPhone ? 24 : 28} color="#130019" />
           ) : (
-            <IconPlayerPlayFilled size={28} color="#130019" />
+            <IconPlayerPlayFilled size={isPhone ? 24 : 28} color="#130019" />
           )}
         </button>
         <button type="button" onClick={() => skip(15)} aria-label="15 sekunder frem" style={styles.iconBtn}>
-          <IconRewindForward15 size={30} color={GOLD_SOFT} />
+          <IconRewindForward15 size={isPhone ? 26 : 30} color={GOLD_SOFT} />
         </button>
 
-        {/* Volume */}
+        {/* Volume — mute toggle always; the slider is desktop-only (phones use
+            hardware volume, and dropping it keeps the transport on one row). */}
         <div style={styles.volumeGroup}>
-          <button type="button" onClick={toggleMute} aria-label="Lyd til/fra" style={styles.iconBtnSmall}>
+          <button type="button" onClick={toggleMute} aria-label="Lyd til/fra" style={styles.iconBtn}>
             <VolIcon size={22} color={GOLD_SOFT} />
           </button>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={effectiveVolume}
-            onChange={(e) => {
-              const v = Number(e.target.value);
-              setVolume(v);
-              setMuted(v === 0);
-            }}
-            style={styles.volumeRange}
-            aria-label="Lydstyrke"
-          />
+          {!isPhone && (
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.05}
+              value={effectiveVolume}
+              onChange={(e) => {
+                const v = Number(e.target.value);
+                setVolume(v);
+                setMuted(v === 0);
+              }}
+              style={styles.volumeRange}
+              aria-label="Lydstyrke"
+            />
+          )}
         </div>
       </div>
     </div>
@@ -446,9 +480,9 @@ const styles: Record<string, CSSProperties> = {
   time: { fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" },
   speedBtn: {
     minWidth: 46,
-    height: 34,
+    height: 40,
     border: "1px solid rgba(223,181,12,0.5)",
-    borderRadius: 17,
+    borderRadius: 20,
     background: "transparent",
     color: GOLD_SOFT,
     cursor: "pointer",

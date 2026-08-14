@@ -25,7 +25,7 @@ const PREVIEW_SECONDS = 30;
 const ACCENT = "#FF3366";
 const IDLE_MS = 2600;
 const WIDE_BP = 960;
-const PHONE_BP = 600;
+const PHONE_BP = 700;
 
 const fmt = (input: number) => {
   const s = Number.isFinite(input) && input > 0 ? input : 0;
