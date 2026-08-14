@@ -26,9 +26,9 @@ export default function ShopComingSoon() {
         </View>
 
         <Text style={[styles.title, isDesktop && styles.titleDesktop]}>Shoppen åbner snart</Text>
-        <Text style={styles.subtitle}>
+        {/* <Text style={styles.subtitle}>
           Vi er ved at gøre PL Showet-shoppen klar. Snart kan du få fat i officielle varer her — hold øje!
-        </Text>
+        </Text> */}
       </View>
     </ScrollView>
   );

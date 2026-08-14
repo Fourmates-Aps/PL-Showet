@@ -22,7 +22,9 @@ import { videoHlsConfig } from "@/utils/hlsConfig";
 
 /** Free preview length (seconds) for premium episodes on the public route. */
 const PREVIEW_SECONDS = 30;
-const ACCENT = "#FF3366";
+// Brand gold — matches the sibling audio player and the platform's design language
+// (was an off-brand red/pink).
+const ACCENT = "#DFB50C";
 const IDLE_MS = 2600;
 const WIDE_BP = 960;
 const PHONE_BP = 600;
@@ -711,11 +713,11 @@ const styles: Record<string, CSSProperties> = {
     position: "absolute",
     inset: 0,
     borderRadius: "50%",
-    background: `conic-gradient(from 90deg, rgba(255,51,102,0) 6%, ${ACCENT} 94%, ${ACCENT} 100%)`,
+    background: `conic-gradient(from 90deg, rgba(223,181,12,0) 6%, ${ACCENT} 94%, ${ACCENT} 100%)`,
     WebkitMask: "radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px))",
     mask: "radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 4px))",
     animation: "vp-spin .9s linear infinite",
-    filter: `drop-shadow(0 0 7px rgba(255,51,102,0.45))`,
+    filter: `drop-shadow(0 0 7px rgba(223,181,12,0.45))`,
   },
   loaderMark: {
     width: 34,

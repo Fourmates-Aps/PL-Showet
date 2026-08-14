@@ -1,7 +1,5 @@
 import { useContent } from "@/api/content";
 import { useUserProfile } from "@/api/profile";
-import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
-import { hasVideo, useVideoOverlay } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
 import { MembershipCard } from "@/components/member/MembershipCard";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
@@ -128,8 +126,6 @@ const EpisodeCard = ({
 export default function HomeFeed() {
   const { data: rawItems = [], isLoading } = useContent();
   const { data: profile } = useUserProfile();
-  const mediaPlayer = useMediaPlayer();
-  const videoOverlay = useVideoOverlay();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const isMember = !!profile?.is_member;
@@ -158,11 +154,9 @@ export default function HomeFeed() {
 
   const handlePlay = (item: Episode | Collection) => {
     const episode = isEpisode(item) ? item : item.episodes[0];
-    if (!episode) return;
-    // Video episodes open the full player; audio keeps the docked bar.
-    if (hasVideo(episode)) return videoOverlay.openVideo(episode);
-    /* Queue the shown episodes so playback continues after this one. */
-    mediaPlayer.load(episode, { queue: contentItems });
+    // Open the dedicated episode page (the new audio/video player with the 30s
+    // preview paywall) — same as the Podcasts list, instead of the old docked bar.
+    if (episode) router.push(`/episode/${episode.id}` as any);
   };
 
   if (isLoading) return <View style={styles.page} />;
