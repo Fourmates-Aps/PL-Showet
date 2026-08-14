@@ -1,6 +1,6 @@
 import Hls from "hls.js";
 import { CSSProperties, PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import {
   IconCheck,
   IconMaximize,
@@ -25,7 +25,7 @@ const PREVIEW_SECONDS = 30;
 const ACCENT = "#FF3366";
 const IDLE_MS = 2600;
 const WIDE_BP = 960;
-const PHONE_BP = 700;
+const PHONE_BP = 600;
 
 const fmt = (input: number) => {
   const s = Number.isFinite(input) && input > 0 ? input : 0;
@@ -190,6 +190,17 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
   useEffect(() => {
     previewEndedRef.current = previewEnded;
   }, [previewEnded]);
+
+  /* Stop playback when navigating away — the screen can stay mounted on web, so
+     pause on blur to avoid a backgrounded episode playing over the next one.
+     Background-tab playback (MediaSession) is unaffected. */
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        videoRef.current?.pause();
+      };
+    }, []),
+  );
 
   /* Push now-playing metadata to the OS (lock screen / notification / media keys)
      so the audio keeps playing — with controls — when the tab is backgrounded. */

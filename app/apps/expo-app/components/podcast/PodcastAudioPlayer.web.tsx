@@ -8,7 +8,8 @@ import {
   IconVolume2,
   IconVolume3,
 } from "@tabler/icons-react-native";
-import { CSSProperties, useEffect, useRef, useState } from "react";
+import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import type { Episode } from "@/types/Content";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
@@ -98,6 +99,18 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
+
+  /* Stop playback when navigating away. On web the episode screen can stay
+     mounted (expo-router keeps it), so an unmount cleanup isn't enough — pausing
+     on blur prevents two episodes from playing at once. Background-tab playback
+     (MediaSession) is unaffected; this only fires on in-app screen changes. */
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        audioRef.current?.pause();
+      };
+    }, []),
+  );
 
   /* Keep the preview-ended ref in sync for the (stable) MediaSession handlers. */
   useEffect(() => {
