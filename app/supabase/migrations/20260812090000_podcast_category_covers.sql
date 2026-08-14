@@ -8,7 +8,7 @@ create table if not exists public.podcast_category_covers (
   updated_at timestamptz not null default now()
 );
 
-alter table public.podcast_category_covers enable row level security;
+drop table if exists public.podcast_category_covers; 
 
 -- Cover art is public — anyone signed in (or anon) may read it.
 drop policy if exists "podcast_category_covers_read" on public.podcast_category_covers;

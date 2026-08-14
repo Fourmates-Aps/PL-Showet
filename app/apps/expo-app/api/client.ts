@@ -47,6 +47,9 @@ type ConfigQueryKey =
 type NotificationQueryKey =
   'notifications';
 
+type MembershipQueryKey =
+  'membership_benefits';
+
 type TravelQueryKey =
   'travel_deals' |
   'club_backgrounds' |
@@ -60,6 +63,7 @@ export type QueryKey = [
   ContentQueryKey |
   ConfigQueryKey |
   NotificationQueryKey |
+  MembershipQueryKey |
   TravelQueryKey,
   ...ReadonlyArray<unknown>
 ];

@@ -14,7 +14,7 @@ const ITEMS = [
   },
   {
     q: 'Hvor finder jeg podcasten?',
-    a: 'I appen, på Spotify og Apple Podcasts — ny episode hver uge.',
+    a: 'Direkte i appen og på hjemmesiden — ny episode hver uge.',
   },
   {
     q: 'Virker det i browseren?',

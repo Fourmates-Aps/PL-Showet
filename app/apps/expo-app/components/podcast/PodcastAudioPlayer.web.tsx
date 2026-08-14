@@ -1,5 +1,13 @@
 import Hls from "hls.js";
-import { IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
+import {
+  IconPlayerPauseFilled,
+  IconPlayerPlayFilled,
+  IconRewindBackward15,
+  IconRewindForward15,
+  IconVolume,
+  IconVolume2,
+  IconVolume3,
+} from "@tabler/icons-react-native";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import type { Episode } from "@/types/Content";
@@ -33,12 +41,15 @@ interface Props {
 export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
   const audioRef = useRef<HTMLAudioElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const previewEndedRef = useRef(false);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
   const [token, setToken] = useState<string | undefined>();
 
@@ -68,6 +79,97 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     const el = audioRef.current;
     if (el && Number.isFinite(speed) && speed > 0) el.playbackRate = speed;
   }, [speed, episode.id]);
+
+  /* Reflect volume/mute onto the element. */
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el) return;
+    el.volume = volume;
+    el.muted = muted || volume === 0;
+  }, [volume, muted]);
+
+  /* Keep the preview-ended ref in sync for the (stable) MediaSession handlers. */
+  useEffect(() => {
+    previewEndedRef.current = previewEnded;
+  }, [previewEnded]);
+
+  /* Push now-playing metadata to the OS (lock screen / notification / media keys). */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new window.MediaMetadata({
+        title: episode.title ?? "PL Showet",
+        artist: "PL Showet",
+        album: episode.tag ?? "Podcast",
+        artwork: artwork ? [{ src: artwork, sizes: "512x512", type: "image/jpeg" }] : [],
+      });
+    } catch {
+      /* MediaMetadata unsupported — controls still work without artwork. */
+    }
+  }, [episode.id, episode.title, episode.tag, artwork]);
+
+  /* Wire lock-screen transport controls. Handlers read the live <audio> element
+     (+ a ref for preview state) so they never go stale. Registered per source. */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    const ms = navigator.mediaSession;
+
+    const clampSeek = (t: number) => (isPreviewLocked ? Math.min(Math.max(0, t), PREVIEW_SECONDS) : Math.max(0, t));
+    const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+      try {
+        ms.setActionHandler(action, handler);
+      } catch {
+        /* Some UAs don't support every action — ignore. */
+      }
+    };
+
+    set("play", () => {
+      const el = audioRef.current;
+      if (el && !previewEndedRef.current) el.play().catch(() => {});
+    });
+    set("pause", () => audioRef.current?.pause());
+    set("seekbackward", (details) => {
+      const el = audioRef.current;
+      if (el) el.currentTime = clampSeek((el.currentTime || 0) - (details.seekOffset || 15));
+    });
+    set("seekforward", (details) => {
+      const el = audioRef.current;
+      if (el) el.currentTime = clampSeek((el.currentTime || 0) + (details.seekOffset || 15));
+    });
+    set("seekto", (details) => {
+      const el = audioRef.current;
+      if (el && typeof details.seekTime === "number") el.currentTime = clampSeek(details.seekTime);
+    });
+
+    return () => {
+      // Release handlers when this player unmounts so a stale lock-screen widget
+      // can't drive a torn-down <audio>.
+      (["play", "pause", "seekbackward", "seekforward", "seekto"] as MediaSessionAction[]).forEach((a) => set(a, null));
+    };
+  }, [episode.id, isPreviewLocked]);
+
+  /* Reflect play/pause state to the OS widget. */
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    navigator.mediaSession.playbackState = isPlaying ? "playing" : "paused";
+  }, [isPlaying]);
+
+  /* Report playback position so the lock-screen scrubber tracks progress. */
+  const updatePositionState = () => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+    const el = audioRef.current;
+    const d = el?.duration;
+    if (!el || !Number.isFinite(d) || !d || d <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: d,
+        position: Math.min(el.currentTime, d),
+        playbackRate: el.playbackRate || 1,
+      });
+    } catch {
+      /* Ignore invalid-state races (e.g. duration changing mid-call). */
+    }
+  };
 
   /* Attach HLS when the source changes. */
   useEffect(() => {
@@ -117,6 +219,17 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
   };
 
+  const toggleMute = () => {
+    setMuted((m) => {
+      const next = !m;
+      if (!next && volume === 0) setVolume(0.5);
+      return next;
+    });
+  };
+
+  const effectiveVolume = muted ? 0 : volume;
+  const VolIcon = effectiveVolume === 0 ? IconVolume3 : effectiveVolume < 0.5 ? IconVolume2 : IconVolume;
+
   const ART = "clamp(200px, 46vw, 280px)";
 
   return (
@@ -137,7 +250,10 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
         onPause={() => setIsPlaying(false)}
         onWaiting={() => setIsLoading(true)}
         onCanPlay={() => setIsLoading(false)}
-        onDurationChange={(e) => setDuration((e.target as HTMLAudioElement).duration)}
+        onDurationChange={(e) => {
+          setDuration((e.target as HTMLAudioElement).duration);
+          updatePositionState();
+        }}
         onTimeUpdate={(e) => {
           const el = e.target as HTMLAudioElement;
           const t = el.currentTime;
@@ -150,6 +266,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
             return;
           }
           setProgress(t);
+          updatePositionState();
         }}
       />
 
@@ -243,7 +360,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
       </div>
 
       {/* Transport. */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 24 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", rowGap: 14, gap: 20, width: "100%", maxWidth: 520 }}>
         <button type="button" onClick={cycleSpeed} aria-label="Afspilningshastighed" style={styles.speedBtn}>
           {`${speed}×`}
         </button>
@@ -251,12 +368,40 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
           <IconRewindBackward15 size={30} color={GOLD_SOFT} />
         </button>
         <button type="button" onClick={togglePlay} aria-label={previewEnded ? "Bliv medlem" : isPlaying ? "Pause" : "Afspil"} style={styles.playBtn}>
-          {previewEnded ? "🔒" : isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+          {previewEnded ? (
+            "🔒"
+          ) : isLoading ? (
+            "…"
+          ) : isPlaying ? (
+            <IconPlayerPauseFilled size={28} color="#130019" />
+          ) : (
+            <IconPlayerPlayFilled size={28} color="#130019" />
+          )}
         </button>
         <button type="button" onClick={() => skip(15)} aria-label="15 sekunder frem" style={styles.iconBtn}>
           <IconRewindForward15 size={30} color={GOLD_SOFT} />
         </button>
-        <span style={{ minWidth: 46 }} />
+
+        {/* Volume */}
+        <div style={styles.volumeGroup}>
+          <button type="button" onClick={toggleMute} aria-label="Lyd til/fra" style={styles.iconBtnSmall}>
+            <VolIcon size={22} color={GOLD_SOFT} />
+          </button>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={effectiveVolume}
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              setVolume(v);
+              setMuted(v === 0);
+            }}
+            style={styles.volumeRange}
+            aria-label="Lydstyrke"
+          />
+        </div>
       </div>
     </div>
   );
@@ -296,6 +441,27 @@ const styles: Record<string, CSSProperties> = {
     height: 48,
     border: "none",
     background: "transparent",
+    cursor: "pointer",
+  },
+  iconBtnSmall: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 34,
+    height: 34,
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+    padding: 0,
+  },
+  volumeGroup: {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+  },
+  volumeRange: {
+    width: 68,
+    accentColor: GOLD,
     cursor: "pointer",
   },
   playBtn: {
