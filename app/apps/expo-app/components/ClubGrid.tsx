@@ -1,19 +1,12 @@
-import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web club picker uses RN primitives directly.
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
-import { Image } from "@/components/Image";
 import { ClubName, clubs } from "@/types/club";
 import { useUpdateUserProfile, useUserProfile } from "@/api/profile";
 
-const PANEL = "#1C1625";
 const GOLD = "#F2C94C";
 const BORDER = "rgba(255,255,255,0.08)";
-
-// Clubs with no real crest asset — their `logo` is the app-icon placeholder, so
-// render their letters instead of the (wrong) PL Showet lion.
-const NO_CREST = new Set<ClubName>(["COV", "HUL"]);
 
 // The favourite-team picker set + display names (as specified by the product owner).
 const TEAMS: { code: ClubName; name: string }[] = [
@@ -52,10 +45,9 @@ const ClubTile = ({
   tileWidth: string;
   onPress: () => void;
 }) => {
-  // Fall back to the club's letters when there's no crest, or the image fails.
-  const [failed, setFailed] = useState(false);
-  const showLetters = NO_CREST.has(code) || failed;
-
+  // Every club is shown by its brand colours (gradient + code) rather than a
+  // crest — several clubs have no real badge asset, so this keeps the picker
+  // consistent (the treatment we already used for Coventry & Hull).
   const club = clubs[code];
   const gradient = (club.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
   const fg = club.colors.foreground ?? GOLD;
@@ -63,14 +55,8 @@ const ClubTile = ({
   return (
     <Pressable style={[styles.tile, { width: tileWidth as any }]} onPress={onPress}>
       <View style={[styles.crestBox, active && styles.crestBoxActive]}>
-        {showLetters ? (
-          <>
-            <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
-            <Text style={[styles.letters, { color: fg }]}>{code}</Text>
-          </>
-        ) : (
-          <Image source={club.logo} style={styles.logo} contentFit="contain" onError={() => setFailed(true)} />
-        )}
+        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
+        <Text style={[styles.letters, { color: fg }]}>{code}</Text>
       </View>
       <Text style={styles.name} numberOfLines={1}>
         {name}
@@ -117,7 +103,6 @@ const styles = StyleSheet.create({
   crestBox: {
     width: "100%",
     aspectRatio: 1,
-    backgroundColor: PANEL,
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 14,
@@ -127,7 +112,6 @@ const styles = StyleSheet.create({
     _web: { transition: "border-color 0.15s ease" as any },
   },
   crestBoxActive: { borderColor: GOLD, borderWidth: 2 },
-  logo: { width: "58%", height: "58%" },
   letters: { fontFamily: "Anton", fontSize: 30, letterSpacing: 1, position: "relative" },
   name: { fontFamily: "InterSemiBold", fontSize: 11.5, letterSpacing: 0.3, color: GOLD, textAlign: "center" },
 });

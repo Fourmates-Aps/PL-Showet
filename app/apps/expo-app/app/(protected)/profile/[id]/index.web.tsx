@@ -1,0 +1,412 @@
+import { useFixturesLifetimeStats, useFixturesMatches, useFixturesRounds, useFixturesSeason, useFixturesStats } from "@/api/fixtures";
+import { useFollowing, useFollowProfile, useProfile, useUnfollowProfile, useUserProfile } from "@/api/profile";
+import { Avatar } from "@/components/Avatar";
+import { MembersIcon } from "@/components/MembersIcon";
+import { ProfileMatches } from "@/components/profile/ProfileMatches";
+import { FixturesRound, FixturesStats } from "@/types/Fixtures";
+import { clubs } from "@/types/club";
+import { useRouteId } from "@/utils/useRouteId";
+import { useSelectSeason } from "@/utils/useSelectSeason";
+import { IconArrowLeft, IconArrowRight, IconCheck, IconPlus, IconX } from "@tabler/icons-react-native";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+// eslint-disable-next-line no-restricted-imports -- web-only branded screen uses RN primitives + Text directly, matching the sibling account/success/landing web screens.
+import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+
+const DARK = "#0E0A16";
+const PANEL = "#1C1625";
+const GOLD = "#F2C94C";
+const GRAY = "#9CA3AF";
+const CLOUD = "#FAF9FB";
+const BORDER = "rgba(255,255,255,0.08)";
+const GOLD_SOFT = "rgba(242,201,76,0.12)";
+
+/** Mirrors StatsOverview.getStats — resolve the stat row for the selected round,
+ * falling back to the next round when the newest one has no data yet. */
+const getStats = (roundIndex: number, rounds?: FixturesRound[], stats?: FixturesStats[]): FixturesStats | null => {
+  if (!rounds || !stats) return null;
+  const round = rounds[roundIndex];
+  if (!round) return null;
+  const data = stats.find((s) => s.round_number === round.number && s.season_id === round.season_id);
+  if (!data && roundIndex === 0) {
+    const fallback = getStats(roundIndex + 1, rounds, stats);
+    if (!fallback) return null;
+    return { ...fallback, rank: 0 };
+  }
+  return data ?? null;
+};
+
+/** Branded follow toggle — same follow/unfollow logic as components/profile/FollowButton,
+ * restyled for the dark hero. Hides on your own profile. */
+function FollowPill({ profileId }: { profileId: string | null }) {
+  const { data: profile } = useProfile(profileId);
+  const { data: user } = useUserProfile();
+  const { data: following } = useFollowing(user?.id);
+  const followProfile = useFollowProfile(profile);
+  const unfollowProfile = useUnfollowProfile(profile);
+
+  if (!user || !profile || profile.id === user.id) return null;
+
+  const isFollowing = !!following && following.some((f) => f?.profile?.id === profile.id);
+  const isLoading = followProfile.isPending || unfollowProfile.isPending;
+
+  const onPress = () => {
+    if (isLoading) return;
+    if (isFollowing) unfollowProfile.mutateAsync();
+    else followProfile.mutateAsync();
+  };
+
+  return (
+    <Pressable style={[styles.followBtn, isFollowing && styles.followBtnActive]} onPress={onPress} accessibilityRole="button">
+      {isFollowing ? <IconCheck size={15} color={DARK} strokeWidth={3} /> : <IconPlus size={15} color={GOLD} strokeWidth={3} />}
+      <Text style={[styles.followText, isFollowing && styles.followTextActive]}>{isFollowing ? "Følger" : "Følg"}</Text>
+    </Pressable>
+  );
+}
+
+const StatTile = ({ value, label }: { value: string; label: string }) => (
+  <View style={styles.tile}>
+    <Text style={styles.tileValue} numberOfLines={1}>
+      {value}
+    </Text>
+    <Text style={styles.tileLabel} numberOfLines={2}>
+      {label}
+    </Text>
+  </View>
+);
+
+export default function ProfileWeb() {
+  const { id } = useRouteId();
+  const { width } = useWindowDimensions();
+  const isPhone = width < 560;
+
+  const { data: profile, isError } = useProfile(id);
+  const { data: lifetime } = useFixturesLifetimeStats(id);
+  const { seasonId } = useSelectSeason({ shouldSetHeaderRightButton: false });
+  const { data: season } = useFixturesSeason(seasonId);
+  const { data: rounds } = useFixturesRounds(seasonId, true);
+  const { data: fixturesStats } = useFixturesStats({ userId: id, seasonId });
+
+  const [roundIndex, setRoundIndex] = useState(0);
+  useEffect(() => setRoundIndex(0), [seasonId]);
+
+  const round = rounds?.[roundIndex] ?? null;
+  const roundNumber = round?.number;
+  const canOlder = roundIndex < (rounds?.length ?? 0) - 1;
+  const canNewer = roundIndex > 0;
+  const roundPrefix = season && !season.active ? `${season.name} · ` : "";
+
+  const { data: matches = [] } = useFixturesMatches({ roundNumber, seasonId, userId: id });
+
+  const club = profile?.fan_of && profile.fan_of in clubs ? clubs[profile.fan_of] : null;
+  const profileIsMember = !!profile?.is_member || !!profile?.is_legacy_member;
+  const fanLine = club ? `${club.longName}-fan${profile?.fan_since ? ` siden ${profile.fan_since}` : ""}` : null;
+
+  const roundStats = getStats(roundIndex, rounds, fixturesStats);
+  const hasRoundStats = !!roundStats && !!roundStats.total_points && !!roundStats.overall_rank;
+
+  // Lifetime tiles
+  const lifetimeTiles =
+    lifetime && lifetime.submissions
+      ? [
+          { value: `${Math.round((lifetime.points! / lifetime.submissions) * 100) / 100}`, label: "Point pr. bud" },
+          { value: `${lifetime.correct_results ?? 0}`, label: "Pletskud" },
+          { value: `${Math.round((lifetime.correct_outcomes! / lifetime.submissions) * 1000) / 10}%`, label: "Korrekt 1-X-2" },
+        ]
+      : null;
+
+  const hasAnyFixtures = !!lifetimeTiles || hasRoundStats || matches.length > 0;
+
+  return (
+    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+      <Pressable style={styles.closeBtn} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Luk">
+        <IconX size={18} color={GRAY} />
+      </Pressable>
+
+      {/* ── Hero ─────────────────────────────────────── */}
+      <View style={styles.hero}>
+        <View style={styles.avatarWrap}>
+          <View style={styles.avatarGlow} />
+          <View style={styles.avatarRing}>
+            <Avatar profile={profile ?? null} size={isPhone ? "xxl" : "xxxl"} shouldDisplayMembersIcon={false} />
+          </View>
+          {profileIsMember && (
+            <View style={styles.crown}>
+              <MembersIcon size="m" />
+            </View>
+          )}
+        </View>
+
+        <Text style={[styles.name, isPhone && styles.namePhone]} numberOfLines={1}>
+          {profile?.public_name ?? "—"}
+        </Text>
+
+        {!!fanLine && (
+          <View style={styles.fanBadge}>
+            {!!club?.logo && <Image source={club.logo} style={styles.fanCrest} resizeMode="contain" />}
+            <Text style={styles.fanText}>{fanLine}</Text>
+          </View>
+        )}
+
+        <View style={styles.followerRow}>
+          <Pressable style={styles.followerPill} onPress={() => router.push(`/profile/${id}/followers` as any)}>
+            <Text style={styles.followerNum}>{profile?.followers ?? 0}</Text>
+            <Text style={styles.followerLabel}>Følgere</Text>
+          </Pressable>
+          <View style={styles.followerDivider} />
+          <Pressable style={styles.followerPill} onPress={() => router.push(`/profile/${id}/following` as any)}>
+            <Text style={styles.followerNum}>{profile?.following ?? 0}</Text>
+            <Text style={styles.followerLabel}>Følger</Text>
+          </Pressable>
+        </View>
+
+        <FollowPill profileId={id} />
+      </View>
+
+      {/* ── Lifetime stats ───────────────────────────── */}
+      {!!lifetimeTiles && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>KARRIERE</Text>
+          <View style={styles.tileRow}>
+            {lifetimeTiles.map((t) => (
+              <StatTile key={t.label} value={t.value} label={t.label} />
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* ── Round selector + round stats ─────────────── */}
+      {!!rounds?.length && (
+        <View style={styles.section}>
+          <View style={styles.roundBar}>
+            <Pressable
+              style={[styles.roundArrow, !canOlder && styles.roundArrowOff]}
+              disabled={!canOlder}
+              onPress={() => setRoundIndex((i) => Math.min(i + 1, (rounds?.length ?? 1) - 1))}
+            >
+              <IconArrowLeft size={18} color={CLOUD} />
+            </Pressable>
+            <Text style={styles.roundTitle}>
+              {roundPrefix}Runde {round?.number ?? "—"}
+            </Text>
+            <Pressable
+              style={[styles.roundArrow, !canNewer && styles.roundArrowOff]}
+              disabled={!canNewer}
+              onPress={() => setRoundIndex((i) => Math.max(i - 1, 0))}
+            >
+              <IconArrowRight size={18} color={CLOUD} />
+            </Pressable>
+          </View>
+
+          {hasRoundStats ? (
+            <View style={styles.tileGrid}>
+              <StatTile value={`${roundStats!.total_points}`} label="Point total" />
+              <StatTile value={`${roundStats!.overall_rank}`} label="Placering" />
+              <StatTile value={`${roundStats!.points ?? 0}`} label="Rundepoint" />
+              <StatTile value={`${roundStats!.rank ?? 0}`} label="Rundeplacering" />
+            </View>
+          ) : (
+            <Text style={styles.emptyHint}>Ingen point i denne runde endnu.</Text>
+          )}
+        </View>
+      )}
+
+      {/* ── Matches (reuses the shared, paywalled match list on a light card) ── */}
+      {matches.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionLabel}>BUD</Text>
+          <View style={styles.matchesCard}>
+            <ProfileMatches userId={id} seasonId={seasonId} roundNumber={roundNumber} />
+          </View>
+        </View>
+      )}
+
+      {!hasAnyFixtures && !isError && (
+        <Text style={styles.emptyState}>Ingen Fixtures-aktivitet endnu.</Text>
+      )}
+
+      {isError && <Text style={styles.emptyState}>Kunne ikke hente profil.</Text>}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: DARK,
+    _web: {
+      background: "linear-gradient(160deg, #1c0f2b 0%, #14031f 58%, #0d0013 100%)" as unknown as undefined,
+      borderRadius: 24 as unknown as undefined,
+    },
+  },
+  content: {
+    paddingHorizontal: 24,
+    paddingTop: 48,
+    paddingBottom: 36,
+    alignItems: "center",
+  },
+
+  closeBtn: {
+    position: "absolute",
+    top: 16,
+    right: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 10,
+    _web: { cursor: "pointer" as unknown as undefined },
+  },
+
+  // ── Hero ──────────────────────────────────────────
+  hero: {
+    alignItems: "center",
+    width: "100%",
+    maxWidth: 560,
+  },
+  avatarWrap: {
+    position: "relative",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+  avatarGlow: {
+    position: "absolute",
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: "rgba(242,201,76,0.22)",
+    _web: { filter: "blur(30px)" as unknown as undefined },
+  },
+  avatarRing: {
+    padding: 3,
+    borderRadius: 999,
+    backgroundColor: GOLD,
+    _web: { boxShadow: "0 10px 26px rgba(0,0,0,0.4)" as unknown as undefined },
+  },
+  crown: { position: "absolute", top: -4, right: -4 },
+
+  name: {
+    fontFamily: "Anton",
+    fontSize: 32,
+    letterSpacing: 0.5,
+    color: CLOUD,
+    textTransform: "uppercase",
+    textAlign: "center",
+    marginBottom: 12,
+  },
+  namePhone: { fontSize: 26 },
+
+  fanBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: GOLD_SOFT,
+    borderWidth: 1,
+    borderColor: "rgba(242,201,76,0.28)",
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    marginBottom: 20,
+  },
+  fanCrest: { width: 16, height: 16 },
+  fanText: { fontFamily: "InterSemiBold", fontSize: 12.5, letterSpacing: 0.3, color: GOLD },
+
+  followerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 14,
+    marginBottom: 20,
+  },
+  followerPill: {
+    flexDirection: "row",
+    alignItems: "baseline",
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    _web: { cursor: "pointer" as unknown as undefined },
+  },
+  followerNum: { fontFamily: "Anton", fontSize: 18, color: CLOUD },
+  followerLabel: { fontFamily: "Inter", fontSize: 13, color: GRAY },
+  followerDivider: { width: 1, alignSelf: "stretch", backgroundColor: BORDER, marginVertical: 10 },
+
+  followBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    borderWidth: 1.5,
+    borderColor: GOLD,
+    borderRadius: 999,
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    _web: { cursor: "pointer" as unknown as undefined },
+  },
+  followBtnActive: { backgroundColor: GOLD, borderColor: GOLD },
+  followText: { fontFamily: "InterSemiBold", fontSize: 13.5, color: GOLD, letterSpacing: 0.3 },
+  followTextActive: { color: DARK },
+
+  // ── Sections ──────────────────────────────────────
+  section: { width: "100%", maxWidth: 560, marginTop: 34 },
+  sectionLabel: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 2, color: GRAY, marginBottom: 14, textAlign: "center" },
+
+  tileRow: { flexDirection: "row", gap: 12 },
+  tileGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tile: {
+    flexGrow: 1,
+    flexBasis: 0,
+    minWidth: 150,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    paddingVertical: 20,
+    paddingHorizontal: 14,
+    alignItems: "center",
+    gap: 6,
+  },
+  tileValue: { fontFamily: "Anton", fontSize: 26, color: GOLD },
+  tileLabel: { fontFamily: "Inter", fontSize: 12, color: GRAY, textAlign: "center", lineHeight: 16 },
+
+  // ── Round selector ────────────────────────────────
+  roundBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    marginBottom: 16,
+  },
+  roundArrow: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    _web: { cursor: "pointer" as unknown as undefined },
+  },
+  roundArrowOff: { opacity: 0.3 },
+  roundTitle: { fontFamily: "InterSemiBold", fontSize: 15, color: CLOUD },
+
+  emptyHint: { fontFamily: "Inter", fontSize: 13, color: GRAY, textAlign: "center", paddingVertical: 8 },
+
+  // ── Matches ───────────────────────────────────────
+  matchesCard: {
+    backgroundColor: CLOUD,
+    borderRadius: 16,
+    overflow: "hidden",
+    paddingVertical: 8,
+  },
+
+  emptyState: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", marginTop: 40 },
+});

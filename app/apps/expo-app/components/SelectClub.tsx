@@ -23,7 +23,7 @@ export const SelectClub = ({ style, onPress }: SelectClubProps) => {
   return (
     <View style={[styles.container, style]}>
       {clubs.map(([shortName, club]) => (
-        <ClubCard club={club} key={shortName} onPress={() => handlePress(shortName)} />
+        <ClubCard club={club} code={shortName} key={shortName} onPress={() => handlePress(shortName)} />
       ))}
     </View>
   );
