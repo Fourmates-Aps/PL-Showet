@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports -- landing pages use RN Text directly (see ContentGrid/ContentCard); the themed @/components/text/Text is variant-driven and wrong for plain chip/sort labels.
 import { Image, Pressable, Text, TextInput, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
@@ -78,25 +78,25 @@ const CATEGORY_FALLBACK = '/images/app/pls-hosts.png';
 
 const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) => {
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<View | null>(null);
   const current = SORTS.find((s) => s.key === value);
 
-  // Close on any outside click (web-only page, so document is available).
+  // Close on clicks outside the menu. Ref-contains check instead of a blanket
+  // document handler — the toggle button lives inside the wrap, so its own
+  // clicks never fight the outside-close (which previously left `open` stuck).
   useEffect(() => {
     if (!open) return;
-    const onDoc = () => setOpen(false);
+    const onDoc = (e: MouseEvent) => {
+      const node = wrapRef.current as unknown as HTMLElement | null;
+      if (node && e.target instanceof Node && !node.contains(e.target)) setOpen(false);
+    };
     document.addEventListener('click', onDoc);
     return () => document.removeEventListener('click', onDoc);
   }, [open]);
 
   return (
-    <View style={styles.sortWrap}>
-      <Pressable
-        style={styles.sortBtn}
-        onPress={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
-      >
+    <View ref={wrapRef} style={styles.sortWrap}>
+      <Pressable style={styles.sortBtn} onPress={() => setOpen((o) => !o)}>
         <IconArrowsSort size={15} color="rgba(250,249,251,0.7)" />
         <Text style={styles.sortBtnText}>{current?.label}</Text>
         <IconChevronDown size={14} color="rgba(250,249,251,0.5)" />
@@ -110,8 +110,7 @@ const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) 
               <Pressable
                 key={s.key}
                 style={styles.sortItem}
-                onPress={(e) => {
-                  e.stopPropagation();
+                onPress={() => {
                   onChange(s.key);
                   setOpen(false);
                 }}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useContent } from "@/api/content";
 import { usePodcastCategories } from "@/api/podcastCategories";
 import { useUserProfile } from "@/api/profile";
@@ -43,13 +43,12 @@ const getDate = (item: Episode | Collection): string | null => {
 };
 
 // ── Filtering / sorting (ported from the public oplev-podcasts page) ──────────
-type FilterKey = "free" | "premium" | "featured" | "audio" | "video";
+type FilterKey = "free" | "premium" | "audio" | "video";
 type SortKey = "newest" | "oldest" | "longest" | "title";
 
 const predicates: Record<FilterKey, (e: Episode) => boolean> = {
   free: (e) => !e.premium,
   premium: (e) => !!e.premium,
-  featured: (e) => !!e.featured,
   audio: (e) => !hasVideo(e),
   video: (e) => hasVideo(e),
 };
@@ -64,7 +63,6 @@ const FILTER_GROUPS: { title: string; chips: { key: FilterKey; label: string }[]
     chips: [
       { key: "free", label: "Gratis" },
       { key: "premium", label: "Medlemsindhold" },
-      { key: "featured", label: "Fremhævet" },
     ],
   },
   {
@@ -96,8 +94,7 @@ const matchesFilters = (e: Episode, selected: Set<FilterKey>) => {
   const formatSel = FORMAT_KEYS.filter((k) => selected.has(k));
   const accessOk = accessSel.length === 0 || accessSel.some((k) => predicates[k](e));
   const formatOk = formatSel.length === 0 || formatSel.some((k) => predicates[k](e));
-  const featuredOk = !selected.has("featured") || predicates.featured(e);
-  return accessOk && formatOk && featuredOk;
+  return accessOk && formatOk;
 };
 
 const matchesQuery = (e: Episode, q: string) =>
@@ -110,24 +107,27 @@ const CATEGORY_FALLBACK = "/images/app/pls-hosts.png";
 
 const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) => {
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef<View | null>(null);
   const current = SORTS.find((s) => s.key === value);
 
+  // Close on clicks outside the menu. Ref-contains check instead of a blanket
+  // document handler — the toggle button lives inside the wrap, so its own
+  // clicks never fight the outside-close (which previously left `open` stuck).
   useEffect(() => {
     if (!open) return;
-    const onDoc = () => setOpen(false);
+    const onDoc = (e: MouseEvent) => {
+      const node = wrapRef.current as unknown as HTMLElement | null;
+      const inside = !!(node && e.target instanceof Node && node.contains(e.target));
+      console.log("[SORTDBG] onDoc target=", (e.target as HTMLElement)?.tagName, "nodeOk=", !!node, "inside=", inside);
+      if (node && e.target instanceof Node && !node.contains(e.target)) setOpen(false);
+    };
     document.addEventListener("click", onDoc);
     return () => document.removeEventListener("click", onDoc);
   }, [open]);
 
   return (
-    <View style={styles.sortWrap}>
-      <Pressable
-        style={styles.sortBtn}
-        onPress={(e) => {
-          e.stopPropagation();
-          setOpen((o) => !o);
-        }}
-      >
+    <View ref={wrapRef} style={styles.sortWrap}>
+      <Pressable style={styles.sortBtn} onPress={() => setOpen((o) => !o)}>
         <IconArrowsSort size={15} color={GRAY} />
         <Text style={styles.sortBtnText}>{current?.label}</Text>
         <IconChevronDown size={14} color={GRAY} />
@@ -141,8 +141,8 @@ const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) 
               <Pressable
                 key={s.key}
                 style={styles.sortItem}
-                onPress={(e) => {
-                  e.stopPropagation();
+                onPress={() => {
+                  console.log("[SORTDBG] item onPress ->", s.key);
                   onChange(s.key);
                   setOpen(false);
                 }}
