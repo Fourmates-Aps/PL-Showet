@@ -34,7 +34,6 @@ const FILTER_GROUPS: { title: string; chips: { key: FilterKey; label: string }[]
     chips: [
       { key: 'free', label: 'Gratis' },
       { key: 'premium', label: 'Medlemsindhold' },
-      { key: 'featured', label: 'Fremhævet' },
     ],
   },
   {
@@ -66,8 +65,7 @@ const matchesFilters = (e: Episode, selected: Set<FilterKey>) => {
   const formatSel = FORMAT_KEYS.filter((k) => selected.has(k));
   const accessOk = accessSel.length === 0 || accessSel.some((k) => predicates[k](e));
   const formatOk = formatSel.length === 0 || formatSel.some((k) => predicates[k](e));
-  const featuredOk = !selected.has('featured') || predicates.featured(e);
-  return accessOk && formatOk && featuredOk;
+  return accessOk && formatOk;
 };
 
 const matchesQuery = (e: Episode, q: string) =>
