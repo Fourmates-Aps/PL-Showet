@@ -126,10 +126,9 @@ export const MembershipCard = ({ profile, backgroundImage, showQr = true }: Memb
               {name.toUpperCase()}
             </Text>
           </View>
-          <View style={styles.detailDivider} />
-          <View style={styles.detailCol}>
-            <Text style={styles.detailLabel}>MEDLEMSNUMMER</Text>
-            <Text style={styles.detailValue} numberOfLines={1}>
+          <View style={[styles.detailCol, styles.detailColRight]}>
+            <Text style={[styles.detailLabel, styles.detailAlignRight]}>MEDLEMSNUMMER</Text>
+            <Text style={[styles.detailValue, styles.detailAlignRight]} numberOfLines={1}>
               {memberNumber}
             </Text>
           </View>
@@ -216,11 +215,12 @@ const styles = StyleSheet.create({
   initials: { fontFamily: "Anton", fontSize: 46, color: CLOUD },
 
   // Details
-  detailsRow: { flexDirection: "row", alignItems: "flex-start", gap: 14, marginBottom: 16 },
+  detailsRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 14, marginBottom: 16 },
   detailCol: { flex: 1, minWidth: 0 },
+  detailColRight: { alignItems: "flex-end" },
+  detailAlignRight: { textAlign: "right" },
   detailLabel: { fontFamily: "InterSemiBold", fontSize: 8.5, letterSpacing: 1.2, color: "rgba(250,249,251,0.55)", marginBottom: 5 },
   detailValue: { fontFamily: "Anton", fontSize: 19, color: CLOUD, letterSpacing: 0.3 },
-  detailDivider: { width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.15)" },
 
   // Favourite team
   favWrap: { alignItems: "center", gap: 7 },

@@ -109,7 +109,7 @@ export default function FixturesRulesWeb() {
           </View>
           <View style={styles.noteTextWrap}>
             <Text style={styles.noteTitle}>Præmier</Text>
-            <Text style={styles.noteBody}>Vinderen findes efter sidste spillerunde af 2025/26-sæsonen. Se præmierne under fanen “Præmier”.</Text>
+            <Text style={styles.noteBody}>Vinderen findes efter sidste spillerunde af 2026/27-sæsonen. Se præmierne under fanen “Præmier”.</Text>
           </View>
         </View>
 

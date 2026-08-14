@@ -58,7 +58,7 @@ export default function FixturesRules() {
       <Text variant="h3" style={styles.h3}>
         Præmier
       </Text>
-      <Text variant="body">Vinderen findes efter sidste spillerunde af 2025/26-sæsonen.</Text>
+      <Text variant="body">Vinderen findes efter sidste spillerunde af 2026/27-sæsonen.</Text>
 
       <Text variant="h3" style={styles.h3}>
         Ved pointlighed

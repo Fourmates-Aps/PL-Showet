@@ -55,13 +55,13 @@ export const Guess = ({ value, isFocused, location, shortName, isHighlighted, is
         <Animated.View style={[styles.border(shortName), styles.focus, animatedFocus]} />
 
         {!isOwnProfile && (value === null || value === undefined) && (
-          <Text variant="fixture" style={styles.value(shortName)} size={4} align="center">
+          <Text variant="black" style={styles.value(shortName)} size={4} align="center">
             ?
           </Text>
         )}
 
         {value !== null && value !== undefined && (
-          <Text variant="fixture" style={styles.value(shortName)} size={4} align="center">
+          <Text variant="black" style={styles.value(shortName)} size={4} align="center">
             {value}
           </Text>
         )}
