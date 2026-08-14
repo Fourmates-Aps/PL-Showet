@@ -15,6 +15,7 @@ import semver from "semver";
 import "react-native-reanimated";
 import * as Sentry from "@sentry/react-native";
 import { useNotificationObserver } from "@/utils/useNotificationObserver";
+import { useBuildVersionReload } from "@/utils/useBuildVersionReload";
 import { isWeb } from "@/utils/isIOS";
 import { PublicPlayerProvider } from "@/components/landing/PublicPlayerProvider";
 
@@ -50,6 +51,8 @@ export default Sentry.wrap(function RootLayout() {
 
 const Layout = () => {
   useNotificationObserver();
+  // Web: reload once when a newer build is deployed (stale-cache safety net).
+  useBuildVersionReload();
 
   const isSignedIn = useSelector(userSelectors.selectIsSignedIn);
   const didCompleteOnboarding = useSelector(userSelectors.selectDidCompleteOnboarding);

@@ -1,5 +1,5 @@
 {
-  "buildCommand": "expo export -p web",
+  "buildCommand": "bash scripts/vercel-build-web.sh",
   "outputDirectory": "dist",
   "devCommand": "expo",
   "cleanUrls": true,
