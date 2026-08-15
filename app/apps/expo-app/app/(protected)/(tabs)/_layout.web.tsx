@@ -22,6 +22,7 @@ import {
 import { ComponentType, useEffect, useState } from 'react';
 import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { useSelector } from '@/redux';
 
 const DARK = '#0E0A16';
 const PANEL = '#1C1625';
@@ -64,6 +65,15 @@ export default function TabLayoutWeb() {
   const subscribe = useSubscribe();
   const isMember = !!profile?.is_member || !!profile?.is_legacy_member;
   const [drawerOpen, setDrawerOpen] = useState(false);
+
+  // When a podcast is docked, the fixed media bar sits at the bottom, full-width.
+  // On mobile the sidebar is a drawer nested inside the router Stack (a transformed
+  // stacking context), so its z-index can't lift its bottom buttons above the
+  // root-level dock. Reserve dock-height padding at the drawer's foot so Log ud /
+  // the account row clear the bar. ~168px covers the stacked phone dock; the wider
+  // single-row dock needs ~88px.
+  const dockActive = useSelector((s) => !!s.mediaPlayer.media);
+  const dockReserve = !isDesktop && dockActive ? (width < 720 ? 168 : 88) : 0;
 
   // Route change or desktop breakpoint crossing closes the mobile drawer.
   useEffect(() => {
@@ -117,6 +127,7 @@ export default function TabLayoutWeb() {
           styles.sidebar,
           !isDesktop && styles.sidebarMobile,
           !isDesktop && (sidebarOpen ? styles.sidebarMobileOpen : styles.sidebarMobileClosed),
+          !!dockReserve && { paddingBottom: dockReserve },
         ]}
       >
         <View style={styles.sidebarScroll}>

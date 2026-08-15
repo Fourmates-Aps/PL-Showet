@@ -44,7 +44,7 @@ const Hero = () => {
       <View ref={contentRef} style={styles.heroInner}>
         <Text style={styles.heroKicker}>MEDLEMSFORDELE · REJSER</Text>
         <Text style={[styles.heroHeading, isDesktop && styles.heroHeadingDesktop]}>
-          {'REJSER TIL\nPREMIER LEAGUE'}
+          {'REJSER TIL\nPREMIER LEAGUE'}
         </Text>
         <Text style={styles.heroSub}>
           Oplev magien live på Englands største stadioner. Som medlem af PL Showet får du eksklusive
@@ -112,8 +112,8 @@ const TravelDeals = () => {
   const contentRef = useScrollFade({ y: 40 });
 
   return (
-    <View style={styles.section}>
-      <View ref={contentRef} style={styles.sectionInner}>
+    <View style={[styles.section, !isDesktop && styles.sectionMobile]}>
+      <View ref={contentRef} style={[styles.sectionInner, !isDesktop && styles.sectionInnerMobile]}>
         <Text style={styles.sectionKicker}>KOMMENDE REJSER</Text>
         <Text style={[styles.sectionHeading, isDesktop && styles.sectionHeadingDesktop]}>
           BOOK DIN NÆSTE FODBOLDREJSE
@@ -275,6 +275,11 @@ const styles = StyleSheet.create({
       paddingHorizontal: 40,
     },
   },
+  // Phones: drop the generous section padding so the trip cards read larger (and the
+  // wider price boxes stop the member lock from overlapping the label). Matches the
+  // logged-in Rejser tab.
+  sectionMobile: { paddingHorizontal: 0 },
+  sectionInnerMobile: { _web: { paddingHorizontal: 12 } },
   sectionKicker: {
     fontFamily: 'InterSemiBold',
     fontSize: 11,

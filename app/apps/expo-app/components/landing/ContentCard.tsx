@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
@@ -29,9 +30,15 @@ const seriesLabel = (item: Episode) =>
 export const ContentCard = ({ item, onPress }: { item: Episode; onPress?: (item: Episode) => void }) => {
   const artwork = artworkFor(item);
   const isVideo = hasVideo(item);
+  const [hovered, setHovered] = useState(false);
 
   return (
-    <Pressable style={styles.card} onPress={() => (onPress ? onPress(item) : goToAuth())}>
+    <Pressable
+      style={[styles.card, hovered && styles.cardHover]}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
+      onPress={() => (onPress ? onPress(item) : goToAuth())}
+    >
       <View style={styles.imgWrap}>
         {artwork ? (
           <Image source={{ uri: artwork }} style={styles.img} resizeMode="cover" />
@@ -97,7 +104,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
-    _web: { cursor: 'pointer' as any },
+    _web: { cursor: 'pointer' as any, transition: 'border-color 0.2s ease' as any },
+  },
+  cardHover: {
+    borderColor: '#F2C94C',
   },
   imgWrap: {
     width: '100%',

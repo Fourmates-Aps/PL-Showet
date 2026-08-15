@@ -8,15 +8,32 @@ import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { useIsMember } from "@/utils/useUserProfile";
 import Hls from "hls.js";
-import { IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
+import {
+  IconChevronDown,
+  IconLock,
+  IconPlayerPauseFilled,
+  IconPlayerPlayFilled,
+  IconRewindBackward15,
+  IconRewindForward15,
+  IconX,
+} from "@tabler/icons-react-native";
 import { router } from "expo-router";
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Content } from "../content/types";
 
 export type MediaType = "Audio" | "Video";
 
 /** Below this width the single control row can't fit; the dock stacks instead. */
 const NARROW_BP = 720;
+
+/**
+ * At/above this width the app shows the persistent left sidebar (see
+ * (tabs)/_layout.web.tsx). The dock indents by the sidebar width so it never
+ * paints over the sidebar's bottom buttons. Below it the sidebar is an off-canvas
+ * drawer, so the dock spans full width.
+ */
+const SIDEBAR_BP = 900;
+const SIDEBAR_W = 256;
 
 /** Non-members hear the first {@link PREVIEW_SECONDS}s of premium audio, then hit
  *  the paywall — same UX as the public site. Client-side cap (see the preview
@@ -395,9 +412,13 @@ interface WebPlayerBarProps {
 
 const formatTime = (seconds: number) => {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
+  const total = Math.floor(seconds);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const ss = s.toString().padStart(2, "0");
+  // h:mm:ss once we cross an hour (e.g. 1:12:43); m:ss below it (e.g. 4:07).
+  return h > 0 ? `${h}:${m.toString().padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 };
 
 const WebPlayerBar = ({
@@ -426,13 +447,17 @@ const WebPlayerBar = ({
   const [duration, setDuration] = useState(0);
   const [previewEnded, setPreviewEnded] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < NARROW_BP);
+  const [dockWide, setDockWide] = useState(() => typeof window !== "undefined" && window.innerWidth >= SIDEBAR_BP);
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
 
   // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
   // mobile so no control ever overflows the screen edge.
   useEffect(() => {
-    const onResize = () => setIsNarrow(window.innerWidth < NARROW_BP);
+    const onResize = () => {
+      setIsNarrow(window.innerWidth < NARROW_BP);
+      setDockWide(window.innerWidth >= SIDEBAR_BP);
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -527,6 +552,35 @@ const WebPlayerBar = ({
   const GOLD = "#DFB50C";
   const GOLD_SOFT = "#F4D77A";
   const iconColor = isMember ? GOLD_SOFT : "#FAF9FB";
+  // Shared circular top-bar buttons (minimize + close). Flexbox-centered so the SVG
+  // icons sit dead-center — the old text "⌄"/"✕" glyphs relied on line-height and
+  // drifted, which is what read as "weird".
+  const circleBtnDark: CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 40,
+    height: 40,
+    borderRadius: "50%",
+    border: "1px solid rgba(255,255,255,0.18)",
+    background: "rgba(255,255,255,0.06)",
+    color: "#FAF9FB",
+    cursor: "pointer",
+    transition: "background 0.15s ease, border-color 0.15s ease",
+  };
+  const circleBtnGold: CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 40,
+    height: 40,
+    borderRadius: "50%",
+    border: `1px solid ${GOLD}`,
+    background: "rgba(223,181,12,0.16)",
+    color: GOLD,
+    cursor: "pointer",
+    transition: "background 0.15s ease",
+  };
   // A video episode expanded (not docked) plays fullscreen video; docked, it's audio.
   const videoFull = expanded && isVideo;
   const minimize = () => {
@@ -546,9 +600,11 @@ const WebPlayerBar = ({
         style={{
           position: "fixed",
           zIndex: videoFull ? 1100 : 1000,
-          // Docked: a bar flush to the bottom (the web layout has a sidebar, not a
-          // bottom tab bar). Expanded video: fill the whole screen.
-          ...(videoFull ? { inset: 0 } : { left: 0, right: 0, bottom: 0 }),
+          // Docked: a bar flush to the bottom. On desktop it starts right of the
+          // persistent sidebar (left: SIDEBAR_W) so it never covers the sidebar's
+          // bottom buttons; on mobile the sidebar is a drawer, so it spans full
+          // width. Expanded video: fill the whole screen.
+          ...(videoFull ? { inset: 0 } : { left: dockWide ? SIDEBAR_W : 0, right: 0, bottom: 0 }),
           background: videoFull ? "#000" : isMember ? "linear-gradient(180deg, #1A0E26 0%, #0D0013 62%)" : "#0D0013",
           borderTop: videoFull ? "none" : isMember ? "1px solid rgba(223,181,12,0.55)" : "1px solid #2a1f33",
           color: "#FAF9FB",
@@ -570,38 +626,18 @@ const WebPlayerBar = ({
                 type="button"
                 onClick={minimize}
                 aria-label="Minimer afspiller"
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: "50%",
-                  border: "1px solid rgba(255,255,255,0.16)",
-                  background: "rgba(255,255,255,0.05)",
-                  color: "#FAF9FB",
-                  cursor: "pointer",
-                  fontSize: 22,
-                  lineHeight: 1,
-                }}
+                style={circleBtnDark}
               >
-                ⌄
+                <IconChevronDown size={22} color="#FAF9FB" />
               </button>
               <button
                 type="button"
                 onClick={exitToPodcasts}
                 aria-label="Luk afspiller"
                 title="Luk (Esc)"
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: "50%",
-                  border: `1px solid ${GOLD}`,
-                  background: "rgba(223,181,12,0.12)",
-                  color: GOLD,
-                  cursor: "pointer",
-                  fontSize: 17,
-                  lineHeight: 1,
-                }}
+                style={circleBtnGold}
               >
-                ✕
+                <IconX size={18} color={GOLD} />
               </button>
             </div>
           </div>
@@ -730,39 +766,13 @@ const WebPlayerBar = ({
                 router.push("/podcasts");
               }}
               aria-label="Minimer afspiller"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: "50%",
-                border: "1px solid rgba(255,255,255,0.16)",
-                background: "rgba(255,255,255,0.05)",
-                color: "#FAF9FB",
-                cursor: "pointer",
-                fontSize: 22,
-                lineHeight: 1,
-              }}
+              style={circleBtnDark}
             >
-              ⌄
+              <IconChevronDown size={22} color="#FAF9FB" />
             </button>
             {/* Gold ✕ — exits the player entirely (same as Esc). */}
-            <button
-              type="button"
-              onClick={exitToPodcasts}
-              aria-label="Luk afspiller"
-              title="Luk (Esc)"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: "50%",
-                border: `1px solid ${GOLD}`,
-                background: "rgba(223,181,12,0.12)",
-                color: GOLD,
-                cursor: "pointer",
-                fontSize: 17,
-                lineHeight: 1,
-              }}
-            >
-              ✕
+            <button type="button" onClick={exitToPodcasts} aria-label="Luk afspiller" title="Luk (Esc)" style={circleBtnGold}>
+              <IconX size={18} color={GOLD} />
             </button>
           </div>
         </div>
@@ -932,11 +942,17 @@ const WebPlayerBar = ({
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 24, marginTop: 22 }}>
+            {/* Left + right groups are flex:1 so the play button stays dead-center
+                under the seek bar, regardless of the speed pill on the left. */}
+            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 24 }}>
             <button
               type="button"
               onClick={onCycleSpeed}
               aria-label="Afspilningshastighed"
               style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 minWidth: 46,
                 height: 34,
                 border: isMember ? "1px solid rgba(223,181,12,0.5)" : "1px solid rgba(255,255,255,0.22)",
@@ -969,6 +985,7 @@ const WebPlayerBar = ({
             >
               <IconRewindBackward15 size={30} color={iconColor} />
             </button>
+            </div>
             <button
               type="button"
               onClick={previewEnded ? onUpgrade : onTogglePlay}
@@ -988,8 +1005,17 @@ const WebPlayerBar = ({
                 justifyContent: "center",
               }}
             >
-              {previewEnded ? "🔒" : isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+              {previewEnded ? (
+                <IconLock size={26} color="#130019" />
+              ) : isLoading ? (
+                "…"
+              ) : isPlaying ? (
+                <IconPlayerPauseFilled size={30} color="#130019" />
+              ) : (
+                <IconPlayerPlayFilled size={30} color="#130019" />
+              )}
             </button>
+            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-start" }}>
             <button
               type="button"
               onClick={() => skip(15)}
@@ -1008,6 +1034,7 @@ const WebPlayerBar = ({
             >
               <IconRewindForward15 size={30} color={iconColor} />
             </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1133,7 +1160,15 @@ const WebPlayerBar = ({
           justifyContent: "center",
         }}
       >
-        {previewEnded ? "🔒" : isLoading ? "…" : isPlaying ? "❚❚" : "►"}
+        {previewEnded ? (
+          <IconLock size={18} color="#130019" />
+        ) : isLoading ? (
+          "…"
+        ) : isPlaying ? (
+          <IconPlayerPauseFilled size={20} color="#130019" />
+        ) : (
+          <IconPlayerPlayFilled size={20} color="#130019" />
+        )}
       </button>
     );
 
@@ -1165,6 +1200,9 @@ const WebPlayerBar = ({
         onClick={onCycleSpeed}
         aria-label="Afspilningshastighed"
         style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
           minWidth: 40,
           height: 30,
           border: isMember ? "1px solid rgba(223,181,12,0.5)" : "1px solid rgba(255,255,255,0.22)",
@@ -1211,16 +1249,20 @@ const WebPlayerBar = ({
         onClick={exitToPodcasts}
         aria-label="Luk afspiller"
         style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 32,
+          height: 32,
           background: "transparent",
           border: "none",
           color: GOLD,
           opacity: 0.9,
           cursor: "pointer",
-          fontSize: 20,
           flexShrink: 0,
         }}
       >
-        ✕
+        <IconX size={18} color={GOLD} />
       </button>
     );
 

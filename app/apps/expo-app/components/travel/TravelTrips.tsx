@@ -33,6 +33,20 @@ const openTravelSense = (url?: string | null) => {
   Linking.openURL(url ?? TRAVEL_SENSE_URL);
 };
 
+// Regular (non-member) booking: open with NO partner param AND no referrer, so
+// Travel Sense gets zero partner signal — neither the `?partner=pl-showet` query
+// nor the plshowet.dk referrer it could otherwise use to re-apply the member
+// discount. Web uses window.open (noreferrer); native falls back to Linking.
+const openRegularExternal = (url?: string | null) => {
+  const target = url ?? "https://www.travelsense.dk/";
+  track("REJSER_OPEN_TRAVEL_SENSE", { url: target, regular: true });
+  if (typeof window !== "undefined" && typeof (window as any).open === "function") {
+    (window as any).open(target, "_blank", "noopener,noreferrer");
+    return;
+  }
+  Linking.openURL(target);
+};
+
 // The feed's `url` carries `?partner=pl-showet` — that's the member (discount)
 // link. Strip the partner param for the regular, non-discounted booking link so
 // only the member-price button applies the discount.
@@ -75,6 +89,7 @@ const TripCard = ({
   /** Free / logged-out users tapping the member price get the membership popup. */
   onUpgrade: () => void;
 }) => {
+  const [hovered, setHovered] = useState(false);
   const home = getClub(trip.homeTeam);
   const gradient = (home?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
   const fg = home?.colors.foreground ?? CLOUD;
@@ -82,18 +97,24 @@ const TripCard = ({
   const discountPct = hasDiscount ? Math.round((1 - trip.memberPrice! / trip.normalPrice!) * 100) : null;
   const soldOut = !!trip.soldOut;
   const hasPrice = trip.normalPrice != null || trip.memberPrice != null;
-  const priceValue = hasPrice ? `fra ${fmtPrice(trip.normalPrice ?? trip.memberPrice)}` : "Se pris";
+  const priceValue = hasPrice ? `fra ${fmtPrice(trip.normalPrice ?? trip.memberPrice)}` : "Klik for info/forespørgsel";
   // Member price books the discount (partner) link; the regular price books the
   // plain Travel Sense link with no discount applied.
   const bookMember = () => {
     if (!soldOut) openTravelSense(trip.url);
   };
   const bookRegular = () => {
-    if (!soldOut) openTravelSense(regularUrl(trip.url));
+    // Regular price must NEVER carry the partner coupon — strip both the partner
+    // query param and the referrer (see openRegularExternal).
+    if (!soldOut) openRegularExternal(regularUrl(trip.url));
   };
 
   return (
-    <View style={styles.tripCard}>
+    <View
+      style={[styles.tripCard, hovered && styles.tripCardHover]}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
       <View style={styles.tripTop}>
         <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
         {/* Admin-set per-team background (wide banner). A deal-specific image, if
@@ -401,7 +422,12 @@ const styles = StyleSheet.create({
     borderColor: BORDER,
     borderRadius: 16,
     overflow: "hidden",
-    _web: { transition: "transform 0.15s ease, border-color 0.15s ease" as any },
+    _web: { transition: "border-color 0.2s ease" as any },
+  },
+  // Hover (web): gold border — the exact same treatment as the platform's
+  // podcast/content cards (see podcasts.web.tsx `cardHover`).
+  tripCardHover: {
+    borderColor: GOLD,
   },
   tripTop: { position: "relative", minHeight: 150, padding: 16, justifyContent: "space-between", overflow: "hidden" },
   tripImg: { opacity: 0.32 },

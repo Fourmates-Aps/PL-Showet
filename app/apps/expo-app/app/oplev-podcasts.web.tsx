@@ -131,6 +131,9 @@ export default function PodcastsPage() {
   const [sort, setSort] = useState<SortKey>('newest');
 
   const [category, setCategory] = useState<Category | null>(null);
+  // Web-only pointer hover for the category ("feature") tiles — golden border on
+  // hover, matching the platform card hover (Rejser cards, etc.).
+  const [hoveredCat, setHoveredCat] = useState<Category | null>(null);
 
   const episodes = useMemo(() => data ?? [], [data]);
   const q = query.trim().toLowerCase();
@@ -187,7 +190,13 @@ export default function PodcastsPage() {
                 <Pressable
                   key={t.key}
                   onPress={() => setCategory(active ? null : t.key)}
-                  style={[styles.catTile, active && styles.catTileActive]}
+                  onHoverIn={() => setHoveredCat(t.key)}
+                  onHoverOut={() => setHoveredCat(null)}
+                  style={[
+                    styles.catTile,
+                    active && styles.catTileActive,
+                    hoveredCat === t.key && styles.catTileHover,
+                  ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                 >
@@ -365,10 +374,13 @@ const styles = StyleSheet.create({
     position: 'relative',
     borderWidth: 2,
     borderColor: 'rgba(255,255,255,0.08)',
-    _web: { cursor: 'pointer' as unknown as undefined },
+    _web: { cursor: 'pointer' as unknown as undefined, transition: 'border-color 0.2s ease' as any },
   },
   catTileActive: {
     borderColor: '#D0AE55',
+  },
+  catTileHover: {
+    borderColor: '#F2C94C',
   },
   catImg: {
     position: 'absolute',

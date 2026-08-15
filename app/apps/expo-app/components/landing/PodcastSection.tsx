@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
@@ -59,8 +60,15 @@ const EPISODES = [
 
 type Episode = (typeof EPISODES)[0];
 
-const EpisodeCard = ({ ep }: { ep: Episode }) => (
-  <Pressable style={styles.card} onPress={() => router.push('/auth')}>
+const EpisodeCard = ({ ep }: { ep: Episode }) => {
+  const [hovered, setHovered] = useState(false);
+  return (
+  <Pressable
+    style={[styles.card, hovered && styles.cardHover]}
+    onHoverIn={() => setHovered(true)}
+    onHoverOut={() => setHovered(false)}
+    onPress={() => router.push('/auth')}
+  >
     <View style={styles.imgWrap}>
       <Image source={{ uri: ep.image }} style={styles.img} resizeMode="cover" />
       <View style={styles.imgOverlay} />
@@ -92,7 +100,8 @@ const EpisodeCard = ({ ep }: { ep: Episode }) => (
       <Text style={styles.date}>{ep.date}</Text>
     </View>
   </Pressable>
-);
+  );
+};
 
 export const PodcastSection = () => {
   const { width } = useWindowDimensions();
@@ -204,7 +213,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.07)',
-    _web: { flex: 1, cursor: 'pointer' as any },
+    _web: { flex: 1, cursor: 'pointer' as any, transition: 'border-color 0.2s ease' as any },
+  },
+  cardHover: {
+    borderColor: '#F2C94C',
   },
   imgWrap: {
     width: '100%',

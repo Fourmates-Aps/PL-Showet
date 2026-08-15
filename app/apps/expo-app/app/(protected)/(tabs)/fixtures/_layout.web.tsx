@@ -8,7 +8,7 @@ const TABS = [
   { label: 'Regler', path: '/fixtures/rules' },
   { label: 'Rangliste', path: '/fixtures/leaderboard' },
   { label: 'Venneligaer', path: '/fixtures/league' },
-  { label: 'Udfordring', path: '/fixtures/challenge' },
+  // { label: 'Udfordring', path: '/fixtures/challenge' },
 ];
 
 export default function FixturesLayoutWeb() {

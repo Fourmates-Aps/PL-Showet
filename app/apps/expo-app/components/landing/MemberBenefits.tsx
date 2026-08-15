@@ -1,5 +1,8 @@
-import { Image, Text, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { router } from 'expo-router';
+import { IconArrowRight } from '@tabler/icons-react-native';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 import { useMembershipBenefits } from '@/api/membershipBenefits';
 
@@ -29,6 +32,8 @@ export const MemberBenefits = () => {
   const benefits: Benefit[] = managed && managed.length > 0 ? managed : BENEFITS;
 
   const panelRef = useScrollFade({ y: 32 });
+  // Web-only pointer hover → golden border, matching the platform card hover.
+  const [hovered, setHovered] = useState<number | null>(null);
 
   return (
     <View style={styles.container}>
@@ -39,7 +44,12 @@ export const MemberBenefits = () => {
 
         <View style={styles.cardsRow}>
           {benefits.map((b, i) => (
-            <View key={`${b.text}-${i}`} style={[styles.card, isDesktop && styles.cardDesktop]}>
+            <View
+              key={`${b.text}-${i}`}
+              style={[styles.card, isDesktop && styles.cardDesktop, hovered === i && styles.cardHover]}
+              onPointerEnter={() => setHovered(i)}
+              onPointerLeave={() => setHovered(null)}
+            >
               <View style={styles.imageWrap}>
                 <Image
                   source={{ uri: b.image }}
@@ -54,6 +64,16 @@ export const MemberBenefits = () => {
             </View>
           ))}
         </View>
+
+        {/* Section CTA — full-width tap target on phones, centered pill on desktop. */}
+        <Pressable
+          onPress={() => router.push('/auth')}
+          style={[styles.ctaBtn, !isDesktop && styles.ctaBtnMobile]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.ctaText}>BLIV MEDLEM</Text>
+          <IconArrowRight size={16} color="#0D0013" />
+        </Pressable>
       </View>
     </View>
   );
@@ -112,6 +132,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
     padding: 10,
+    _web: { transition: 'border-color 0.2s ease' as any },
+  },
+  cardHover: {
+    borderColor: '#F2C94C',
   },
   cardDesktop: {
     // Exactly six across on desktop (5 gaps of 14px), no grow/shrink so the
@@ -159,5 +183,30 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     paddingHorizontal: 4,
     paddingBottom: 4,
+  },
+  ctaBtn: {
+    alignSelf: 'center',
+    marginTop: 28,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: GOLD,
+    borderRadius: 3,
+    paddingVertical: 14,
+    paddingHorizontal: 32,
+    _web: { cursor: 'pointer' as any, transition: 'opacity 0.2s ease' as any },
+  },
+  ctaBtnMobile: {
+    // Phones: stretch to a full-width, thumb-friendly tap target.
+    alignSelf: 'stretch',
+    marginTop: 24,
+  },
+  ctaText: {
+    fontFamily: 'InterSemiBold',
+    fontSize: 13,
+    color: '#0D0013',
+    letterSpacing: 1,
+    textTransform: 'uppercase',
   },
 });

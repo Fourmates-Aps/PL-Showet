@@ -31,7 +31,7 @@ export const Hero = () => {
         <View style={styles.posterContent}>
           <View ref={titleRef}>
             <Text style={styles.posterHeadline}>
-              Velkommen til det danske <Text style={styles.headlineGold}>Premier League-klubhus!</Text>
+              Velkommen til det danske <Text style={styles.headlineGold}>Premier League-klubhus!</Text>
             </Text>
           </View>
 
@@ -72,7 +72,7 @@ export const Hero = () => {
         <View style={[styles.leftCol, styles.leftColDesktop]}>
           <View ref={titleRef}>
             <Text style={[styles.headline, styles.headlineDesktop]}>
-              Velkommen til det danske <Text style={styles.headlineGold}>Premier League-klubhus!</Text>
+              Velkommen til det danske <Text style={styles.headlineGold}>Premier League-klubhus!</Text>
             </Text>
           </View>
 
