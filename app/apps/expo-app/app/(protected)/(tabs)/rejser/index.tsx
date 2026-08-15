@@ -137,7 +137,8 @@ const styles = StyleSheet.create({
   heroBrandLogo: { width: 118, height: 22 },
 
   // Body shell
-  body: { paddingHorizontal: 20, paddingTop: 28, gap: 36 },
+  // Tighter side margin on phones so the trip cards read larger.
+  body: { paddingHorizontal: 12, paddingTop: 28, gap: 36 },
   kicker: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.6, color: GOLD, marginBottom: 10 },
   sectionHeading: { fontFamily: "Anton", fontSize: 26, color: CLOUD, marginBottom: 8 },
   sectionSub: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 20, maxWidth: 560 },

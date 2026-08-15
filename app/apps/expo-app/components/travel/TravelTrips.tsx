@@ -167,7 +167,7 @@ const TripCard = ({
                 <View style={styles.lockChip} pointerEvents="none">
                   <IconLock size={13} color={GOLD} />
                 </View>
-                <Text style={styles.priceBoxLabel}>MEDLEMSPRIS</Text>
+                <Text style={[styles.priceBoxLabel, styles.lockedLabel]}>MEDLEMSPRIS</Text>
                 <Text style={[styles.priceBoxValue, styles.lockedValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
               </Pressable>
             )}
@@ -432,6 +432,8 @@ const styles = StyleSheet.create({
   memberBoxLocked: { backgroundColor: "rgba(255,255,255,0.04)", borderColor: BORDER },
   normalBox: { backgroundColor: "rgba(0,0,0,0.3)", borderWidth: 1, borderColor: BORDER },
   priceBoxLabel: { fontFamily: "InterSemiBold", fontSize: 9.5, letterSpacing: 0.6, color: GRAY, textTransform: "uppercase", marginBottom: 4 },
+  // Reserve room on the member-price label so the corner lock never overlaps it.
+  lockedLabel: { paddingRight: 20 },
   priceBoxValue: { fontFamily: "Anton", fontSize: 18, color: CLOUD },
   memberValue: { color: GOLD },
   lockedValue: { color: "rgba(255,255,255,0.4)" },

@@ -14,8 +14,7 @@ const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
 const BORDER = "rgba(255,255,255,0.08)";
 
-const TRAVEL_SENSE_URL =
-  "https://www.travelsense.dk/flere-kampe-en-weekend/3948-pl-showet-grupperejse-everton-liverpool.html";
+const TRAVEL_SENSE_URL = "https://www.travelsense.dk/flere-kampe-en-weekend/3948-pl-showet-grupperejse-everton-liverpool.html";
 
 const openTravelSense = (url?: string | null) => {
   track("REJSER_OPEN_TRAVEL_SENSE", { url: url ?? TRAVEL_SENSE_URL });
@@ -63,9 +62,7 @@ export default function RejserPageWeb() {
         <View style={styles.tripsSection}>
           <Text style={styles.kicker}>KOMMENDE REJSER</Text>
           <Text style={[styles.sectionHeading, isDesktop && styles.sectionHeadingDesktop]}>Book din næste fodboldrejse</Text>
-          <Text style={styles.sectionSub}>
-            Oplev kampen live på Englands største stadioner. Som medlem får du medlemsprisen på alle rejser.
-          </Text>
+          <Text style={styles.sectionSub}>Oplev kampen live på Englands største stadioner. Som medlem får du medlemsprisen på alle rejser.</Text>
 
           {/* Shared, API-backed trips list. Free users see the full list but the
               member price is locked (they can still book at the normal price). */}
@@ -129,13 +126,23 @@ const styles = StyleSheet.create({
   heroEyebrow: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 2, color: GOLD, marginBottom: 12 },
   heroTitle: { fontFamily: "Anton", fontSize: 34, color: CLOUD, textAlign: "center", lineHeight: 42, marginBottom: 10 },
   heroTitleDesktop: { fontSize: 52, lineHeight: 62 },
-  heroDesc: { fontFamily: "Inter", fontSize: 15, lineHeight: 24, color: "rgba(250,249,251,0.85)", textAlign: "center", maxWidth: 540, marginBottom: 18 },
+  heroDesc: {
+    fontFamily: "Inter",
+    fontSize: 15,
+    lineHeight: 24,
+    color: "rgba(250,249,251,0.85)",
+    textAlign: "center",
+    maxWidth: 540,
+    marginBottom: 18,
+  },
   heroBrandRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   heroSub: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center" },
   heroBrandLogo: { width: 118, height: 22 },
 
   // Body shell
-  body: { paddingHorizontal: 20, paddingTop: 32, gap: 40 },
+  // Tighter side margin on phones so the trip cards read larger; desktop keeps
+  // its roomier padding via bodyDesktop below.
+  body: { paddingHorizontal: 12, paddingTop: 32, gap: 40 },
   bodyDesktop: { _web: { maxWidth: 1080, marginHorizontal: "auto" as any, width: "100%", paddingHorizontal: 40, paddingTop: 40 } },
   kicker: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.6, color: GOLD, marginBottom: 12 },
 
@@ -228,15 +235,38 @@ const styles = StyleSheet.create({
   // States
   loadingCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 48, alignItems: "center" },
   loadingText: { fontFamily: "Inter", fontSize: 14, color: GRAY },
-  emptyCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 40, alignItems: "center", gap: 14 },
-  emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
+  emptyCard: {
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    paddingVertical: 40,
+    alignItems: "center",
+    gap: 14,
+  },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: "rgba(242,201,76,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   emptyText: { fontFamily: "Inter", fontSize: 14, color: GRAY },
 
   // Membership discount banner
   partnerCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, padding: 24, gap: 18 },
   partnerTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 },
   partnerLogo: { width: 150, height: 30 },
-  discountBadge: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: GOLD, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
+  discountBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: GOLD,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
   discountBadgeText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.4, color: DARK },
   partnerDesc: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 24 },
   ctaRow: { flexDirection: "row", alignItems: "center", gap: 14, flexWrap: "wrap" },
@@ -268,7 +298,16 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
   },
   stepDesktop: { flexDirection: "column" },
-  stepNum: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, borderColor: GOLD, alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  stepNum: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    borderWidth: 1.5,
+    borderColor: GOLD,
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
   stepNumText: { fontFamily: "Anton", fontSize: 15, color: GOLD },
   stepText: { flex: 1 },
   stepTitle: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, marginBottom: 6 },
