@@ -6,11 +6,10 @@ import { useCallback, useState } from "react";
 import { IconCrown } from "@tabler/icons-react-native";
 import {
   useActiveEntitlement,
-  useEntitlements,
+  useCancelLegacySubscription,
   useLegacySubscription,
   useResumeLegacySubscription,
 } from "@/api/subscription";
-import { hasActiveSubscription } from "@/services/subscription/hasActiveSubscription";
 import { syncCustomerInfo } from "@/services/subscription/syncCustomerInfo";
 import { supabase } from "@/supabase/client";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
@@ -186,6 +185,8 @@ const ReepaySubscription = () => {
   const subscribe = useSubscribe();
   const { data, error, isLoading } = useLegacySubscription();
   const { mutate: resumeSubscription } = useResumeLegacySubscription();
+  const { mutate: cancelSubscription, isPending: cancelling } = useCancelLegacySubscription();
+  const [confirming, setConfirming] = useState(false);
 
   if (error) log("Error fetching user subscription", { error });
   if (isLoading) return <Loading />;
@@ -210,6 +211,19 @@ const ReepaySubscription = () => {
       onError: () => showToast({ text: "Der opstod en fejl", status: "error" }),
     });
 
+  // Cancel the Frisbii (legacy) subscription server-side via subscription-legacy-cancel.
+  // Frisbii cancels with notice_periods_after_current, so access is kept until the
+  // current period ends — mirror the RevenueCat cancel UX (inline confirm + toast).
+  const handleCancel = () =>
+    cancelSubscription(undefined, {
+      onSuccess: () => {
+        showToast({ text: "Dit abonnement er opsagt. Du beholder adgang, indtil det udløber.", status: "success" });
+        setConfirming(false);
+      },
+      onError: () =>
+        showToast({ text: "Kunne ikke opsige lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.", status: "error" }),
+    });
+
   return (
     <>
       <MembershipCard
@@ -223,7 +237,19 @@ const ReepaySubscription = () => {
       <View style={styles.actions}>
         <GhostButton label="Opdater betalingsmetode" onPress={() => subscribe({ source: "reepay_subscription" })} />
         {renewing ? (
-          <GhostButton label="Opsig abonnement" danger onPress={() => router.push("/offboarding")} />
+          confirming ? (
+            <View style={styles.confirmBox}>
+              <Text style={styles.confirmText}>
+                Er du sikker på, at du vil opsige dit abonnement? Du beholder adgang, indtil det udløber.
+              </Text>
+              <GhostButton label="Ja, opsig abonnement" onPress={handleCancel} loading={cancelling} danger />
+              <Pressable onPress={() => setConfirming(false)} disabled={cancelling}>
+                <Text style={styles.cancelLink}>Fortryd</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <GhostButton label="Opsig abonnement" danger onPress={() => setConfirming(true)} />
+          )
         ) : (
           <SettingsSubmit label="Genoptag abonnement" onPress={handleResume} />
         )}
@@ -233,13 +259,20 @@ const ReepaySubscription = () => {
 };
 
 export default function SubscriptionWeb() {
-  const { data: entitlements } = useEntitlements();
-  const hasInAppPurchaseSubscription = hasActiveSubscription(entitlements);
+  const { data: activeEntitlement } = useActiveEntitlement();
+
+  // Route by billing source, not just "has an active entitlement". A real RevenueCat
+  // subscription (Web Billing / Stripe / App Store …) is managed on the RC branch. A
+  // `promotional` entitlement is the Frisbii (legacy) bridge — RevenueCat can't cancel
+  // it, so those users (and users with no RC entitlement at all) manage their billing
+  // on the Frisbii branch, where cancel/resume hit the legacy subscription.
+  const store = String(activeEntitlement?.store ?? "").toLowerCase();
+  const hasRealRevenueCatSubscription = !!activeEntitlement && store !== "promotional";
 
   return (
     <View>
       <SettingsPageHeader title="Abonnement" subtitle="Se status på dit medlemskab og administrer din betaling." />
-      {hasInAppPurchaseSubscription ? <InAppPurchaseSubscription /> : <ReepaySubscription />}
+      {hasRealRevenueCatSubscription ? <InAppPurchaseSubscription /> : <ReepaySubscription />}
     </View>
   );
 }

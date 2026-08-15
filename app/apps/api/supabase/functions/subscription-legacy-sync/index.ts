@@ -3,13 +3,15 @@ import { cronGuard } from "../_shared/guard.ts";
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { res } from "../_utils/res.ts";
 
-const REEPAY_API_KEY = "priv_4c1c2eb1bec12c64f0ef56d42c596b78";
-const REEPAY_BASE_URL = "https://api.reepay.com/v1";
+// Frisbii (formerly Reepay) private API key. The previously hardcoded key was removed —
+// set FRISBII_API_KEY (or the legacy REEPAY_API_KEY) via `supabase secrets set`.
+const FRISBII_API_KEY = Deno.env.get("FRISBII_API_KEY") ?? Deno.env.get("REEPAY_API_KEY");
+const FRISBII_BASE_URL = "https://api.frisbii.com/v1";
 
-async function fetchReepay(endpoint: string) {
-  const authHeader = `Basic ${btoa(`${REEPAY_API_KEY}:`)}`;
+async function fetchFrisbii(endpoint: string) {
+  const authHeader = `Basic ${btoa(`${FRISBII_API_KEY}:`)}`;
 
-  const response = await fetch(`${REEPAY_BASE_URL}${endpoint}`, {
+  const response = await fetch(`${FRISBII_BASE_URL}${endpoint}`, {
     method: "GET",
     headers: {
       "Accept": "application/json",
@@ -27,6 +29,10 @@ Deno.serve(async (req) => {
 
     if (req.method !== "POST") {
       return res.error(new Error("Method Not Allowed"), 405);
+    }
+
+    if (!FRISBII_API_KEY) {
+      return res.error(new Error("Missing FRISBII_API_KEY"), 500);
     }
 
     const { data: users, error: queryError } = await supabaseAdmin
@@ -58,15 +64,15 @@ Deno.serve(async (req) => {
       }
       
       // Fetch subscription details from Reepay
-      const subscriptionData = await fetchReepay(`/subscription/${user.subscription_id}`);
+      const subscriptionData = await fetchFrisbii(`/subscription/${user.subscription_id}`);
 
       if (subscriptionData.error) {
         console.error(`Error fetching subscription for user ${user.user_id}:`, subscriptionData.error);
         continue;
       }
 
-      // Fetch plan details from Reepay
-      // const planData = await fetchReepay(`/plan/${subscriptionData.plan}/current`);
+      // Fetch plan details from Frisbii
+      // const planData = await fetchFrisbii(`/plan/${subscriptionData.plan}/current`);
 
       console.log('[index]', subscriptionData);
 

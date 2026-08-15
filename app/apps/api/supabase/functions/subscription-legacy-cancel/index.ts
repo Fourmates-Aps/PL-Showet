@@ -6,17 +6,19 @@ import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const supabaseServiceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const reepayPrivateKey = Deno.env.get("REEPAY_API_KEY");
+// Frisbii (formerly Reepay) private API key. Prefer the new secret name, fall back to
+// the legacy one so the rename can roll out without breaking this function.
+const frisbiiPrivateKey = Deno.env.get("FRISBII_API_KEY") ?? Deno.env.get("REEPAY_API_KEY");
 
 if (!supabaseUrl || !supabaseServiceRole) {
   throw new Error("Missing Supabase configuration");
 }
 
-if (!reepayPrivateKey) {
-  throw new Error("Missing REEPAY_API_KEY");
+if (!frisbiiPrivateKey) {
+  throw new Error("Missing FRISBII_API_KEY");
 }
 
-const REEPAY_BASE = "https://api.reepay.com/v1";
+const FRISBII_BASE = "https://api.frisbii.com/v1";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -53,24 +55,27 @@ Deno.serve(async (req) => {
       return res.error(new Error("Abonnement ikke fundet"), 404);
     }
 
-    const reepayRes = await fetch(
-      `${REEPAY_BASE}/subscription/${subscription.subscription_id}/cancel`,
+    // Frisbii cancel: the subscription handle goes in the path. Cancelling with
+    // notice_periods_after_current keeps the member's access until the current paid
+    // period ends (no immediate cut-off, no refund).
+    const frisbiiRes = await fetch(
+      `${FRISBII_BASE}/subscription/${subscription.subscription_id}/cancel`,
       {
         method: "POST",
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
-          Authorization: `Basic ${btoa(`${reepayPrivateKey}:`)}`,
+          Authorization: `Basic ${btoa(`${frisbiiPrivateKey}:`)}`,
         },
         body: JSON.stringify({ notice_periods_after_current: true }),
       },
     );
 
-    const json = await reepayRes.json();
+    const json = await frisbiiRes.json();
 
-    if (!reepayRes.ok || json.error) {
-      console.error("Reepay cancel error:", json);
-      return res.error(new Error(json.error ?? "Reepay fejl"), 502);
+    if (!frisbiiRes.ok || json.error) {
+      console.error("Frisbii cancel error:", json);
+      return res.error(new Error(json.error ?? "Frisbii fejl"), 502);
     }
 
     await supabaseAdmin
