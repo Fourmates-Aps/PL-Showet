@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web dashboard/landing screens use RN primitives directly.
-import { Image, Linking, Pressable, Text, View } from "react-native";
+import { Image, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { IconLock, IconPlane, IconX } from "@tabler/icons-react-native";
+import { IconLock, IconPlane, IconSearch, IconX } from "@tabler/icons-react-native";
 import { TravelDeal, TravelLeague, useTravelDeals } from "@/api/travel";
 import { useTravelClubBackgrounds } from "@/api/clubBackgrounds";
 import { getClub } from "@/utils/getClub";
@@ -26,8 +26,7 @@ const CLOUD = "#FAF9FB";
 const GREEN = "#4ADE80";
 const BORDER = "rgba(255,255,255,0.08)";
 
-const TRAVEL_SENSE_URL =
-  "https://www.travelsense.dk/flere-kampe-en-weekend/3948-pl-showet-grupperejse-everton-liverpool.html";
+const TRAVEL_SENSE_URL = "https://www.travelsense.dk/flere-kampe-en-weekend/3948-pl-showet-grupperejse-everton-liverpool.html";
 
 const openTravelSense = (url?: string | null) => {
   track("REJSER_OPEN_TRAVEL_SENSE", { url: url ?? TRAVEL_SENSE_URL });
@@ -35,6 +34,13 @@ const openTravelSense = (url?: string | null) => {
 };
 
 const fmtPrice = (n?: number | null) => (n != null ? `${n.toLocaleString("da-DK")} kr.` : "—");
+
+// Accent-insensitive fold for search ("Malmö" ↔ "malmo").
+const fold = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 const LEAGUES: { key: TravelLeague; label: string }[] = [
   { key: "premier-league", label: "Premier League" },
@@ -46,8 +52,14 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
   const home = getClub(trip.homeTeam);
   const gradient = (home?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
   const fg = home?.colors.foreground ?? CLOUD;
-  const discountPct =
-    trip.normalPrice && trip.memberPrice ? Math.round((1 - trip.memberPrice / trip.normalPrice) * 100) : null;
+  const hasDiscount = trip.normalPrice != null && trip.memberPrice != null && trip.memberPrice < trip.normalPrice;
+  const discountPct = hasDiscount ? Math.round((1 - trip.memberPrice! / trip.normalPrice!) * 100) : null;
+  const soldOut = !!trip.soldOut;
+  const hasPrice = trip.normalPrice != null || trip.memberPrice != null;
+  const priceValue = hasPrice ? `fra ${fmtPrice(trip.normalPrice ?? trip.memberPrice)}` : "Se pris";
+  const book = () => {
+    if (!soldOut) openTravelSense(trip.url);
+  };
 
   return (
     <View style={styles.tripCard}>
@@ -69,6 +81,11 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
           <View style={styles.leagueBadge}>
             <Text style={styles.leagueBadgeText}>{trip.competition ?? ""}</Text>
           </View>
+          {soldOut && (
+            <View style={styles.soldOutBadge}>
+              <Text style={styles.soldOutBadgeText}>Udsolgt</Text>
+            </View>
+          )}
         </View>
 
         <View>
@@ -84,7 +101,7 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
       </View>
 
       <View style={styles.tripFooter}>
-        {discountPct != null && (
+        {hasDiscount && (
           <View style={styles.rabatRow}>
             <Text style={styles.rabatLabel}>MEDLEMSRABAT</Text>
             <View style={styles.rabatBadge}>
@@ -93,11 +110,17 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
           </View>
         )}
 
-        <View style={styles.priceBoxes}>
-          {trip.memberPrice != null &&
-            (isMember ? (
+        {soldOut ? (
+          // Sold out: no booking, just the price for reference.
+          <View style={[styles.priceBox, styles.normalBox, styles.soldOutBox]}>
+            <Text style={styles.priceBoxLabel}>UDSOLGT</Text>
+            <Text style={[styles.priceBoxValue, styles.lockedValue]}>{hasPrice ? priceValue : "—"}</Text>
+          </View>
+        ) : hasDiscount ? (
+          <View style={styles.priceBoxes}>
+            {isMember ? (
               // Paid members: member price is the discounted, clickable booking.
-              <Pressable style={[styles.priceBox, styles.memberBox, styles.priceBoxClickable]} onPress={() => openTravelSense(trip.url)}>
+              <Pressable style={[styles.priceBox, styles.memberBox, styles.priceBoxClickable]} onPress={book}>
                 <Text style={styles.priceBoxLabel}>MEDLEMSPRIS</Text>
                 <Text style={[styles.priceBoxValue, styles.memberValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
               </Pressable>
@@ -115,15 +138,20 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
                 <Text style={styles.priceBoxLabel}>MEDLEMSPRIS</Text>
                 <Text style={[styles.priceBoxValue, styles.lockedValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
               </Pressable>
-            ))}
-          {trip.normalPrice != null && (
-            // Normal price: bookable by everyone.
-            <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={() => openTravelSense(trip.url)}>
+            )}
+            {/* Normal price: bookable by everyone. */}
+            <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={book}>
               <Text style={styles.priceBoxLabel}>ALM. PRIS</Text>
               <Text style={styles.priceBoxValue}>fra {fmtPrice(trip.normalPrice)}</Text>
             </Pressable>
-          )}
-        </View>
+          </View>
+        ) : (
+          // No member discount set for this match yet — one price, bookable by all.
+          <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={book}>
+            <Text style={styles.priceBoxLabel}>PRIS</Text>
+            <Text style={styles.priceBoxValue}>{priceValue}</Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );
@@ -135,35 +163,82 @@ const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPr
   </Pressable>
 );
 
+const PAGE_SIZE = 12;
+
 export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean; isDesktop?: boolean }) => {
   const { data: deals = [], isLoading } = useTravelDeals();
   const { data: teamBgs = {} } = useTravelClubBackgrounds();
   const [league, setLeague] = useState<TravelLeague | null>(null);
   const [team, setTeam] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
   const teams = useMemo(() => {
     const codes = Array.from(new Set(deals.filter((d) => !league || d.league === league).map((d) => d.homeTeam)));
     return codes.map((code) => ({ code, name: getClub(code)?.name ?? code })).sort((a, b) => a.name.localeCompare(b.name, "da"));
   }, [deals, league]);
 
-  const results = useMemo(
-    () => deals.filter((d) => (!league || d.league === league) && (!team || d.homeTeam === team)),
-    [deals, league, team],
-  );
+  const results = useMemo(() => {
+    // Token-AND search: every typed word must appear somewhere in the match, in
+    // any order. Robust to the feed's "Liverpool FC - Arsenal" spellings, so
+    // "liverpool arsenal" still matches.
+    const tokens = fold(query)
+      .split(/[^a-z0-9]+/)
+      .filter(Boolean);
+    return deals.filter((d) => {
+      if (league && d.league !== league) return false;
+      if (team && d.homeTeam !== team) return false;
+      if (!tokens.length) return true;
+      const hay = fold(`${d.title} ${d.opponent ?? ""} ${getClub(d.homeTeam)?.name ?? ""}`);
+      return tokens.every((t) => hay.includes(t));
+    });
+  }, [deals, league, team, query]);
 
-  const hasFilters = !!league || !!team;
+  // Any filter/search change resets pagination to the first page.
+  useEffect(() => setVisible(PAGE_SIZE), [league, team, query]);
+
+  const shown = results.slice(0, visible);
+  const hasFilters = !!league || !!team || !!query.trim();
   const clear = () => {
     setLeague(null);
     setTeam(null);
+    setQuery("");
   };
 
   return (
     <View>
+      {/* Search */}
+      <View style={styles.searchWrap}>
+        <IconSearch size={16} color={GRAY} />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Søg efter hold eller kamp…"
+          placeholderTextColor={GRAY}
+          value={query}
+          onChangeText={setQuery}
+          returnKeyType="search"
+          autoCorrect={false}
+        />
+        {!!query && (
+          <Pressable onPress={() => setQuery("")} hitSlop={8} accessibilityLabel="Ryd søgning">
+            <IconX size={15} color={GRAY} />
+          </Pressable>
+        )}
+      </View>
+
       {/* League filter */}
       <View style={styles.filterRow}>
         <Chip label="Alle ligaer" active={!league} onPress={clear} />
         {LEAGUES.map((l) => (
-          <Chip key={l.key} label={l.label} active={league === l.key} onPress={() => { setLeague(l.key); setTeam(null); }} />
+          <Chip
+            key={l.key}
+            label={l.label}
+            active={league === l.key}
+            onPress={() => {
+              setLeague(l.key);
+              setTeam(null);
+            }}
+          />
         ))}
       </View>
 
@@ -189,19 +264,33 @@ export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean;
           <Text style={styles.loadingText}>Henter rejser…</Text>
         </View>
       ) : results.length > 0 ? (
-        <View style={styles.grid}>
-          {results.map((trip) => (
-            <View key={trip.id} style={[styles.gridItem, isDesktop && styles.gridItemDesktop]}>
-              <TripCard trip={trip} isMember={isMember} teamBg={teamBgs[trip.homeTeam]} />
+        <>
+          <Text style={styles.resultCount}>
+            {results.length} {results.length === 1 ? "rejse" : "rejser"}
+          </Text>
+          <View style={styles.grid}>
+            {shown.map((trip) => (
+              <View key={trip.id} style={[styles.gridItem, isDesktop && styles.gridItemDesktop]}>
+                <TripCard trip={trip} isMember={isMember} teamBg={teamBgs[trip.homeTeam]} />
+              </View>
+            ))}
+          </View>
+          {results.length > visible && (
+            <View style={styles.loadMoreWrap}>
+              <Pressable style={styles.loadMoreBtn} onPress={() => setVisible((v) => v + PAGE_SIZE)}>
+                <Text style={styles.loadMoreText}>Vis flere rejser ({results.length - visible})</Text>
+              </Pressable>
             </View>
-          ))}
-        </View>
+          )}
+        </>
       ) : (
         <View style={styles.emptyCard}>
           <View style={styles.emptyIcon}>
             <IconPlane size={22} color={GOLD} />
           </View>
-          <Text style={styles.emptyText}>{deals.length === 0 ? "Rejser kommer snart — hold øje her." : "Ingen rejser matcher dine filtre."}</Text>
+          <Text style={styles.emptyText}>
+            {deals.length === 0 ? "Rejser kommer snart — hold øje her." : "Ingen rejser matcher dine filtre."}
+          </Text>
           {hasFilters && (
             <Pressable style={styles.clearChip} onPress={clear}>
               <IconX size={13} color={GRAY} />
@@ -215,6 +304,41 @@ export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean;
 };
 
 const styles = StyleSheet.create({
+  searchWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    height: 44,
+    marginBottom: 14,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: "Inter",
+    fontSize: 14,
+    color: CLOUD,
+    height: "100%",
+    _web: { outlineStyle: "none" as any },
+  },
+  resultCount: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 0.3, color: GRAY, marginBottom: 12 },
+  loadMoreWrap: { alignItems: "center", marginTop: 24 },
+  loadMoreBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: GOLD,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    _web: { cursor: "pointer" as any },
+  },
+  loadMoreText: { fontFamily: "InterSemiBold", fontSize: 13, letterSpacing: 0.3, color: GOLD },
+
   filterRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 14 },
   chip: {
     borderWidth: 1,
@@ -246,9 +370,12 @@ const styles = StyleSheet.create({
   },
   tripTop: { position: "relative", minHeight: 150, padding: 16, justifyContent: "space-between", overflow: "hidden" },
   tripImg: { opacity: 0.32 },
-  tripTopRow: { flexDirection: "row", position: "relative" },
+  tripTopRow: { flexDirection: "row", position: "relative", justifyContent: "space-between", alignItems: "flex-start", gap: 8 },
   leagueBadge: { alignSelf: "flex-start", backgroundColor: "rgba(14,10,22,0.55)", borderRadius: 6, paddingVertical: 4, paddingHorizontal: 9 },
   leagueBadgeText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 1, color: CLOUD, textTransform: "uppercase" },
+  soldOutBadge: { alignSelf: "flex-start", backgroundColor: "rgba(213,13,53,0.92)", borderRadius: 6, paddingVertical: 4, paddingHorizontal: 9 },
+  soldOutBadgeText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 1, color: CLOUD, textTransform: "uppercase" },
+  soldOutBox: { opacity: 0.6 },
   tripMatch: { fontFamily: "Anton", fontSize: 20, lineHeight: 24, position: "relative" },
   tripMeta: { fontFamily: "InterSemiBold", fontSize: 11.5, marginTop: 6, opacity: 0.85, position: "relative" },
 
@@ -273,7 +400,17 @@ const styles = StyleSheet.create({
   priceBoxValue: { fontFamily: "Anton", fontSize: 18, color: CLOUD },
   memberValue: { color: GOLD },
   lockedValue: { color: "rgba(255,255,255,0.4)" },
-  lockChip: { position: "absolute", top: 8, right: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center" },
+  lockChip: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   seeTrip: {
     flexDirection: "row",
     alignItems: "center",
@@ -289,7 +426,22 @@ const styles = StyleSheet.create({
 
   loadingCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 48, alignItems: "center" },
   loadingText: { fontFamily: "Inter", fontSize: 14, color: GRAY },
-  emptyCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, paddingVertical: 40, alignItems: "center", gap: 14 },
-  emptyIcon: { width: 48, height: 48, borderRadius: 14, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
+  emptyCard: {
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    paddingVertical: 40,
+    alignItems: "center",
+    gap: 14,
+  },
+  emptyIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: "rgba(242,201,76,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   emptyText: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center" },
 });
