@@ -1,14 +1,16 @@
 import { ScrollView } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import Head from 'expo-router/head';
-import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
+// Competition promo bars temporarily removed — restore these two imports + their
+// JSX below to bring the KONKURRENCE bars back.
+// import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
 import { NavBar } from '@/components/landing/NavBar';
 import { Hero } from '@/components/landing/Hero';
 import { MemberBenefits } from '@/components/landing/MemberBenefits';
 import { PodcastSection } from '@/components/landing/PodcastSection';
 import { FixturesSection } from '@/components/landing/FixturesSection';
 import { TravelSection } from '@/components/landing/TravelSection';
-import { CompetitionBar } from '@/components/landing/CompetitionBar';
+// import { CompetitionBar } from '@/components/landing/CompetitionBar';
 
 const TITLE = 'PL Showet — Danmarks hyggeligste PL-klubhus';
 const DESCRIPTION =
@@ -29,14 +31,14 @@ export default function LandingPage() {
         <meta property="og:image" content={OG_IMAGE} />
         <meta name="twitter:card" content="summary_large_image" />
       </Head>
-      <AnnouncementBar />
+      {/* Top KONKURRENCE bar removed for now. */}
       <NavBar />
       <Hero />
       <MemberBenefits />
       <PodcastSection />
       <FixturesSection />
       <TravelSection />
-      <CompetitionBar />
+      {/* Bottom KONKURRENCE bar removed for now. */}
     </ScrollView>
   );
 }
