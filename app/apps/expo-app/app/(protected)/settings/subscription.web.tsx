@@ -259,20 +259,29 @@ const ReepaySubscription = () => {
 };
 
 export default function SubscriptionWeb() {
-  const { data: activeEntitlement } = useActiveEntitlement();
+  const { data: activeEntitlement, isLoading: entitlementLoading } = useActiveEntitlement();
+  const { data: legacySubscription, isLoading: legacyLoading } = useLegacySubscription();
 
-  // Route by billing source, not just "has an active entitlement". A real RevenueCat
-  // subscription (Web Billing / Stripe / App Store …) is managed on the RC branch. A
-  // `promotional` entitlement is the Frisbii (legacy) bridge — RevenueCat can't cancel
-  // it, so those users (and users with no RC entitlement at all) manage their billing
-  // on the Frisbii branch, where cancel/resume hit the legacy subscription.
-  const store = String(activeEntitlement?.store ?? "").toLowerCase();
-  const hasRealRevenueCatSubscription = !!activeEntitlement && store !== "promotional";
+  // Route by what actually backs the membership, not by the `promotional` label.
+  // A `promotional` entitlement can be EITHER the Frisbii (legacy) bridge — which
+  // has an active `legacy_subscriptions` row and must be managed on the Frisbii
+  // branch (cancel/resume hit the legacy sub) — OR a plain comped grant with no
+  // legacy row. Only an active legacy row belongs on the Frisbii branch; every
+  // other active entitlement (real RC sub or comped promo) belongs on the RC
+  // branch, which shows "Aktivt" and only offers cancel for self-serve subs.
+  const legacyActive = legacySubscription?.state === "active";
+  const showRevenueCatBranch = !!activeEntitlement && !legacyActive;
 
   return (
     <View>
       <SettingsPageHeader title="Abonnement" subtitle="Se status på dit medlemskab og administrer din betaling." />
-      {hasRealRevenueCatSubscription ? <InAppPurchaseSubscription /> : <ReepaySubscription />}
+      {entitlementLoading || legacyLoading ? (
+        <Loading />
+      ) : showRevenueCatBranch ? (
+        <InAppPurchaseSubscription />
+      ) : (
+        <ReepaySubscription />
+      )}
     </View>
   );
 }

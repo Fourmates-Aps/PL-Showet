@@ -38,14 +38,17 @@ export const useLegacySubscription = () => {
     queryFn: async () => {
       if (!user_id) throw new Error("User ID is required");
 
+      // maybeSingle (not single): a user with no legacy row is normal (RevenueCat
+      // or comped members). `.single()` returns PostgREST 406 on zero rows, which
+      // would throw and make callers treat "no legacy row" as an error.
       const { data, error } = await supabase
         .from("legacy_subscriptions")
         .select("*")
         .eq("user_id", user_id)
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
-      return data;
+      return data; // null when the user has no legacy subscription
     },
   });
 };
