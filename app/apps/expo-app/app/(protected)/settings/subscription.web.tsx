@@ -4,12 +4,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { IconCrown } from "@tabler/icons-react-native";
-import {
-  useActiveEntitlement,
-  useCancelLegacySubscription,
-  useLegacySubscription,
-  useResumeLegacySubscription,
-} from "@/api/subscription";
+import { useActiveEntitlement, useCancelLegacySubscription, useLegacySubscription, useResumeLegacySubscription } from "@/api/subscription";
 import { syncCustomerInfo } from "@/services/subscription/syncCustomerInfo";
 import { supabase } from "@/supabase/client";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
@@ -201,9 +196,7 @@ const ReepaySubscription = () => {
   }
 
   const renewing = !!(data as any).renewing;
-  const statusText = renewing
-    ? subscriptionStateName[data.state as keyof typeof subscriptionStateName] ?? data.state
-    : "Aktivt indtil udløb";
+  const statusText = renewing ? (subscriptionStateName[data.state as keyof typeof subscriptionStateName] ?? data.state) : "Aktivt indtil udløb";
 
   const handleResume = () =>
     resumeSubscription(undefined, {
@@ -220,8 +213,7 @@ const ReepaySubscription = () => {
         showToast({ text: "Dit abonnement er opsagt. Du beholder adgang, indtil det udløber.", status: "success" });
         setConfirming(false);
       },
-      onError: () =>
-        showToast({ text: "Kunne ikke opsige lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.", status: "error" }),
+      onError: () => showToast({ text: "Kunne ikke opsige lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.", status: "error" }),
     });
 
   return (
@@ -239,9 +231,7 @@ const ReepaySubscription = () => {
         {renewing ? (
           confirming ? (
             <View style={styles.confirmBox}>
-              <Text style={styles.confirmText}>
-                Er du sikker på, at du vil opsige dit abonnement? Du beholder adgang, indtil det udløber.
-              </Text>
+              <Text style={styles.confirmText}>Er du sikker på, at du vil opsige dit abonnement? Du beholder adgang, indtil det udløber.</Text>
               <GhostButton label="Ja, opsig abonnement" onPress={handleCancel} loading={cancelling} danger />
               <Pressable onPress={() => setConfirming(false)} disabled={cancelling}>
                 <Text style={styles.cancelLink}>Fortryd</Text>
@@ -275,13 +265,7 @@ export default function SubscriptionWeb() {
   return (
     <View>
       <SettingsPageHeader title="Abonnement" subtitle="Se status på dit medlemskab og administrer din betaling." />
-      {entitlementLoading || legacyLoading ? (
-        <Loading />
-      ) : showRevenueCatBranch ? (
-        <InAppPurchaseSubscription />
-      ) : (
-        <ReepaySubscription />
-      )}
+      {entitlementLoading || legacyLoading ? <Loading /> : showRevenueCatBranch ? <InAppPurchaseSubscription /> : <ReepaySubscription />}
     </View>
   );
 }
@@ -291,7 +275,15 @@ const styles = StyleSheet.create({
   cardTop: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 18 },
   crest: { width: 44, height: 44, borderRadius: 13, backgroundColor: GOLD_SOFT, alignItems: "center", justifyContent: "center" },
   cardTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, marginBottom: 6 },
-  statusPill: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", borderRadius: 999, paddingVertical: 3, paddingHorizontal: 9 },
+  statusPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    alignSelf: "flex-start",
+    borderRadius: 999,
+    paddingVertical: 3,
+    paddingHorizontal: 9,
+  },
   statusActive: { backgroundColor: "rgba(74,222,128,0.12)" },
   statusInactive: { backgroundColor: "rgba(255,255,255,0.06)" },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
@@ -318,7 +310,14 @@ const styles = StyleSheet.create({
   ghostDanger: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.28)" },
   confirmBox: { gap: 12 },
   confirmText: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: GRAY, textAlign: "center" },
-  cancelLink: { fontFamily: "InterSemiBold", fontSize: 13, color: GRAY, textAlign: "center", paddingVertical: 6, _web: { cursor: "pointer" as any } },
+  cancelLink: {
+    fontFamily: "InterSemiBold",
+    fontSize: 13,
+    color: GRAY,
+    textAlign: "center",
+    paddingVertical: 6,
+    _web: { cursor: "pointer" as any },
+  },
   ghostDangerText: { color: RED },
 
   loading: { paddingVertical: 48, alignItems: "center" },
