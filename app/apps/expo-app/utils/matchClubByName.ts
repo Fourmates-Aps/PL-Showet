@@ -36,10 +36,16 @@ const ALIASES: Record<string, ClubName> = {
   "nottm forest": "NFO",
 };
 
+// Clubs deliberately hidden from the Rejser filter/categories (product decision).
+// Excluded from matching, so they never surface a team chip and a trip whose only
+// recognised English side is one of these drops out.
+const TRAVEL_EXCLUDED_CODES = new Set<ClubName>(["STO", "WAT", "SHU"]);
+
 // code → normalized candidate strings, built once.
 const CANDIDATES: { code: ClubName; cand: string }[] = (() => {
   const out: { code: ClubName; cand: string }[] = [];
   (Object.entries(clubs) as [ClubName, Club][]).forEach(([code, club]) => {
+    if (TRAVEL_EXCLUDED_CODES.has(code)) return;
     for (const cand of new Set([normalize(club.name), normalize(club.longName)])) {
       if (cand.length >= 3) out.push({ code, cand });
     }
@@ -77,7 +83,7 @@ export const matchEnglishClub = (name: string | null | undefined): ClubName | nu
   const q = normalize(name);
   if (!q) return null;
 
-  if (ALIASES[q]) return ALIASES[q];
+  if (ALIASES[q]) return TRAVEL_EXCLUDED_CODES.has(ALIASES[q]) ? null : ALIASES[q];
 
   // Exact match first, then word-boundary prefix in either direction.
   for (const { code, cand } of CANDIDATES) {

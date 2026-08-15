@@ -1,9 +1,7 @@
-
 import { useDispatch, useSelector } from "@/redux";
 import { mediaPlayerActions, mediaPlayerSelectors, PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import { RootState, store } from "@/redux/store";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
-import { spacing } from "@/theme/spacing";
 import { track } from "@/tracking";
 import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
@@ -25,7 +23,7 @@ const NARROW_BP = 720;
 const PREVIEW_SECONDS = 30;
 
 /** Optional playback context: autoplay flag + the list to queue up after this item. */
-type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number };
+type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number; expand?: boolean };
 
 type MediaPlayerContextType = {
   bottomSheetRef: null;
@@ -125,6 +123,9 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
+  // Full-screen "Afspiller nu" view. Lives here (not in the bar) so `load({expand})`
+  // and ESC/stop can drive it, and so it survives across route changes.
+  const [expanded, setExpanded] = useState(false);
   const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
 
   const isMember = useIsMember();
@@ -174,6 +175,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     }
     setIsPlaying(false);
     setIsOpen(false);
+    setExpanded(false);
     dispatch(mediaPlayerActions.stop());
   }, [dispatch]);
 
@@ -219,6 +221,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         dispatch(mediaPlayerActions.setQueue({ queue: options.queue, index: index < 0 ? 0 : index }));
       }
       setIsOpen(true);
+      if (options?.expand) setExpanded(true);
     },
     [dispatch, isMember, subscribe],
   );
@@ -239,9 +242,12 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     },
     [pause],
   );
-  useEffect(() => () => {
-    if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current);
+    },
+    [],
+  );
 
   const playNext = useCallback(() => {
     const { queue, queueIndex } = (store.getState() as RootState).mediaPlayer;
@@ -260,6 +266,18 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   }, [speed, setSpeed]);
 
   const noop = useCallback(() => {}, []);
+
+  /* Desktop: ESC exits the player while the full-screen view is open — mirrors the
+     gold ✕ in the corner. Scoped to `expanded` so it never clobbers other ESC
+     handlers (drawer/modals) when the player is only docked. */
+  useEffect(() => {
+    if (typeof document === "undefined" || !expanded) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") stop();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [expanded, stop]);
 
   return (
     <MediaPlayerContext.Provider
@@ -299,6 +317,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       <WebPlayerBar
         mediaElementRef={mediaElementRef}
         media={media}
+        expanded={expanded}
+        setExpanded={setExpanded}
         isVideo={isVideo}
         isMember={isMember}
         onUpgrade={() => subscribe({ source: "media_player" })}
@@ -333,6 +353,8 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 interface WebPlayerBarProps {
   mediaElementRef: React.RefObject<HTMLVideoElement | null>;
   media: Content | null;
+  expanded: boolean;
+  setExpanded: (v: boolean) => void;
   isVideo: boolean;
   isMember: boolean;
   onUpgrade: () => void;
@@ -361,6 +383,8 @@ const formatTime = (seconds: number) => {
 const WebPlayerBar = ({
   mediaElementRef,
   media,
+  expanded,
+  setExpanded,
   isVideo,
   isMember,
   onUpgrade,
@@ -382,9 +406,6 @@ const WebPlayerBar = ({
   const [duration, setDuration] = useState(0);
   const [previewEnded, setPreviewEnded] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < NARROW_BP);
-  // Full-screen audio player (podcast view): opened by tapping the dock's
-  // now-playing area; video uses the separate video overlay instead.
-  const [expanded, setExpanded] = useState(false);
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
 
@@ -500,95 +521,94 @@ const WebPlayerBar = ({
           position: "fixed",
           left: 0,
           right: 0,
-          // Dock above the bottom tab bar rather than covering it.
-          bottom: spacing.navigation.height + spacing.navigation.safeAreaInset,
-        zIndex: 1000,
-        background: isMember ? "linear-gradient(180deg, #1A0E26 0%, #0D0013 62%)" : "#0D0013",
-        borderTop: isMember ? "1px solid rgba(223,181,12,0.55)" : "1px solid #2a1f33",
-        color: "#FAF9FB",
-        boxShadow: isMember
-          ? "0 -10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(244,215,122,0.16)"
-          : "0 -8px 24px rgba(0,0,0,0.45)",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      {/* The media element. For audio we keep it functional but visually hidden. */}
-      <video
-        ref={mediaElementRef}
-        playsInline
-        poster={artwork}
-        style={{
-          width: "100%",
-          maxHeight: isVideo && isOpen ? "min(60vh, 420px)" : 0,
-          background: "#000",
-          display: isVideo && isOpen ? "block" : "none",
+          // The web layout has a sidebar, not a bottom tab bar — dock flush to the
+          // bottom so the player follows you across every page.
+          bottom: 0,
+          zIndex: 1000,
+          background: isMember ? "linear-gradient(180deg, #1A0E26 0%, #0D0013 62%)" : "#0D0013",
+          borderTop: isMember ? "1px solid rgba(223,181,12,0.55)" : "1px solid #2a1f33",
+          color: "#FAF9FB",
+          boxShadow: isMember ? "0 -10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(244,215,122,0.16)" : "0 -8px 24px rgba(0,0,0,0.45)",
+          display: "flex",
+          flexDirection: "column",
         }}
-        onPlaying={() => {
-          setIsPlaying(true);
-          setIsLoading(false);
-        }}
-        onPause={() => setIsPlaying(false)}
-        onWaiting={() => setIsLoading(true)}
-        onCanPlay={() => setIsLoading(false)}
-        onDurationChange={(e) => setDuration((e.target as HTMLVideoElement).duration)}
-        onTimeUpdate={(e) => {
-          const el = e.target as HTMLVideoElement;
-          const t = el.currentTime;
-          if (isPreviewLocked && t >= PREVIEW_SECONDS) {
-            el.pause();
-            el.currentTime = PREVIEW_SECONDS;
-            setProgress(PREVIEW_SECONDS);
-            setCurrentTime(PREVIEW_SECONDS);
-            setPreviewEnded(true);
-            setIsPlaying(false);
-            return;
-          }
-          setProgress(t);
-          setCurrentTime(t);
-        }}
-        onEnded={onEnded}
-      />
-
-      {previewEnded && (
-        <div
+      >
+        {/* The media element. For audio we keep it functional but visually hidden. */}
+        <video
+          ref={mediaElementRef}
+          playsInline
+          poster={artwork}
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            padding: "10px 16px",
-            maxWidth: 900,
             width: "100%",
-            margin: "0 auto",
-            boxSizing: "border-box",
-            borderBottom: "1px solid rgba(223,181,12,0.4)",
+            maxHeight: isVideo && isOpen ? "min(60vh, 420px)" : 0,
+            background: "#000",
+            display: isVideo && isOpen ? "block" : "none",
           }}
-        >
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 14 }}>Forhåndsvisningen er slut</div>
-            <div style={{ fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
-          </div>
-          <button
-            type="button"
-            onClick={onUpgrade}
+          onPlaying={() => {
+            setIsPlaying(true);
+            setIsLoading(false);
+          }}
+          onPause={() => setIsPlaying(false)}
+          onWaiting={() => setIsLoading(true)}
+          onCanPlay={() => setIsLoading(false)}
+          onDurationChange={(e) => setDuration((e.target as HTMLVideoElement).duration)}
+          onTimeUpdate={(e) => {
+            const el = e.target as HTMLVideoElement;
+            const t = el.currentTime;
+            if (isPreviewLocked && t >= PREVIEW_SECONDS) {
+              el.pause();
+              el.currentTime = PREVIEW_SECONDS;
+              setProgress(PREVIEW_SECONDS);
+              setCurrentTime(PREVIEW_SECONDS);
+              setPreviewEnded(true);
+              setIsPlaying(false);
+              return;
+            }
+            setProgress(t);
+            setCurrentTime(t);
+          }}
+          onEnded={onEnded}
+        />
+
+        {previewEnded && (
+          <div
             style={{
-              background: "#DFB50C",
-              color: "#0D0013",
-              border: "none",
-              borderRadius: 3,
-              padding: "10px 18px",
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: 1,
-              cursor: "pointer",
-              flexShrink: 0,
-              textTransform: "uppercase",
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              padding: "10px 16px",
+              maxWidth: 900,
+              width: "100%",
+              margin: "0 auto",
+              boxSizing: "border-box",
+              borderBottom: "1px solid rgba(223,181,12,0.4)",
             }}
           >
-            Bliv medlem
-          </button>
-        </div>
-      )}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontWeight: 700, fontSize: 14 }}>Forhåndsvisningen er slut</div>
+              <div style={{ fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
+            </div>
+            <button
+              type="button"
+              onClick={onUpgrade}
+              style={{
+                background: "#DFB50C",
+                color: "#0D0013",
+                border: "none",
+                borderRadius: 3,
+                padding: "10px 18px",
+                fontWeight: 700,
+                fontSize: 12,
+                letterSpacing: 1,
+                cursor: "pointer",
+                flexShrink: 0,
+                textTransform: "uppercase",
+              }}
+            >
+              Bliv medlem
+            </button>
+          </div>
+        )}
 
         {renderBar()}
       </div>
@@ -602,7 +622,7 @@ const WebPlayerBar = ({
     const ringColor = isMember ? "rgba(223,181,12,0.6)" : "rgba(140,120,230,0.55)";
     const artBorder = isMember ? GOLD : "#FAF9FB";
     const ART = "clamp(200px, 52vw, 300px)";
-    const timeStyle = { fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" as const };
+    const timeStyle = { fontFamily: "Inter", fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" as const };
 
     return (
       <div
@@ -625,24 +645,47 @@ const WebPlayerBar = ({
         {/* Top bar: collapse back to the dock (playback keeps going). */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 20px" }}>
           <span style={{ fontSize: 11, letterSpacing: 1.6, fontWeight: 700, opacity: 0.55, textTransform: "uppercase" }}>Afspiller nu</span>
-          <button
-            type="button"
-            onClick={() => setExpanded(false)}
-            aria-label="Minimer afspiller"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: "50%",
-              border: "1px solid rgba(255,255,255,0.16)",
-              background: "rgba(255,255,255,0.05)",
-              color: "#FAF9FB",
-              cursor: "pointer",
-              fontSize: 22,
-              lineHeight: 1,
-            }}
-          >
-            ⌄
-          </button>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            {/* Minimize back to the docked bar (playback keeps going). */}
+            <button
+              type="button"
+              onClick={() => setExpanded(false)}
+              aria-label="Minimer afspiller"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                border: "1px solid rgba(255,255,255,0.16)",
+                background: "rgba(255,255,255,0.05)",
+                color: "#FAF9FB",
+                cursor: "pointer",
+                fontSize: 22,
+                lineHeight: 1,
+              }}
+            >
+              ⌄
+            </button>
+            {/* Gold ✕ — exits the player entirely (same as Esc). */}
+            <button
+              type="button"
+              onClick={onStop}
+              aria-label="Luk afspiller"
+              title="Luk (Esc)"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: "50%",
+                border: `1px solid ${GOLD}`,
+                background: "rgba(223,181,12,0.12)",
+                color: GOLD,
+                cursor: "pointer",
+                fontSize: 17,
+                lineHeight: 1,
+              }}
+            >
+              ✕
+            </button>
+          </div>
         </div>
 
         {/* Centre: circular artwork with sonar sound-waves. */}
@@ -658,7 +701,17 @@ const WebPlayerBar = ({
             overflowY: "auto",
           }}
         >
-          <div style={{ position: "relative", width: ART, height: ART, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div
+            style={{
+              position: "relative",
+              width: ART,
+              height: ART,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+            }}
+          >
             {/* Sonar rings — only animate while playing. */}
             {[0, 1, 2].map((i) => (
               <div
@@ -710,7 +763,16 @@ const WebPlayerBar = ({
           </div>
 
           <div style={{ textAlign: "center", maxWidth: 560 }}>
-            <div style={{ fontSize: 11, letterSpacing: 1.5, fontWeight: 700, color: isMember ? GOLD : "#9CA3AF", textTransform: "uppercase", marginBottom: 8 }}>
+            <div
+              style={{
+                fontSize: 11,
+                letterSpacing: 1.5,
+                fontWeight: 700,
+                color: isMember ? GOLD : "#9CA3AF",
+                textTransform: "uppercase",
+                marginBottom: 8,
+              }}
+            >
               {collection}
             </div>
             <div style={{ fontFamily: "Anton", fontSize: "clamp(22px, 5vw, 30px)", lineHeight: 1.15, marginBottom: 12 }}>{media.title}</div>
@@ -733,7 +795,15 @@ const WebPlayerBar = ({
         </div>
 
         {/* Bottom: preview banner, progress, transport. */}
-        <div style={{ padding: "16px 24px calc(26px + env(safe-area-inset-bottom))", maxWidth: 620, width: "100%", margin: "0 auto", boxSizing: "border-box" }}>
+        <div
+          style={{
+            padding: "16px 24px calc(26px + env(safe-area-inset-bottom))",
+            maxWidth: 620,
+            width: "100%",
+            margin: "0 auto",
+            boxSizing: "border-box",
+          }}
+        >
           {previewEnded && (
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -743,7 +813,19 @@ const WebPlayerBar = ({
               <button
                 type="button"
                 onClick={onUpgrade}
-                style={{ background: "#DFB50C", color: "#0D0013", border: "none", borderRadius: 3, padding: "10px 18px", fontWeight: 700, fontSize: 12, letterSpacing: 1, cursor: "pointer", textTransform: "uppercase", flexShrink: 0 }}
+                style={{
+                  background: "#DFB50C",
+                  color: "#0D0013",
+                  border: "none",
+                  borderRadius: 3,
+                  padding: "10px 18px",
+                  fontWeight: 700,
+                  fontSize: 12,
+                  letterSpacing: 1,
+                  cursor: "pointer",
+                  textTransform: "uppercase",
+                  flexShrink: 0,
+                }}
               >
                 Bliv medlem
               </button>
@@ -794,7 +876,17 @@ const WebPlayerBar = ({
               type="button"
               onClick={() => skip(-15)}
               aria-label="15 sekunder tilbage"
-              style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, border: "none", background: "transparent", color: iconColor, cursor: "pointer" }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 48,
+                height: 48,
+                border: "none",
+                background: "transparent",
+                color: iconColor,
+                cursor: "pointer",
+              }}
             >
               <IconRewindBackward15 size={30} color={iconColor} />
             </button>
@@ -807,9 +899,7 @@ const WebPlayerBar = ({
                 height: 74,
                 borderRadius: "50%",
                 border: "none",
-                background: isMember
-                  ? "radial-gradient(circle at 34% 28%, #F4D77A 0%, #DFB50C 56%, #B8930A 100%)"
-                  : "#DFB50C",
+                background: isMember ? "radial-gradient(circle at 34% 28%, #F4D77A 0%, #DFB50C 56%, #B8930A 100%)" : "#DFB50C",
                 boxShadow: isMember ? "0 0 0 1px rgba(244,215,122,0.7), 0 6px 26px rgba(223,181,12,0.55)" : "0 6px 20px rgba(0,0,0,0.4)",
                 color: "#130019",
                 cursor: "pointer",
@@ -825,17 +915,19 @@ const WebPlayerBar = ({
               type="button"
               onClick={() => skip(15)}
               aria-label="15 sekunder frem"
-              style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 48, height: 48, border: "none", background: "transparent", color: iconColor, cursor: "pointer" }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                width: 48,
+                height: 48,
+                border: "none",
+                background: "transparent",
+                color: iconColor,
+                cursor: "pointer",
+              }}
             >
               <IconRewindForward15 size={30} color={iconColor} />
-            </button>
-            <button
-              type="button"
-              onClick={onStop}
-              aria-label="Luk afspiller"
-              style={{ minWidth: 46, height: 34, background: "transparent", border: "none", color: "#FAF9FB", opacity: 0.55, cursor: "pointer", fontSize: 18 }}
-            >
-              ✕
             </button>
           </div>
         </div>
@@ -951,9 +1043,7 @@ const WebPlayerBar = ({
           border: "none",
           // Signature: the member play button is a minted gold coin — gold
           // gradient, a bright ring and a soft glow. Free players get a flat disc.
-          background: isMember
-            ? "radial-gradient(circle at 34% 28%, #F4D77A 0%, #DFB50C 56%, #B8930A 100%)"
-            : "#DFB50C",
+          background: isMember ? "radial-gradient(circle at 34% 28%, #F4D77A 0%, #DFB50C 56%, #B8930A 100%)" : "#DFB50C",
           boxShadow: isMember ? "0 0 0 1px rgba(244,215,122,0.7), 0 4px 18px rgba(223,181,12,0.5)" : "none",
           color: "#130019",
           cursor: "pointer",
@@ -1015,7 +1105,7 @@ const WebPlayerBar = ({
 
     const seek = (
       <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 120 }}>
-        <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(progress)}</span>
+        <span style={{ fontFamily: "Inter", fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(progress)}</span>
         <input
           type="range"
           min={0}
@@ -1032,7 +1122,7 @@ const WebPlayerBar = ({
           style={{ flex: 1, accentColor: "#DFB50C", cursor: "pointer" }}
           aria-label="Søgning"
         />
-        <span style={{ fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(seekMax)}</span>
+        <span style={{ fontFamily: "Inter", fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" }}>{formatTime(seekMax)}</span>
       </div>
     );
 
@@ -1044,8 +1134,8 @@ const WebPlayerBar = ({
         style={{
           background: "transparent",
           border: "none",
-          color: "#FAF9FB",
-          opacity: 0.6,
+          color: GOLD,
+          opacity: 0.9,
           cursor: "pointer",
           fontSize: 20,
           flexShrink: 0,

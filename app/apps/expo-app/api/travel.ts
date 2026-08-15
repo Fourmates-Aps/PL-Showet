@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { matchEnglishClub, PREMIER_LEAGUE_CODES } from "@/utils/matchClubByName";
 
-export type TravelLeague = "premier-league" | "championship";
+export type TravelLeague = "premier-league" | "championship" | "cups";
 
 /**
  * A single football trip surfaced on the in-app Rejser page, normalised from the
@@ -81,6 +81,13 @@ const competitionTag = (name: string): string | null => {
   return null;
 };
 
+/** A domestic cup game (Carabao/EFL/League Cup, FA Cup, Community Shield) — its own
+ *  "Cups" filter bucket. European "… League" ties stay under the club's league. */
+const isCupCompetition = (name: string): boolean => {
+  const paren = name.match(/\(([^)]+)\)/)?.[1] ?? "";
+  return /\bcup\b|carabao|community shield/i.test(paren);
+};
+
 /** Map one feed item onto a TravelDeal, or null if no English club is involved. */
 const mapFeedItem = (item: FeedItem): TravelDeal | null => {
   // Strip any parenthetical tag ("(Carabao Cup)", "(KUN BILLET)") before parsing sides.
@@ -101,8 +108,8 @@ const mapFeedItem = (item: FeedItem): TravelDeal | null => {
   const clubCode = homeCode ?? awayCode;
   if (!clubCode) return null; // not an English-club trip — drop it
 
-  const league: TravelLeague = PREMIER_LEAGUE_CODES.has(clubCode) ? "premier-league" : "championship";
-  const competition = competitionTag(item.name) ?? (league === "premier-league" ? "Premier League" : "Championship");
+  const league: TravelLeague = isCupCompetition(item.name) ? "cups" : PREMIER_LEAGUE_CODES.has(clubCode) ? "premier-league" : "championship";
+  const competition = competitionTag(item.name) ?? (league === "premier-league" ? "Premier League" : league === "cups" ? "Cup" : "Championship");
 
   return {
     id: String(item.product_id),

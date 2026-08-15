@@ -305,7 +305,9 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
       />
 
       {/* Circular artwork with sonar sound-waves. */}
-      <div style={{ position: "relative", width: ART, height: ART, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+      <div
+        style={{ position: "relative", width: ART, height: ART, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}
+      >
         {[0, 1, 2].map((i) => (
           <div
             key={i}
@@ -369,7 +371,19 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
           <button
             type="button"
             onClick={onUpgrade}
-            style={{ background: GOLD, color: "#0D0013", border: "none", borderRadius: 3, padding: "10px 18px", fontWeight: 700, fontSize: 12, letterSpacing: 1, cursor: "pointer", textTransform: "uppercase", flexShrink: 0 }}
+            style={{
+              background: GOLD,
+              color: "#0D0013",
+              border: "none",
+              borderRadius: 3,
+              padding: "10px 18px",
+              fontWeight: 700,
+              fontSize: 12,
+              letterSpacing: 1,
+              cursor: "pointer",
+              textTransform: "uppercase",
+              flexShrink: 0,
+            }}
           >
             Bliv medlem
           </button>
@@ -490,7 +504,7 @@ const styles: Record<string, CSSProperties> = {
     color: "#FAF9FB",
     boxSizing: "border-box",
   },
-  time: { fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" },
+  time: { fontFamily: "Inter", fontSize: 12, opacity: 0.7, fontVariantNumeric: "tabular-nums" },
   speedBtn: {
     minWidth: 46,
     height: 40,

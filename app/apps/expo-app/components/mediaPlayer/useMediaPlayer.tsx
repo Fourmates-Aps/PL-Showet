@@ -48,7 +48,10 @@ import { log } from "@/logging";
 export type MediaType = z.infer<typeof publicContenttypeSchema>;
 
 /** Optional playback context: autoplay flag + the list to queue up after this item. */
-export type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number };
+// `expand` opens the full-screen player on load (web); native ignores it (the
+// bottom sheet handles its own snap points). Kept in the shared type so the
+// web episode page's `load(episode, { expand: true })` type-checks.
+export type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number; expand?: boolean };
 
 export type ChromecastContextType = {
   device: Device | null;

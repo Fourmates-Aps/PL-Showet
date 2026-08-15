@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web dashboard/landing screens use RN primitives directly.
 import { Image, Linking, Pressable, Text, TextInput, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { IconLock, IconPlane, IconSearch, IconX } from "@tabler/icons-react-native";
 import { TravelDeal, TravelLeague, useTravelDeals } from "@/api/travel";
 import { useTravelClubBackgrounds } from "@/api/clubBackgrounds";
 import { getClub } from "@/utils/getClub";
+import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
 
 /**
@@ -33,6 +33,20 @@ const openTravelSense = (url?: string | null) => {
   Linking.openURL(url ?? TRAVEL_SENSE_URL);
 };
 
+// The feed's `url` carries `?partner=pl-showet` — that's the member (discount)
+// link. Strip the partner param for the regular, non-discounted booking link so
+// only the member-price button applies the discount.
+const regularUrl = (url?: string | null) => {
+  if (!url) return url ?? undefined;
+  try {
+    const u = new URL(url);
+    u.searchParams.delete("partner");
+    return u.toString();
+  } catch {
+    return url.split("?")[0];
+  }
+};
+
 const fmtPrice = (n?: number | null) => (n != null ? `${n.toLocaleString("da-DK")} kr.` : "—");
 
 // Accent-insensitive fold for search ("Malmö" ↔ "malmo").
@@ -45,10 +59,22 @@ const fold = (s: string) =>
 const LEAGUES: { key: TravelLeague; label: string }[] = [
   { key: "premier-league", label: "Premier League" },
   { key: "championship", label: "Championship" },
+  { key: "cups", label: "Cups" },
 ];
 
 // ── Trip card — club-coloured, like the digital membership card ───────────────
-const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: boolean; teamBg?: string }) => {
+const TripCard = ({
+  trip,
+  isMember,
+  teamBg,
+  onUpgrade,
+}: {
+  trip: TravelDeal;
+  isMember: boolean;
+  teamBg?: string;
+  /** Free / logged-out users tapping the member price get the membership popup. */
+  onUpgrade: () => void;
+}) => {
   const home = getClub(trip.homeTeam);
   const gradient = (home?.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
   const fg = home?.colors.foreground ?? CLOUD;
@@ -57,8 +83,13 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
   const soldOut = !!trip.soldOut;
   const hasPrice = trip.normalPrice != null || trip.memberPrice != null;
   const priceValue = hasPrice ? `fra ${fmtPrice(trip.normalPrice ?? trip.memberPrice)}` : "Se pris";
-  const book = () => {
+  // Member price books the discount (partner) link; the regular price books the
+  // plain Travel Sense link with no discount applied.
+  const bookMember = () => {
     if (!soldOut) openTravelSense(trip.url);
+  };
+  const bookRegular = () => {
+    if (!soldOut) openTravelSense(regularUrl(trip.url));
   };
 
   return (
@@ -119,16 +150,17 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
         ) : hasDiscount ? (
           <View style={styles.priceBoxes}>
             {isMember ? (
-              // Paid members: member price is the discounted, clickable booking.
-              <Pressable style={[styles.priceBox, styles.memberBox, styles.priceBoxClickable]} onPress={book}>
+              // Paid members: member price books the discount (partner) link.
+              <Pressable style={[styles.priceBox, styles.memberBox, styles.priceBoxClickable]} onPress={bookMember}>
                 <Text style={styles.priceBoxLabel}>MEDLEMSPRIS</Text>
                 <Text style={[styles.priceBoxValue, styles.memberValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
               </Pressable>
             ) : (
-              // Non-members: tapping the locked member price nudges to membership.
+              // Free / logged-out: tapping the locked member price opens the
+              // membership popup (same as Rabatkoder), never the discount link.
               <Pressable
                 style={[styles.priceBox, styles.memberBox, styles.memberBoxLocked, styles.priceBoxClickable]}
-                onPress={() => router.push("/priser" as any)}
+                onPress={onUpgrade}
                 accessibilityRole="button"
                 accessibilityLabel="Bliv medlem for at få medlemsprisen"
               >
@@ -139,15 +171,15 @@ const TripCard = ({ trip, isMember, teamBg }: { trip: TravelDeal; isMember: bool
                 <Text style={[styles.priceBoxValue, styles.lockedValue]}>fra {fmtPrice(trip.memberPrice)}</Text>
               </Pressable>
             )}
-            {/* Normal price: bookable by everyone. */}
-            <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={book}>
+            {/* Regular price: plain Travel Sense link (no discount), bookable by all. */}
+            <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={bookRegular}>
               <Text style={styles.priceBoxLabel}>ALM. PRIS</Text>
               <Text style={styles.priceBoxValue}>fra {fmtPrice(trip.normalPrice)}</Text>
             </Pressable>
           </View>
         ) : (
-          // No member discount set for this match yet — one price, bookable by all.
-          <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={book}>
+          // No member discount set for this match — one regular price for all.
+          <Pressable style={[styles.priceBox, styles.normalBox, styles.priceBoxClickable]} onPress={bookRegular}>
             <Text style={styles.priceBoxLabel}>PRIS</Text>
             <Text style={styles.priceBoxValue}>{priceValue}</Text>
           </Pressable>
@@ -172,6 +204,9 @@ export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean;
   const [team, setTeam] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const subscribe = useSubscribe();
+  // Free / logged-out users tapping a locked member price get the membership popup.
+  const onUpgrade = () => subscribe({ source: "rejser_member_price" });
 
   const teams = useMemo(() => {
     const codes = Array.from(new Set(deals.filter((d) => !league || d.league === league).map((d) => d.homeTeam)));
@@ -271,7 +306,7 @@ export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean;
           <View style={styles.grid}>
             {shown.map((trip) => (
               <View key={trip.id} style={[styles.gridItem, isDesktop && styles.gridItemDesktop]}>
-                <TripCard trip={trip} isMember={isMember} teamBg={teamBgs[trip.homeTeam]} />
+                <TripCard trip={trip} isMember={isMember} teamBg={teamBgs[trip.homeTeam]} onUpgrade={onUpgrade} />
               </View>
             ))}
           </View>

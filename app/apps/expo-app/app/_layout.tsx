@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { BaseProvider } from "@/components/providers/BaseProvider";
 import { UpdateRequired } from "@/components/UpdateRequired";
@@ -53,6 +54,27 @@ const Layout = () => {
   useNotificationObserver();
   // Web: reload once when a newer build is deployed (stale-cache safety net).
   useBuildVersionReload();
+
+  // Single-playback invariant (web): only one audible media element at a time.
+  // The app runs several independent players (the global audio bar, VideoPlayer
+  // inline + overlay, the public inline player, the landing player); none pauses
+  // the others on its own, so without this two podcasts/videos could play at
+  // once. This capture-phase `play` listener pauses every OTHER non-muted media
+  // element whenever an audible one starts. Muted autoplay previews are ignored
+  // so they never stop real playback. No-ops on native (no `document`).
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const onPlay = (e: Event) => {
+      const target = e.target;
+      if (!(target instanceof HTMLMediaElement) || target.muted) return;
+      document.querySelectorAll("audio, video").forEach((node) => {
+        const el = node as HTMLMediaElement;
+        if (el !== target && !el.paused && !el.muted) el.pause();
+      });
+    };
+    document.addEventListener("play", onPlay, true);
+    return () => document.removeEventListener("play", onPlay, true);
+  }, []);
 
   const isSignedIn = useSelector(userSelectors.selectIsSignedIn);
   const didCompleteOnboarding = useSelector(userSelectors.selectDidCompleteOnboarding);
