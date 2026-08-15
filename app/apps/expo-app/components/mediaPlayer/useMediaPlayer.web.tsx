@@ -9,6 +9,7 @@ import { videoHlsConfig } from "@/utils/hlsConfig";
 import { useIsMember } from "@/utils/useUserProfile";
 import Hls from "hls.js";
 import { IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
+import { router } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Content } from "../content/types";
 
@@ -23,7 +24,7 @@ const NARROW_BP = 720;
 const PREVIEW_SECONDS = 30;
 
 /** Optional playback context: autoplay flag + the list to queue up after this item. */
-type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number; expand?: boolean };
+type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number; expand?: boolean; audioOnly?: boolean };
 
 type MediaPlayerContextType = {
   bottomSheetRef: null;
@@ -126,6 +127,9 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   // Full-screen "Afspiller nu" view. Lives here (not in the bar) so `load({expand})`
   // and ESC/stop can drive it, and so it survives across route changes.
   const [expanded, setExpanded] = useState(false);
+  // Force the audio track even for video-typed episodes — the podcast dock plays
+  // audio (set via load({ audioOnly: true }) from the episode page).
+  const [audioOnly, setAudioOnly] = useState(false);
   const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
 
   const isMember = useIsMember();
@@ -133,7 +137,20 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const media = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying);
   const speed = useSelector(mediaPlayerSelectors.selectSpeed);
   const setSpeed = useCallback((value: number) => dispatch(mediaPlayerActions.setSpeed(value)), [dispatch]);
-  const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id);
+  // audioOnly forces the audio track only while DOCKED (not expanded) and only when
+  // the episode has an audio track — so a video episode plays fullscreen video when
+  // expanded, and its podcast audio in the dock when minimized.
+  const forceAudio = audioOnly && !!media?.playback_id && !expanded;
+  const hasVideoTrack = media?.content_type === "Video" || !!media?.video_playback_id;
+  // Members (or free video) may watch; premium video falls back to audio for non-members.
+  const canWatchVideo = isMember || !media?.video_premium;
+  // Expanded on the episode page (audioOnly) shows the video whenever the episode has
+  // one; docked it's audio. Other flows keep the content-type / preference behaviour.
+  const isVideo =
+    !forceAudio &&
+    ((audioOnly && expanded && hasVideoTrack && canWatchVideo) ||
+      media?.content_type === "Video" ||
+      (prefersContentType === "Video" && !!media?.video_playback_id));
 
   /* Per-episode video paywall: audio is free, video is members-only when video_premium. */
   const setPrefersContentType = useCallback(
@@ -202,7 +219,9 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       // Premium audio loads for non-members as a 30s preview (the docked bar caps
       // it and surfaces the paywall). Premium video still routes straight to the
       // paywall here — its preview lives in the fullscreen video overlay.
-      const isVideoContent = next.content_type === "Video" || !!next.video_playback_id;
+      // audioOnly plays the podcast's audio track, so it's never a video paywall —
+      // premium episodes fall back to the normal 30s audio preview for non-members.
+      const isVideoContent = !options?.audioOnly && (next.content_type === "Video" || !!next.video_playback_id);
       const blockAsVideoPaywall = next.premium && !isMember && isVideoContent;
       const isPreview = next.premium && !isMember;
 
@@ -222,6 +241,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       }
       setIsOpen(true);
       if (options?.expand) setExpanded(true);
+      setAudioOnly(!!options?.audioOnly);
     },
     [dispatch, isMember, subscribe],
   );
@@ -409,11 +429,6 @@ const WebPlayerBar = ({
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
 
-  // Video never uses the audio podcast view — collapse it if we switch to video.
-  useEffect(() => {
-    if (isVideo) setExpanded(false);
-  }, [isVideo]);
-
   // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
   // mobile so no control ever overflows the screen edge.
   useEffect(() => {
@@ -512,6 +527,17 @@ const WebPlayerBar = ({
   const GOLD = "#DFB50C";
   const GOLD_SOFT = "#F4D77A";
   const iconColor = isMember ? GOLD_SOFT : "#FAF9FB";
+  // A video episode expanded (not docked) plays fullscreen video; docked, it's audio.
+  const videoFull = expanded && isVideo;
+  const minimize = () => {
+    setExpanded(false);
+    router.push("/podcasts");
+  };
+  // The ✕ closes playback entirely and returns to the podcasts list.
+  const exitToPodcasts = () => {
+    onStop();
+    router.push("/podcasts");
+  };
 
   return (
     <>
@@ -519,20 +545,68 @@ const WebPlayerBar = ({
       <div
         style={{
           position: "fixed",
-          left: 0,
-          right: 0,
-          // The web layout has a sidebar, not a bottom tab bar — dock flush to the
-          // bottom so the player follows you across every page.
-          bottom: 0,
-          zIndex: 1000,
-          background: isMember ? "linear-gradient(180deg, #1A0E26 0%, #0D0013 62%)" : "#0D0013",
-          borderTop: isMember ? "1px solid rgba(223,181,12,0.55)" : "1px solid #2a1f33",
+          zIndex: videoFull ? 1100 : 1000,
+          // Docked: a bar flush to the bottom (the web layout has a sidebar, not a
+          // bottom tab bar). Expanded video: fill the whole screen.
+          ...(videoFull ? { inset: 0 } : { left: 0, right: 0, bottom: 0 }),
+          background: videoFull ? "#000" : isMember ? "linear-gradient(180deg, #1A0E26 0%, #0D0013 62%)" : "#0D0013",
+          borderTop: videoFull ? "none" : isMember ? "1px solid rgba(223,181,12,0.55)" : "1px solid #2a1f33",
           color: "#FAF9FB",
-          boxShadow: isMember ? "0 -10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(244,215,122,0.16)" : "0 -8px 24px rgba(0,0,0,0.45)",
+          boxShadow: videoFull
+            ? "none"
+            : isMember
+              ? "0 -10px 30px rgba(0,0,0,0.5), inset 0 1px 0 rgba(244,215,122,0.16)"
+              : "0 -8px 24px rgba(0,0,0,0.45)",
           display: "flex",
           flexDirection: "column",
         }}
       >
+        {/* Fullscreen video: top bar with minimize (→ audio dock) + gold exit. */}
+        {videoFull && (
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", flexShrink: 0 }}>
+            <span style={{ fontSize: 11, letterSpacing: 1.6, fontWeight: 700, opacity: 0.6, textTransform: "uppercase" }}>Afspiller nu</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button
+                type="button"
+                onClick={minimize}
+                aria-label="Minimer afspiller"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  border: "1px solid rgba(255,255,255,0.16)",
+                  background: "rgba(255,255,255,0.05)",
+                  color: "#FAF9FB",
+                  cursor: "pointer",
+                  fontSize: 22,
+                  lineHeight: 1,
+                }}
+              >
+                ⌄
+              </button>
+              <button
+                type="button"
+                onClick={exitToPodcasts}
+                aria-label="Luk afspiller"
+                title="Luk (Esc)"
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: "50%",
+                  border: `1px solid ${GOLD}`,
+                  background: "rgba(223,181,12,0.12)",
+                  color: GOLD,
+                  cursor: "pointer",
+                  fontSize: 17,
+                  lineHeight: 1,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* The media element. For audio we keep it functional but visually hidden. */}
         <video
           ref={mediaElementRef}
@@ -540,9 +614,11 @@ const WebPlayerBar = ({
           poster={artwork}
           style={{
             width: "100%",
-            maxHeight: isVideo && isOpen ? "min(60vh, 420px)" : 0,
             background: "#000",
             display: isVideo && isOpen ? "block" : "none",
+            ...(videoFull
+              ? { flex: 1, minHeight: 0, maxHeight: "none", objectFit: "contain" as const }
+              : { maxHeight: isVideo && isOpen ? "min(60vh, 420px)" : 0 }),
           }}
           onPlaying={() => {
             setIsPlaying(true);
@@ -649,7 +725,10 @@ const WebPlayerBar = ({
             {/* Minimize back to the docked bar (playback keeps going). */}
             <button
               type="button"
-              onClick={() => setExpanded(false)}
+              onClick={() => {
+                setExpanded(false);
+                router.push("/podcasts");
+              }}
               aria-label="Minimer afspiller"
               style={{
                 width: 40,
@@ -668,7 +747,7 @@ const WebPlayerBar = ({
             {/* Gold ✕ — exits the player entirely (same as Esc). */}
             <button
               type="button"
-              onClick={onStop}
+              onClick={exitToPodcasts}
               aria-label="Luk afspiller"
               title="Luk (Esc)"
               style={{
@@ -1129,7 +1208,7 @@ const WebPlayerBar = ({
     const closeBtn = (
       <button
         type="button"
-        onClick={onStop}
+        onClick={exitToPodcasts}
         aria-label="Luk afspiller"
         style={{
           background: "transparent",

@@ -1,14 +1,11 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web screens (podcasts.web.tsx) which use RN Text directly.
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconArrowLeft, IconPlayerPlayFilled } from "@tabler/icons-react-native";
+import { IconArrowLeft } from "@tabler/icons-react-native";
 import { Link, useLocalSearchParams } from "expo-router";
 import { useContent } from "@/api/content";
-import { hasVideo } from "@/components/mediaPlayer/videoOverlay/videoOverlay";
-import { VideoPlayer } from "@/components/landing/VideoPlayer";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
-import { useIsMember } from "@/utils/useUserProfile";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 
 const DARK = "#0E0A16";
@@ -23,7 +20,6 @@ const isCollection = (item: TimelineContent): item is Collection => "episodes" i
 export default function EpisodePage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { data: rawItems = [], isLoading } = useContent();
-  const isMember = useIsMember();
   const mediaPlayer = useMediaPlayer();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
@@ -40,6 +36,16 @@ export default function EpisodePage() {
     }
     return null;
   }, [rawItems, id]);
+
+  // Skip the intro screen: once an episode resolves, hand it straight to the global
+  // player. `audioOnly` makes even video-typed episodes play the podcast's audio in
+  // the dock. Opens the full "Afspiller nu" view and starts playback (autoplay policy
+  // permitting; otherwise it opens ready to play).
+  useEffect(() => {
+    if (episode) {
+      mediaPlayer.load(episode, { expand: true, audioOnly: true });
+    }
+  }, [episode?.id]);
 
   if (isLoading) {
     return (
@@ -60,7 +66,6 @@ export default function EpisodePage() {
     );
   }
 
-  const isVideo = hasVideo(episode);
   const tags = (episode.tag ?? "")
     .split(/[,/]/)
     .map((t) => t.trim())
@@ -70,17 +75,6 @@ export default function EpisodePage() {
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <BackLink />
-
-        {/* Player */}
-        <View style={styles.playerWrap}>
-          {isVideo ? (
-            <VideoPlayer episode={episode} inline entitled={isMember} onClose={() => {}} />
-          ) : (
-            // Audio plays in the persistent global player (opens maximized, then
-            // minimizes to the bottom bar that follows you across the site).
-            <PodcastHero episode={episode} onPlay={() => mediaPlayer.load(episode, { expand: true })} />
-          )}
-        </View>
 
         {/* Title + description */}
         <Text style={styles.title}>{episode.title}</Text>
@@ -104,22 +98,6 @@ export default function EpisodePage() {
   );
 }
 
-// Episode-page audio affordance: artwork + a gold play button that hands the
-// episode to the persistent global player (opens the maximized "Afspiller nu"
-// view; minimizing drops it to the bottom bar that follows you across the site).
-const PodcastHero = ({ episode, onPlay }: { episode: Episode; onPlay: () => void }) => {
-  const artwork = episode.image ?? `https://image.mux.com/${episode.playback_id}/thumbnail.jpg`;
-  return (
-    <View style={styles.hero}>
-      <Image source={{ uri: artwork }} style={styles.heroArt} resizeMode="cover" />
-      <Pressable style={styles.heroPlay} onPress={onPlay} accessibilityRole="button" accessibilityLabel="Afspil afsnit">
-        <IconPlayerPlayFilled size={20} color="#130019" />
-        <Text style={styles.heroPlayText}>Afspil afsnit</Text>
-      </Pressable>
-    </View>
-  );
-};
-
 const BackLink = () => (
   <Link href="/podcasts" asChild>
     <Pressable style={styles.back}>
@@ -140,22 +118,6 @@ const styles = StyleSheet.create({
 
   back: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 22, _web: { cursor: "pointer" as any } },
   backText: { fontFamily: "InterSemiBold", fontSize: 14, color: GRAY },
-
-  playerWrap: { marginBottom: 28 },
-
-  hero: { alignItems: "center", gap: 22, paddingVertical: 12 },
-  heroArt: { width: 200, height: 200, borderRadius: 100, borderWidth: 4, borderColor: GOLD, backgroundColor: "#1a1020" },
-  heroPlay: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: GOLD,
-    borderRadius: 999,
-    paddingVertical: 14,
-    paddingHorizontal: 26,
-    _web: { cursor: "pointer" as any },
-  },
-  heroPlayText: { fontFamily: "InterSemiBold", fontSize: 14, color: "#130019", letterSpacing: 0.3 },
 
   title: { fontFamily: "Anton", fontSize: 30, color: CLOUD, marginBottom: 14, lineHeight: 36 },
   description: { fontFamily: "Inter", fontSize: 15, color: "rgba(250,249,251,0.7)", lineHeight: 25, marginBottom: 24 },

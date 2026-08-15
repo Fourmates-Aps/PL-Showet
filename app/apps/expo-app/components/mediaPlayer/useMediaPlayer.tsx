@@ -51,7 +51,7 @@ export type MediaType = z.infer<typeof publicContenttypeSchema>;
 // `expand` opens the full-screen player on load (web); native ignores it (the
 // bottom sheet handles its own snap points). Kept in the shared type so the
 // web episode page's `load(episode, { expand: true })` type-checks.
-export type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number; expand?: boolean };
+export type LoadOptions = { autoPlay?: boolean; queue?: Content[]; index?: number; expand?: boolean; audioOnly?: boolean };
 
 export type ChromecastContextType = {
   device: Device | null;
