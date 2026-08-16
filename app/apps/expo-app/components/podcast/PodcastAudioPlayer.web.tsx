@@ -204,15 +204,18 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     setProgress(0);
     setPreviewEnded(false);
 
-    if (Hls.isSupported()) {
+    // Native HLS first (Safari/iOS). hls.js's XHR segment fetch is blocked by CORS
+    // on Mux chunks and error-loops → iOS tab crash; and modern iOS Safari reports
+    // Hls.isSupported() === true, so native must not sit behind it.
+    if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      el.src = src;
+      el.addEventListener("loadedmetadata", () => setIsLoading(false), { once: true });
+    } else if (Hls.isSupported()) {
       const hls = new Hls(videoHlsConfig);
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
       hls.on(Hls.Events.MANIFEST_PARSED, () => setIsLoading(false));
-    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
-      el.src = src;
-      el.addEventListener("loadedmetadata", () => setIsLoading(false), { once: true });
     } else {
       setIsLoading(false);
     }

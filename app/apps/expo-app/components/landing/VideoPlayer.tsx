@@ -133,15 +133,18 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
     setCurrent(0);
     setIsLoading(true);
 
-    // hls.js first: Chrome/Firefox report canPlayType("…mpegurl") = "maybe" but
-    // can't demux HLS in <video> (MEDIA_ERR_SRC_NOT_SUPPORTED). Native is Safari only.
-    if (Hls.isSupported()) {
+    // Native HLS first: Safari/iOS/iPadOS play Mux .m3u8 in <video> directly.
+    // hls.js's XHR segment fetch is blocked by CORS on Mux chunks and then
+    // error-loops → iOS tab crash. Modern iOS Safari reports Hls.isSupported() ===
+    // true, so native must not sit behind it. hls.js is only for engines without
+    // native HLS (desktop Chrome/Firefox/Edge, Android).
+    if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      el.src = src;
+    } else if (Hls.isSupported()) {
       const hls = new Hls(videoHlsConfig);
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
-    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
-      el.src = src;
     }
 
     void el.play().catch(() => {

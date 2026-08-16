@@ -575,19 +575,22 @@ const WebPlayerBar = ({
       onReady();
     };
 
-    if (Hls.isSupported()) {
-      // Chrome/Firefox/etc. can't demux HLS in <video> even though
-      // canPlayType("application/vnd.apple.mpegurl") returns "maybe" (which would
-      // set el.src and fail with MEDIA_ERR_SRC_NOT_SUPPORTED). Use hls.js via MSE.
+    // Prefer NATIVE HLS wherever the browser can play it (Safari, iOS, iPadOS).
+    // hls.js fetches segments over XHR, which Safari blocks with a CORS ("access
+    // control") error on Mux chunks; it then error-loops on the failed fragments and
+    // crashes the tab on iOS ("A problem repeatedly occurred"). Modern iOS/iPadOS
+    // Safari reports Hls.isSupported() === true (Managed Media Source), so the native
+    // path must NOT sit behind it. hls.js is only for engines without native HLS
+    // (desktop Chrome/Firefox/Edge, Android).
+    if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      el.src = src;
+      el.addEventListener("loadedmetadata", handleReady, { once: true });
+    } else if (Hls.isSupported()) {
       const hls = new Hls(videoHlsConfig);
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
       hls.on(Hls.Events.MANIFEST_PARSED, handleReady);
-    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
-      // Safari plays HLS natively (Hls.isSupported() is false there).
-      el.src = src;
-      el.addEventListener("loadedmetadata", handleReady, { once: true });
     } else {
       // No HLS support at all — surface as "not loading" so the UI isn't stuck.
       setIsLoading(false);
