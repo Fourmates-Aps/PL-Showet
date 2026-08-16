@@ -24,7 +24,7 @@ const BENEFITS: Benefit[] = [
   { image: '/images/app/wine.jpg', text: 'Skarpe barpriser til vores events!' },
 ];
 
-export const MemberBenefits = () => {
+export const MemberBenefits = ({ hideCta = false }: { hideCta?: boolean } = {}) => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
@@ -65,15 +65,19 @@ export const MemberBenefits = () => {
           ))}
         </View>
 
-        {/* Section CTA — full-width tap target on phones, centered pill on desktop. */}
-        <Pressable
-          onPress={() => router.push('/priser')}
-          style={[styles.ctaBtn, !isDesktop && styles.ctaBtnMobile]}
-          accessibilityRole="button"
-        >
-          <Text style={styles.ctaText}>BLIV MEDLEM</Text>
-          <IconArrowRight size={16} color="#0D0013" />
-        </Pressable>
+        {/* Section CTA — full-width tap target on phones, centered pill on desktop.
+            Hidden on the pricing page (hideCta), where the plan cards already carry
+            their own BLIV MEDLEM buttons. */}
+        {!hideCta && (
+          <Pressable
+            onPress={() => router.push('/priser')}
+            style={[styles.ctaBtn, !isDesktop && styles.ctaBtnMobile]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.ctaText}>BLIV MEDLEM</Text>
+            <IconArrowRight size={16} color="#0D0013" />
+          </Pressable>
+        )}
       </View>
     </View>
   );

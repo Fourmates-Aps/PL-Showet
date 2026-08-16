@@ -15,6 +15,7 @@ import type { Episode } from "@/types/Content";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
 import { videoHlsConfig } from "@/utils/hlsConfig";
+import { isAppleSafari } from "@/utils/isAppleSafari";
 
 const GOLD = "#DFB50C";
 const GOLD_SOFT = "#F4D77A";
@@ -204,10 +205,12 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     setProgress(0);
     setPreviewEnded(false);
 
-    // Native HLS first (Safari/iOS). hls.js's XHR segment fetch is blocked by CORS
-    // on Mux chunks and error-loops → iOS tab crash; and modern iOS Safari reports
-    // Hls.isSupported() === true, so native must not sit behind it.
-    if (el.canPlayType("application/vnd.apple.mpegurl")) {
+    // Use native HLS ONLY on Apple/WebKit, where it truly works and where hls.js
+    // trips CORS on Mux chunks and OOM-crashes iOS. Everywhere else, native
+    // canPlayType("...mpegurl") lies: desktop/Android Chrome return "maybe" but
+    // fail to decode the .m3u8 (MEDIA_ERR_SRC_NOT_SUPPORTED → the player hangs at
+    // 0:00), so those must go through hls.js (MSE).
+    if (el.canPlayType("application/vnd.apple.mpegurl") && isAppleSafari()) {
       el.src = src;
       el.addEventListener("loadedmetadata", () => setIsLoading(false), { once: true });
     } else if (Hls.isSupported()) {
@@ -216,6 +219,10 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
       hls.loadSource(src);
       hls.attachMedia(el);
       hls.on(Hls.Events.MANIFEST_PARSED, () => setIsLoading(false));
+    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      // Last resort: a non-Apple engine that only offers native HLS.
+      el.src = src;
+      el.addEventListener("loadedmetadata", () => setIsLoading(false), { once: true });
     } else {
       setIsLoading(false);
     }

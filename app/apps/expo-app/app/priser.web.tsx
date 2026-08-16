@@ -148,8 +148,9 @@ export default function PriserPage() {
         eyebrow="MEDLEMSKAB"
         title={'BLIV MEDLEM\nAF PL SHOWET'}
         subtitle="Vælg månedligt eller årligt og bliv en del af klubhuset."
+        hideCta
       />
-      <MemberBenefits />
+      <MemberBenefits hideCta />
       <Plans />
     </PageShell>
   );

@@ -6,6 +6,7 @@ import { track } from "@/tracking";
 import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { videoHlsConfig } from "@/utils/hlsConfig";
+import { isAppleSafari } from "@/utils/isAppleSafari";
 import { useIsMember } from "@/utils/useUserProfile";
 import Hls from "hls.js";
 import {
@@ -658,14 +659,14 @@ const WebPlayerBar = ({
       onReady();
     };
 
-    // Prefer NATIVE HLS wherever the browser can play it (Safari, iOS, iPadOS).
-    // hls.js fetches segments over XHR, which Safari blocks with a CORS ("access
-    // control") error on Mux chunks; it then error-loops on the failed fragments and
-    // crashes the tab on iOS ("A problem repeatedly occurred"). Modern iOS/iPadOS
-    // Safari reports Hls.isSupported() === true (Managed Media Source), so the native
-    // path must NOT sit behind it. hls.js is only for engines without native HLS
-    // (desktop Chrome/Firefox/Edge, Android).
-    if (el.canPlayType("application/vnd.apple.mpegurl")) {
+    // Use native HLS ONLY on Apple/WebKit (Safari, iOS, iPadOS), where it truly
+    // works AND where hls.js must be avoided: hls.js fetches segments over XHR,
+    // which Safari blocks with a CORS error on Mux chunks; it then error-loops and
+    // crashes the tab on iOS ("A problem repeatedly occurred"). Everywhere else,
+    // canPlayType("...mpegurl") is an unreliable signal — desktop/Android Chrome
+    // return "maybe" but CANNOT decode the .m3u8 (MEDIA_ERR_SRC_NOT_SUPPORTED, the
+    // player hangs at 0:00), so those engines must use hls.js (MSE).
+    if (el.canPlayType("application/vnd.apple.mpegurl") && isAppleSafari()) {
       el.src = src;
       el.addEventListener("loadedmetadata", handleReady, { once: true });
     } else if (Hls.isSupported()) {
@@ -674,6 +675,10 @@ const WebPlayerBar = ({
       hls.loadSource(src);
       hls.attachMedia(el);
       hls.on(Hls.Events.MANIFEST_PARSED, handleReady);
+    } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
+      // Last resort: a non-Apple engine that only offers native HLS.
+      el.src = src;
+      el.addEventListener("loadedmetadata", handleReady, { once: true });
     } else {
       // No HLS support at all — surface as "not loading" so the UI isn't stuck.
       setIsLoading(false);

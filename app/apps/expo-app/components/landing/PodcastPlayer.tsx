@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { IconRewindBackward15, IconRewindForward15 } from '@tabler/icons-react-native';
 import { Episode } from '@/types/Content';
 import { PLAYBACK_SPEEDS } from '@/redux/mediaPlayer.slice';
+import { isAppleSafari } from '@/utils/isAppleSafari';
 
 /** Free preview length (seconds) for premium episodes on the public route. */
 const PREVIEW_SECONDS = 30;
@@ -64,17 +65,20 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
     setProgress(0);
     setIsLoading(true);
 
-    // Native HLS first: Safari/iOS play Mux .m3u8 directly. hls.js's XHR segment
-    // fetch is blocked by CORS on Mux chunks and error-loops → iOS tab crash. Modern
-    // iOS Safari reports Hls.isSupported() === true, so native must not sit behind it.
-    // hls.js is only for engines without native HLS (Chrome/Firefox/Android).
-    if (el.canPlayType('application/vnd.apple.mpegurl')) {
+    // Use native HLS ONLY on Apple/WebKit, where it truly works and where hls.js
+    // trips CORS on Mux chunks and OOM-crashes iOS. Everywhere else, native
+    // canPlayType("...mpegurl") lies: desktop/Android Chrome return "maybe" but
+    // fail to decode the .m3u8 (the player hangs), so they must use hls.js (MSE).
+    if (el.canPlayType('application/vnd.apple.mpegurl') && isAppleSafari()) {
       el.src = src;
     } else if (Hls.isSupported()) {
       const hls = new Hls({ enableWorker: true });
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
+    } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+      // Last resort: a non-Apple engine that only offers native HLS.
+      el.src = src;
     }
 
     void el.play().catch(() => {

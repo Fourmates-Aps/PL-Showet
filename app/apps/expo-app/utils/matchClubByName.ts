@@ -54,18 +54,22 @@ const CANDIDATES: { code: ClubName; cand: string }[] = (() => {
   return out.sort((a, b) => b.cand.length - a.cand.length);
 })();
 
-/** English clubs currently in the Premier League. Update each season (promotion/relegation). 2025/26. */
+/** English clubs currently in the Premier League. Update each season (promotion/relegation). 2026/27.
+ *  Changed from 2025/26: relegated BUR, WHU, WOL → Championship; promoted COV, HUL, IPS → Premier League.
+ *  (Verified against the Travel Sense feed fixtures, which have no league field of their own.) */
 export const PREMIER_LEAGUE_CODES: ReadonlySet<ClubName> = new Set<ClubName>([
   "ARS",
   "AVL",
   "BOU",
   "BRE",
   "BHA",
-  "BUR",
   "CHE",
+  "COV",
   "CRY",
   "EVE",
   "FUL",
+  "HUL",
+  "IPS",
   "LEE",
   "LIV",
   "MCI",
@@ -74,8 +78,6 @@ export const PREMIER_LEAGUE_CODES: ReadonlySet<ClubName> = new Set<ClubName>([
   "NFO",
   "SUN",
   "TOT",
-  "WHU",
-  "WOL",
 ]);
 
 export const matchEnglishClub = (name: string | null | undefined): ClubName | null => {
