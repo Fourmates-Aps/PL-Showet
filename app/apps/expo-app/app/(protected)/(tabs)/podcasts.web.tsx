@@ -23,14 +23,23 @@ const BORDER = "rgba(255,255,255,0.08)";
 const isEpisode = (item: TimelineContent): item is Episode => "playback_id" in item && !("episodes" in item);
 const isCollection = (item: TimelineContent): item is Collection => "episodes" in item;
 
+// Small, downsized JPG (not a full-res PNG): the rows show a ~64px thumbnail, so a
+// 320px JPG is plenty and keeps decoded-image memory low. Decoding dozens of
+// full-res PNGs at once was crashing iOS Safari (out of memory).
+const muxThumb = (id: string) => `https://image.mux.com/${id}/thumbnail.jpg?time=0&width=320`;
+
 const getThumbnail = (item: Episode | Collection): string => {
   if (isCollection(item)) {
     const ep = item.episodes[0];
     if (!ep) return "";
-    return (ep.image ?? `https://image.mux.com/${ep.playback_id}/thumbnail.png?time=0`) as string;
+    return (ep.image ?? muxThumb(ep.playback_id)) as string;
   }
-  return (item.image ?? `https://image.mux.com/${item.playback_id}/thumbnail.png?time=0`) as string;
+  return (item.image ?? muxThumb(item.playback_id)) as string;
 };
+
+// Only render a page of rows at a time: with no virtualization, rendering every
+// episode decoded every thumbnail up front, which OOM-crashed iOS Safari.
+const PAGE_SIZE = 12;
 
 const getTitle = (item: Episode | Collection): string => (isCollection(item) ? (item.data.name ?? "") : (item.title ?? ""));
 const getFormattedDuration = (item: Episode | Collection): string | null => (isCollection(item) ? null : formatTime(item.duration));
@@ -238,6 +247,7 @@ export default function PodcastsPage() {
   const [selected, setSelected] = useState<Set<FilterKey>>(new Set());
   const [sort, setSort] = useState<SortKey>("newest");
   const [category, setCategory] = useState<Category | null>(null);
+  const [visible, setVisible] = useState(PAGE_SIZE);
   const q = query.trim().toLowerCase();
 
   const toggleFilter = (key: FilterKey) =>
@@ -270,6 +280,9 @@ export default function PodcastsPage() {
     );
     return [...filtered].sort(sorters[sort]);
   }, [episodes, category, selected, q, sort]);
+
+  // Any filter/search/sort change resets pagination back to the first page.
+  useEffect(() => setVisible(PAGE_SIZE), [category, selected, q, sort]);
 
   // Open the dedicated episode page (audio + video play inline there).
   const handlePlay = (item: Episode | Collection) => {
@@ -365,11 +378,18 @@ export default function PodcastsPage() {
         ) : results.length === 0 ? (
           <Text style={styles.emptyText}>Ingen afsnit matcher dine filtre.</Text>
         ) : (
-          <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
-            {results.map((ep) => (
-              <EpisodeCard key={`ep-${ep.id}`} item={ep} onPlay={handlePlay} isMember={isMember} />
-            ))}
-          </View>
+          <>
+            <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
+              {results.slice(0, visible).map((ep) => (
+                <EpisodeCard key={`ep-${ep.id}`} item={ep} onPlay={handlePlay} isMember={isMember} />
+              ))}
+            </View>
+            {results.length > visible && (
+              <Pressable style={styles.loadMoreBtn} onPress={() => setVisible((v) => v + PAGE_SIZE)}>
+                <Text style={styles.loadMoreText}>Vis flere afsnit ({results.length - visible})</Text>
+              </Pressable>
+            )}
+          </>
         )}
       </View>
     </ScrollView>
@@ -427,6 +447,23 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: GRAY,
     paddingVertical: 40,
+  },
+  loadMoreBtn: {
+    alignSelf: "center",
+    marginTop: 20,
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: GOLD,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    _web: { cursor: "pointer" as any },
+  },
+  loadMoreText: {
+    fontFamily: "InterSemiBold",
+    fontSize: 13,
+    color: GOLD,
   },
 
   // ── Category tiles ───────────────────────────────────────
