@@ -610,22 +610,22 @@ const WebPlayerBar = ({
      image (Mux smart-crop at 1024px) so the artwork is sharp. */
   useEffect(() => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator) || !media) return;
-    const art =
-      media.image ?? `https://image.mux.com/${media.playback_id}/thumbnail.jpg?width=1024&height=1024&fit_mode=smartcrop`;
+    // Guaranteed-to-load, sharp local logo. The Mux thumbnail can't be used here:
+    // member episodes use a SIGNED Mux playback policy, so image.mux.com 403s
+    // without a token — which left the lock screen blank. The white-background
+    // crest (500×588) matches the OS now-playing card and always loads.
+    const logo = `${typeof window !== "undefined" ? window.location.origin : ""}/images/pllogoWBG.png`;
     try {
       navigator.mediaSession.metadata = new window.MediaMetadata({
         title: media.title ?? "PL Showet",
         artist: "PL Showet",
         album: media.collection ?? (isVideo ? "Video" : "Podcast"),
-        artwork: [
-          { src: art, sizes: "512x512", type: "image/jpeg" },
-          { src: art, sizes: "1024x1024", type: "image/jpeg" },
-        ],
+        artwork: [{ src: logo, sizes: "512x512", type: "image/png" }],
       });
     } catch {
       /* MediaMetadata unsupported — playback controls still work without artwork. */
     }
-  }, [media?.id, media?.title, media?.image, isVideo]);
+  }, [media?.id, media?.title, isVideo]);
 
   if (!media) return null;
 
