@@ -476,6 +476,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       {children}
       <WebPlayerBar
         mediaElementRef={mediaElementRef}
+        pendingResumeRef={pendingResumeRef}
         media={media}
         expanded={expanded}
         setExpanded={setExpanded}
@@ -518,6 +519,9 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
 interface WebPlayerBarProps {
   mediaElementRef: React.RefObject<HTMLVideoElement | null>;
+  // Position carried across a same-episode source swap (video⇄audio). Populated
+  // by the HLS re-attach effect before el.src resets, consumed by onReady.
+  pendingResumeRef: React.RefObject<number | null>;
   media: Content | null;
   expanded: boolean;
   setExpanded: (v: boolean) => void;
@@ -552,6 +556,7 @@ const formatTime = (seconds: number) => {
 
 const WebPlayerBar = ({
   mediaElementRef,
+  pendingResumeRef,
   media,
   expanded,
   setExpanded,
@@ -583,6 +588,9 @@ const WebPlayerBar = ({
   const [muted, setMuted] = useState(false);
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
+  // Outgoing {episode id, position} captured when a source is torn down, so a
+  // same-episode re-attach (audio⇄video swap) resumes from exactly there.
+  const swapCaptureRef = useRef<{ id: number; time: number } | null>(null);
 
   // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
   // mobile so no control ever overflows the screen edge.
@@ -635,6 +643,14 @@ const WebPlayerBar = ({
     setProgress(0);
     setPreviewEnded(false);
 
+    // Same-episode source swap (dock/minimize, background fallback, audio/video
+    // toggle): resume the new track where the old one left off. The position was
+    // captured in the previous run's cleanup, before el.src reset it to 0 (which
+    // also fires a timeupdate(0) that corrupts the stored position — hence a ref).
+    const cap = swapCaptureRef.current;
+    swapCaptureRef.current = null;
+    if (cap && cap.id === media.id && cap.time > 0) pendingResumeRef.current = cap.time;
+
     const handleReady = () => {
       if (readyFiredRef.current) return;
       readyFiredRef.current = true;
@@ -664,6 +680,10 @@ const WebPlayerBar = ({
     }
 
     return () => {
+      // Capture the outgoing position before teardown — el.src reassignment and
+      // hls.js destroy() both reset currentTime. A same-episode re-attach reads
+      // this back above to resume seamlessly.
+      if (el.currentTime > 0) swapCaptureRef.current = { id: media.id, time: el.currentTime };
       el.removeEventListener("loadedmetadata", handleReady);
       hlsRef.current?.destroy();
       hlsRef.current = null;
