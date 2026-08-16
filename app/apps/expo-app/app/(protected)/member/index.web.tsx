@@ -1,6 +1,6 @@
 import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web paywall uses RN primitives directly (matches sibling web dashboard screens).
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { router } from "expo-router";
 import { useInterval } from "usehooks-ts";
@@ -161,11 +161,11 @@ function WebPaywall() {
         </Text>
 
         <View style={styles.footerLinks}>
-          <Pressable onPress={() => Linking.openURL("https://plshowet.dk/betingelser/")}>
+          <Pressable onPress={() => router.push("/betingelser")}>
             <Text style={styles.footerLink}>Betingelser</Text>
           </Pressable>
           <View style={styles.footerDot} />
-          <Pressable onPress={() => Linking.openURL("https://plshowet.dk/privatlivspolitik/")}>
+          <Pressable onPress={() => router.push("/privatlivspolitik")}>
             <Text style={styles.footerLink}>Privatlivspolitik</Text>
           </Pressable>
         </View>

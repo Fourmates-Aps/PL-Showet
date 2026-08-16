@@ -10,6 +10,7 @@ import { MemberBenefits } from '@/components/landing/MemberBenefits';
 import { PodcastSection } from '@/components/landing/PodcastSection';
 import { FixturesSection } from '@/components/landing/FixturesSection';
 import { TravelSection } from '@/components/landing/TravelSection';
+import { LandingFooter } from '@/components/landing/LandingFooter';
 // import { CompetitionBar } from '@/components/landing/CompetitionBar';
 
 const TITLE = 'PL Showet — Danmarks hyggeligste PL-klubhus';
@@ -39,6 +40,7 @@ export default function LandingPage() {
       <FixturesSection />
       <TravelSection />
       {/* Bottom KONKURRENCE bar removed for now. */}
+      <LandingFooter />
     </ScrollView>
   );
 }

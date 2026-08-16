@@ -106,7 +106,7 @@ export function Paywall({ image, title }: PaywallProps) {
   };
 
   const handleTerms = () => {
-    router.push(isIOS ? "https://plshowet.dk/betingelser/" : "https://plshowet.dk/terms.php");
+    router.push("https://plshowet.dk/betingelser/");
   };
 
   const handlePrivacyPolicy = () => {

@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens which use RN primitives directly.
-import { Linking, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { router } from "expo-router";
 import {
@@ -148,11 +148,11 @@ export default function SettingsHubWeb() {
 
       {/* Legal */}
       <View style={styles.legalRow}>
-        <Pressable onPress={() => Linking.openURL("https://plshowet.dk/privatlivspolitik/")}>
+        <Pressable onPress={() => router.push("/privatlivspolitik")}>
           <Text style={styles.legalLink}>Privatlivspolitik</Text>
         </Pressable>
         <View style={styles.legalDot} />
-        <Pressable onPress={() => Linking.openURL("https://plshowet.dk/betingelser/")}>
+        <Pressable onPress={() => router.push("/betingelser")}>
           <Text style={styles.legalLink}>Betingelser</Text>
         </Pressable>
       </View>
