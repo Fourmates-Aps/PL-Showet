@@ -39,7 +39,7 @@ const ALIASES: Record<string, ClubName> = {
 // Clubs deliberately hidden from the Rejser filter/categories (product decision).
 // Excluded from matching, so they never surface a team chip and a trip whose only
 // recognised English side is one of these drops out.
-const TRAVEL_EXCLUDED_CODES = new Set<ClubName>(["STO", "WAT", "SHU"]);
+const TRAVEL_EXCLUDED_CODES = new Set<ClubName>(["STO", "WAT", "SHU", "BUR"]);
 
 // code → normalized candidate strings, built once.
 const CANDIDATES: { code: ClubName; cand: string }[] = (() => {
