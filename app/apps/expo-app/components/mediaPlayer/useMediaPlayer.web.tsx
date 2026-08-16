@@ -359,11 +359,14 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
           el.volume = Math.max(el.volume - 0.1, 0);
           break;
         case "Escape":
-          // Collapse the full-screen view to the dock; when only docked, leave Esc
-          // for the drawer/modals.
+          // Collapse the full-screen view to the dock and return to /podcasts —
+          // the episode route renders blank behind the dock, so leaving the user
+          // there looks broken. Mirrors the ⌄ minimize button. When only docked,
+          // leave Esc for the drawer/modals.
           if (expanded) {
             e.preventDefault();
             setExpanded(false);
+            router.push("/podcasts");
           }
           break;
       }
