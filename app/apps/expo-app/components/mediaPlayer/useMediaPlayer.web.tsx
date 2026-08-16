@@ -313,17 +313,64 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
   const noop = useCallback(() => {}, []);
 
-  /* Desktop: ESC exits the player while the full-screen view is open — mirrors the
-     gold ✕ in the corner. Scoped to `expanded` so it never clobbers other ESC
-     handlers (drawer/modals) when the player is only docked. */
+  /* Global keyboard controls while a podcast is loaded — works both docked and
+     full-screen, and for audio- and video-podcasts alike (they share one media
+     element):
+        ← / →  seek ∓5s          ↑ / ↓  volume ±10%
+        Space  play / pause       Esc    collapse the full-screen view to the dock
+     Ignored while typing in a field or with a modifier held, so it never clobbers
+     browser shortcuts or the search box. */
   useEffect(() => {
-    if (typeof document === "undefined" || !expanded) return;
+    if (typeof document === "undefined" || !media) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") stop();
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const active = document.activeElement as HTMLElement | null;
+      const tag = active?.tagName;
+      // Don't hijack keys while the user types or drags the seek slider.
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active?.isContentEditable) return;
+      const el = mediaElementRef.current;
+      switch (e.key) {
+        case " ":
+        case "Spacebar":
+          // Let a focused button/link handle its own Space activation.
+          if (tag === "BUTTON" || tag === "A") return;
+          e.preventDefault();
+          togglePlay();
+          break;
+        case "ArrowRight":
+          if (!el) return;
+          e.preventDefault();
+          seek(Math.min(el.currentTime + 5, Number.isFinite(el.duration) ? el.duration : el.currentTime + 5));
+          break;
+        case "ArrowLeft":
+          if (!el) return;
+          e.preventDefault();
+          seek(Math.max(el.currentTime - 5, 0));
+          break;
+        case "ArrowUp":
+          if (!el) return;
+          e.preventDefault();
+          el.muted = false;
+          el.volume = Math.min(el.volume + 0.1, 1);
+          break;
+        case "ArrowDown":
+          if (!el) return;
+          e.preventDefault();
+          el.volume = Math.max(el.volume - 0.1, 0);
+          break;
+        case "Escape":
+          // Collapse the full-screen view to the dock; when only docked, leave Esc
+          // for the drawer/modals.
+          if (expanded) {
+            e.preventDefault();
+            setExpanded(false);
+          }
+          break;
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [expanded, stop]);
+  }, [media, expanded, togglePlay, seek, setExpanded]);
 
   return (
     <MediaPlayerContext.Provider
@@ -629,7 +676,7 @@ const WebPlayerBar = ({
         {/* Fullscreen video: top bar with minimize (→ audio dock) + gold exit. */}
         {videoFull && (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 18px", flexShrink: 0 }}>
-            <span style={{ fontSize: 11, letterSpacing: 1.6, fontWeight: 700, opacity: 0.6, textTransform: "uppercase" }}>Afspiller nu</span>
+            <span style={{ fontFamily: FONT_BOLD, fontSize: 11, letterSpacing: 1.6, opacity: 0.6, textTransform: "uppercase" }}>Afspiller nu</span>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <button
                 type="button"
@@ -765,7 +812,7 @@ const WebPlayerBar = ({
 
         {/* Top bar: collapse back to the dock (playback keeps going). */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "18px 20px" }}>
-          <span style={{ fontSize: 11, letterSpacing: 1.6, fontWeight: 700, opacity: 0.55, textTransform: "uppercase" }}>Afspiller nu</span>
+          <span style={{ fontFamily: FONT_BOLD, fontSize: 11, letterSpacing: 1.6, opacity: 0.55, textTransform: "uppercase" }}>Afspiller nu</span>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             {/* Minimize back to the docked bar (playback keeps going). */}
             <button
@@ -863,9 +910,9 @@ const WebPlayerBar = ({
           <div style={{ textAlign: "center", maxWidth: 560 }}>
             <div
               style={{
+                fontFamily: FONT_BOLD,
                 fontSize: 11,
                 letterSpacing: 1.5,
-                fontWeight: 700,
                 color: isMember ? GOLD : "#9CA3AF",
                 textTransform: "uppercase",
                 marginBottom: 8,
@@ -877,6 +924,7 @@ const WebPlayerBar = ({
             {media.description ? (
               <div
                 style={{
+                  fontFamily: FONT,
                   fontSize: 13.5,
                   lineHeight: 1.6,
                   opacity: 0.6,
@@ -905,8 +953,8 @@ const WebPlayerBar = ({
           {previewEnded && (
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, fontSize: 14 }}>Forhåndsvisningen er slut</div>
-                <div style={{ fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
+                <div style={{ fontFamily: FONT_SEMIBOLD, fontSize: 14 }}>Forhåndsvisningen er slut</div>
+                <div style={{ fontFamily: FONT, fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
               </div>
               <button
                 type="button"
@@ -917,7 +965,7 @@ const WebPlayerBar = ({
                   border: "none",
                   borderRadius: 3,
                   padding: "10px 18px",
-                  fontWeight: 700,
+                  fontFamily: FONT_SEMIBOLD,
                   fontSize: 12,
                   letterSpacing: 1,
                   cursor: "pointer",
@@ -969,8 +1017,8 @@ const WebPlayerBar = ({
                 background: "transparent",
                 color: isMember ? GOLD_SOFT : "#FAF9FB",
                 cursor: "pointer",
+                fontFamily: FONT_SEMIBOLD,
                 fontSize: 13,
-                fontWeight: 700,
                 fontVariantNumeric: "tabular-nums",
               }}
             >
@@ -1220,8 +1268,8 @@ const WebPlayerBar = ({
           background: "transparent",
           color: isMember ? GOLD_SOFT : "#FAF9FB",
           cursor: "pointer",
+          fontFamily: FONT_SEMIBOLD,
           fontSize: 12,
-          fontWeight: 700,
           flexShrink: 0,
           fontVariantNumeric: "tabular-nums",
         }}
