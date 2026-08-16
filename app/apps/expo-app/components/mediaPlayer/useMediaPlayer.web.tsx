@@ -159,6 +159,15 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   // Force the audio track even for video-typed episodes — the podcast dock plays
   // audio (set via load({ audioOnly: true }) from the episode page).
   const [audioOnly, setAudioOnly] = useState(false);
+  // Background fallback: when the tab/screen goes to the background we drop the
+  // current VIDEO to its audio track so playback survives with the screen off —
+  // iOS pauses an inline <video> on lock, but audio keeps playing. Reverts to
+  // video when the app returns to the foreground.
+  const [backgroundAudio, setBackgroundAudio] = useState(false);
+  // The user's play/pause intent, independent of the element's transient paused
+  // state. iOS auto-pauses on lock without changing intent, so the background
+  // switch keys off this rather than el.paused (which races the lock event).
+  const intendPlayingRef = useRef(false);
   const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
 
   const isMember = useIsMember();
@@ -176,6 +185,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   // Expanded on the episode page (audioOnly) shows the video whenever the episode has
   // one; docked it's audio. Other flows keep the content-type / preference behaviour.
   const isVideo =
+    !backgroundAudio &&
     !forceAudio &&
     ((audioOnly && expanded && hasVideoTrack && canWatchVideo) ||
       media?.content_type === "Video" ||
@@ -202,6 +212,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   );
 
   const play = useCallback(() => {
+    intendPlayingRef.current = true;
     setIsOpen(true);
     void mediaElementRef.current?.play().catch(() => {
       /* Autoplay can be blocked before a user gesture — ignore. */
@@ -209,10 +220,12 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   }, []);
 
   const pause = useCallback(() => {
+    intendPlayingRef.current = false;
     mediaElementRef.current?.pause();
   }, []);
 
   const stop = useCallback(() => {
+    intendPlayingRef.current = false;
     const el = mediaElementRef.current;
     if (el) {
       el.pause();
@@ -222,6 +235,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     setIsPlaying(false);
     setIsOpen(false);
     setExpanded(false);
+    setBackgroundAudio(false);
     dispatch(mediaPlayerActions.stop());
   }, [dispatch]);
 
@@ -271,6 +285,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       setIsOpen(true);
       if (options?.expand) setExpanded(true);
       setAudioOnly(!!options?.audioOnly);
+      setBackgroundAudio(false);
     },
     [dispatch, isMember, subscribe],
   );
@@ -377,6 +392,40 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [media, expanded, togglePlay, seek, setExpanded]);
+
+  /* Auto "switch to audio" for background playback. On touch devices the OS
+     pauses an inline <video> when the screen locks or the tab is hidden (iOS in
+     particular), which kills playback. When that happens while a video is
+     playing and the episode has an audio track, drop to the audio source so the
+     sound keeps going in the background; restore the video when the app comes
+     back to the foreground. Desktop browsers keep background video playing, so
+     we skip the swap there (it would needlessly reload on every tab switch).
+     Note: iOS blocks starting playback while hidden, so on a hard lock this
+     converts to audio that resumes on return/tap rather than seamlessly — an
+     OS limit, not a bug. */
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const isTouch = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
+    if (!isTouch) return;
+    const onVisibility = () => {
+      if (document.hidden) {
+        // Entering the background while watching a video with an audio track —
+        // fall back to audio. Keyed off play intent so locking a *paused* video
+        // doesn't spuriously start audio.
+        if (isVideo && !!media?.playback_id && intendPlayingRef.current) {
+          shouldPlayOnLoadRef.current = true;
+          setBackgroundAudio(true);
+        }
+      } else if (backgroundAudio) {
+        // Back in the foreground — restore the video, resuming only if the user
+        // hadn't paused while it was in the background.
+        shouldPlayOnLoadRef.current = intendPlayingRef.current;
+        setBackgroundAudio(false);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [isVideo, backgroundAudio, media?.playback_id]);
 
   return (
     <MediaPlayerContext.Provider
