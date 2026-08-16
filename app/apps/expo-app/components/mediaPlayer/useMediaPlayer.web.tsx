@@ -15,6 +15,9 @@ import {
   IconPlayerPlayFilled,
   IconRewindBackward15,
   IconRewindForward15,
+  IconVolume,
+  IconVolume2,
+  IconVolume3,
   IconX,
 } from "@tabler/icons-react-native";
 import { router } from "expo-router";
@@ -507,6 +510,10 @@ const WebPlayerBar = ({
   const [previewEnded, setPreviewEnded] = useState(false);
   const [isNarrow, setIsNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < NARROW_BP);
   const [dockWide, setDockWide] = useState(() => typeof window !== "undefined" && window.innerWidth >= SIDEBAR_BP);
+  // Volume mirrors the media element (kept in sync by its onVolumeChange, so the
+  // slider also reflects the ↑/↓ keyboard shortcuts).
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
 
@@ -722,6 +729,11 @@ const WebPlayerBar = ({
           onPause={() => setIsPlaying(false)}
           onWaiting={() => setIsLoading(true)}
           onCanPlay={() => setIsLoading(false)}
+          onVolumeChange={(e) => {
+            const el = e.target as HTMLVideoElement;
+            setVolume(el.volume);
+            setMuted(el.muted);
+          }}
           onDurationChange={(e) => setDuration((e.target as HTMLVideoElement).duration)}
           onTimeUpdate={(e) => {
             const el = e.target as HTMLVideoElement;
@@ -1075,7 +1087,7 @@ const WebPlayerBar = ({
                 <IconPlayerPlayFilled size={30} color="#130019" />
               )}
             </button>
-            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-start" }}>
+            <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 24 }}>
             <button
               type="button"
               onClick={() => skip(15)}
@@ -1094,6 +1106,58 @@ const WebPlayerBar = ({
             >
               <IconRewindForward15 size={30} color={iconColor} />
             </button>
+            {/* Volume: mute toggle + slider. Mirrors the speed pill on the left so
+                the play button stays centred. Stays in sync with the ↑/↓ keys via
+                the media element's onVolumeChange. Hidden on phones (hardware volume
+                + no room in the row). */}
+            {!isNarrow && (
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = mediaElementRef.current;
+                    if (el) el.muted = !el.muted;
+                  }}
+                  aria-label={muted || volume === 0 ? "Slå lyd til" : "Slå lyd fra"}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: 34,
+                    height: 34,
+                    border: "none",
+                    background: "transparent",
+                    color: iconColor,
+                    cursor: "pointer",
+                  }}
+                >
+                  {muted || volume === 0 ? (
+                    <IconVolume3 size={22} color={iconColor} />
+                  ) : volume < 0.5 ? (
+                    <IconVolume2 size={22} color={iconColor} />
+                  ) : (
+                    <IconVolume size={22} color={iconColor} />
+                  )}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={muted ? 0 : volume}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    const el = mediaElementRef.current;
+                    if (el) {
+                      el.muted = v === 0;
+                      el.volume = v;
+                    }
+                  }}
+                  aria-label="Lydstyrke"
+                  style={{ width: 92, accentColor: "#DFB50C", cursor: "pointer" }}
+                />
+              </div>
+            )}
             </div>
           </div>
         </div>
