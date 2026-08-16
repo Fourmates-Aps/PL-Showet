@@ -16,7 +16,9 @@ const hasVideo = (item: Episode) => item.content_type === 'Video' || !!item.vide
 const artworkFor = (item: Episode): string | undefined => {
   if (item.image) return item.image;
   const id = item.content_type === 'Video' ? item.video_playback_id : item.playback_id;
-  return id ? `https://image.mux.com/${id}/thumbnail.jpg` : undefined;
+  // Width-capped so the browser decodes a small image, not the full-res original —
+  // decoding many full-size thumbnails at once OOM-crashed iOS Safari.
+  return id ? `https://image.mux.com/${id}/thumbnail.jpg?width=640` : undefined;
 };
 
 const dateLabel = (iso: string) => {

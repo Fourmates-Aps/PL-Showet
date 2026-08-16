@@ -1,7 +1,12 @@
-import { Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
 import { Episode } from '@/types/Content';
 import { ContentCard } from '@/components/landing/ContentCard';
+
+// Render a page of cards at a time: decoding every Mux thumbnail up front
+// OOM-crashed iOS Safari on large libraries.
+const PAGE_SIZE = 12;
 
 const SkeletonCell = () => (
   <View style={styles.skeletonCard}>
@@ -23,29 +28,47 @@ interface ContentGridSectionProps {
 }
 
 /** Responsive grid of content cards with loading + empty states. */
-export const ContentGridSection = ({ items, isLoading, heading, emptyText, onItemPress }: ContentGridSectionProps) => (
-  <View style={styles.section}>
-    <View style={styles.inner}>
-      {!!heading && <Text style={styles.heading}>{heading}</Text>}
+export const ContentGridSection = ({ items, isLoading, heading, emptyText, onItemPress }: ContentGridSectionProps) => {
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  // Reset to the first page whenever the (memoized) items list changes upstream —
+  // e.g. a filter/search/sort/category change.
+  useEffect(() => setVisible(PAGE_SIZE), [items]);
 
-      {isLoading ? (
-        <View style={styles.grid}>
-          {[0, 1, 2, 3, 4, 5].map((i) => (
-            <SkeletonCell key={`skeleton-${i}`} />
-          ))}
-        </View>
-      ) : items && items.length > 0 ? (
-        <View style={styles.grid}>
-          {items.map((item) => (
-            <ContentCard key={item.id} item={item} onPress={onItemPress} />
-          ))}
-        </View>
-      ) : (
-        <Text style={styles.empty}>{emptyText}</Text>
-      )}
+  const total = items?.length ?? 0;
+
+  return (
+    <View style={styles.section}>
+      <View style={styles.inner}>
+        {!!heading && <Text style={styles.heading}>{heading}</Text>}
+
+        {isLoading ? (
+          <View style={styles.grid}>
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <SkeletonCell key={`skeleton-${i}`} />
+            ))}
+          </View>
+        ) : items && total > 0 ? (
+          <>
+            <View style={styles.grid}>
+              {items.slice(0, visible).map((item) => (
+                <ContentCard key={item.id} item={item} onPress={onItemPress} />
+              ))}
+            </View>
+            {total > visible && (
+              <View style={styles.loadMoreWrap}>
+                <Pressable style={styles.loadMoreBtn} onPress={() => setVisible((v) => v + PAGE_SIZE)}>
+                  <Text style={styles.loadMoreText}>Vis flere afsnit ({total - visible})</Text>
+                </Pressable>
+              </View>
+            )}
+          </>
+        ) : (
+          <Text style={styles.empty}>{emptyText}</Text>
+        )}
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const styles = StyleSheet.create({
   section: {
@@ -85,6 +108,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: 40,
   },
+  loadMoreWrap: { alignItems: 'center', marginTop: 28 },
+  loadMoreBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#F2C94C',
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 22,
+    _web: { cursor: 'pointer' as any },
+  },
+  loadMoreText: { fontFamily: 'InterSemiBold', fontSize: 13, color: '#F2C94C' },
   skeletonCard: {
     backgroundColor: '#1A0028',
     borderRadius: 6,
