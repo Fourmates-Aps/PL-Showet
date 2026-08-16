@@ -122,7 +122,8 @@ const TravelDeals = () => {
           Live rejser fra vores partner Travel Sense — filtrér efter liga eller hold og book direkte her.
         </Text>
 
-        <TravelTrips isMember={false} isDesktop={isDesktop} />
+        {/* Logged-out visitors tapping the locked MEDLEMSPRIS go to the pricing page. */}
+        <TravelTrips isMember={false} isDesktop={isDesktop} onUpgrade={() => router.push('/priser')} />
       </View>
     </View>
   );

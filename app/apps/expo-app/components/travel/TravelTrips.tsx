@@ -218,7 +218,20 @@ const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPr
 
 const PAGE_SIZE = 12;
 
-export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean; isDesktop?: boolean }) => {
+export const TravelTrips = ({
+  isMember,
+  isDesktop = true,
+  onUpgrade: onUpgradeProp,
+}: {
+  isMember: boolean;
+  isDesktop?: boolean;
+  /**
+   * What tapping a locked member price does for free / logged-out users. Defaults
+   * to the in-app subscribe flow (logged-in Rejser tab); the public landing page
+   * passes its own handler to send visitors to the pricing page instead.
+   */
+  onUpgrade?: () => void;
+}) => {
   const { data: deals = [], isLoading } = useTravelDeals();
   const { data: teamBgs = {} } = useTravelClubBackgrounds();
   const [league, setLeague] = useState<TravelLeague | null>(null);
@@ -226,8 +239,9 @@ export const TravelTrips = ({ isMember, isDesktop = true }: { isMember: boolean;
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
   const subscribe = useSubscribe();
-  // Free / logged-out users tapping a locked member price get the membership popup.
-  const onUpgrade = () => subscribe({ source: "rejser_member_price" });
+  // Free / logged-out users tapping a locked member price get the membership popup
+  // (or, on the public landing page, a redirect to the pricing page — see prop).
+  const onUpgrade = onUpgradeProp ?? (() => subscribe({ source: "rejser_member_price" }));
 
   const teams = useMemo(() => {
     const codes = Array.from(new Set(deals.filter((d) => !league || d.league === league).map((d) => d.homeTeam)));

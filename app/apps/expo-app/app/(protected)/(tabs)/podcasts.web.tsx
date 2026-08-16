@@ -108,13 +108,18 @@ const CATEGORY_FALLBACK = "/images/app/pls-hosts.png";
 const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) => void }) => {
   const [open, setOpen] = useState(false);
   const current = SORTS.find((s) => s.key === value);
+  const { width } = useWindowDimensions();
+  // Below this width the search box + sort can't share a row: the sort drops to its
+  // own full-width row. Anchor the menu across that full row (left:0/right:0) so its
+  // labels never clip off the left edge (the old right:0 pushed it off-screen).
+  const stacked = width < 560;
 
   return (
-    <View style={styles.sortWrap}>
-      <Pressable style={styles.sortBtn} onPress={() => setOpen((o) => !o)}>
+    <View style={[styles.sortWrap, stacked && styles.sortWrapMobile]}>
+      <Pressable style={[styles.sortBtn, stacked && styles.sortBtnMobile]} onPress={() => setOpen((o) => !o)}>
         <IconArrowsSort size={15} color={GRAY} />
         <Text style={styles.sortBtnText}>{current?.label}</Text>
-        <IconChevronDown size={14} color={GRAY} />
+        <IconChevronDown size={14} color={GRAY} style={stacked ? styles.sortChevronMobile : undefined} />
       </Pressable>
 
       {open && (
@@ -123,7 +128,7 @@ const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) 
               Reliable on RN-Web (unlike a document listener + ref.contains,
               which mis-reported the ref as an ancestor of the portaled menu). */}
           <Pressable style={styles.sortBackdrop} onPress={() => setOpen(false)} />
-          <View style={styles.sortMenu}>
+          <View style={[styles.sortMenu, stacked ? styles.sortMenuMobile : styles.sortMenuDesktop]}>
             {SORTS.map((s) => {
               const active = s.key === value;
               return (
@@ -522,6 +527,10 @@ const styles = StyleSheet.create({
     // which otherwise paints over the lower sort options.
     zIndex: 1000,
   },
+  // Phones: the sort control owns a full-width row of its own (below the search).
+  sortWrapMobile: {
+    width: "100%",
+  },
   sortBackdrop: {
     _web: { position: "fixed" as any },
     top: 0,
@@ -542,6 +551,14 @@ const styles = StyleSheet.create({
     backgroundColor: PANEL,
     _web: { cursor: "pointer" as any },
   },
+  // Full-width on phones: icon + label hug the left, chevron pinned to the right.
+  sortBtnMobile: {
+    width: "100%",
+    justifyContent: "flex-start",
+  },
+  sortChevronMobile: {
+    marginLeft: "auto" as any,
+  },
   sortBtnText: {
     fontFamily: "InterSemiBold",
     fontSize: 13,
@@ -550,7 +567,6 @@ const styles = StyleSheet.create({
   sortMenu: {
     position: "absolute",
     top: 52,
-    right: 0,
     minWidth: 200,
     backgroundColor: PANEL,
     borderWidth: 1,
@@ -559,6 +575,15 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     zIndex: 50,
     _web: { boxShadow: "0 12px 32px rgba(0,0,0,0.5)" as any },
+  },
+  // Desktop: anchor to the button's right edge (button sits at the row's right).
+  sortMenuDesktop: {
+    right: 0,
+  },
+  // Phones: span the full-width sort row so option labels never clip off-screen.
+  sortMenuMobile: {
+    left: 0,
+    right: 0,
   },
   sortItem: {
     flexDirection: "row",

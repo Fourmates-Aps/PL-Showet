@@ -27,6 +27,15 @@ export type MediaType = "Audio" | "Video";
 const NARROW_BP = 720;
 
 /**
+ * Platform font families (weights are baked into the family, like the RN theme).
+ * The dock is raw DOM, so text needs an explicit family or the browser falls back
+ * to its default sans — which is what made the dock text look off-platform.
+ */
+const FONT = "Inter";
+const FONT_SEMIBOLD = "InterSemiBold";
+const FONT_BOLD = "InterBold";
+
+/**
  * At/above this width the app shows the persistent left sidebar (see
  * (tabs)/_layout.web.tsx). The dock indents by the sidebar width so it never
  * paints over the sidebar's bottom buttons. Below it the sidebar is an off-canvas
@@ -697,8 +706,8 @@ const WebPlayerBar = ({
             }}
           >
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 700, fontSize: 14 }}>Forhåndsvisningen er slut</div>
-              <div style={{ fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
+              <div style={{ fontFamily: FONT_SEMIBOLD, fontSize: 14 }}>Forhåndsvisningen er slut</div>
+              <div style={{ fontFamily: FONT, fontSize: 12, opacity: 0.6 }}>Bliv medlem for at høre hele afsnittet.</div>
             </div>
             <button
               type="button"
@@ -709,7 +718,7 @@ const WebPlayerBar = ({
                 border: "none",
                 borderRadius: 3,
                 padding: "10px 18px",
-                fontWeight: 700,
+                fontFamily: FONT_SEMIBOLD,
                 fontSize: 12,
                 letterSpacing: 1,
                 cursor: "pointer",
@@ -1064,7 +1073,7 @@ const WebPlayerBar = ({
       <div style={{ minWidth: 0, flex: "0 1 220px" }}>
         <div
           style={{
-            fontWeight: 700,
+            fontFamily: FONT_SEMIBOLD,
             fontSize: 14,
             whiteSpace: "nowrap",
             overflow: "hidden",
@@ -1076,9 +1085,10 @@ const WebPlayerBar = ({
         {isMember ? (
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 3, minWidth: 0 }}>
             <img src="/images/pllogo.png" alt="" width={13} height={13} style={{ objectFit: "contain", flexShrink: 0 }} />
-            <span style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: 1.2, color: GOLD }}>MEDLEM</span>
+            <span style={{ fontFamily: FONT_BOLD, fontSize: 10.5, letterSpacing: 1.2, color: GOLD }}>MEDLEM</span>
             <span
               style={{
+                fontFamily: FONT,
                 fontSize: 11,
                 opacity: 0.5,
                 whiteSpace: "nowrap",
@@ -1090,7 +1100,7 @@ const WebPlayerBar = ({
             </span>
           </div>
         ) : (
-          <div style={{ fontSize: 12, opacity: 0.6 }}>{collection}</div>
+          <div style={{ fontFamily: FONT, fontSize: 12, opacity: 0.6 }}>{collection}</div>
         )}
       </div>
     );
