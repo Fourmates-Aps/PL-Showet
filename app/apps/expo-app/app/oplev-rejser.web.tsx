@@ -2,7 +2,6 @@ import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'r
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
-import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
 import { NavBar } from '@/components/landing/NavBar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { useScrollFade } from '@/components/landing/useScrollFade';
@@ -51,7 +50,7 @@ const Hero = () => {
           fordele på rejser gennem Travel Sense.
         </Text>
         <View style={styles.heroBtnRow}>
-          <Pressable style={styles.primaryBtn} onPress={goToAuth}>
+          <Pressable style={styles.primaryBtn} onPress={() => router.push('/priser')}>
             <Text style={styles.primaryBtnText}>BLIV MEDLEM</Text>
           </Pressable>
           <Pressable style={styles.ghostBtn} onPress={goToAuth}>
@@ -144,7 +143,6 @@ export default function OplevRejserPage() {
         <meta name="twitter:card" content="summary_large_image" />
       </Head>
 
-      <AnnouncementBar />
       <NavBar />
       <Hero />
       <TravelDeals />

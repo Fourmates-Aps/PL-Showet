@@ -72,7 +72,7 @@ export const MembershipComparison = () => {
           ))}
         </View>
 
-        <Pressable style={styles.cta} onPress={() => router.push('/auth')}>
+        <Pressable style={styles.cta} onPress={() => router.push('/priser')}>
           <Text style={styles.ctaText}>Bliv medlem</Text>
         </Pressable>
       </View>

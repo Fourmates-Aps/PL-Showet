@@ -296,7 +296,7 @@ export default function PodcastsPage() {
               >
                 <IconX size={20} color="#FAF9FB" />
               </Pressable>
-              <PodcastAudioPlayer episode={playingEpisode} entitled={false} onUpgrade={() => router.push('/auth')} />
+              <PodcastAudioPlayer episode={playingEpisode} entitled={false} onUpgrade={() => router.push('/priser')} />
             </View>
           </View>
         ))}

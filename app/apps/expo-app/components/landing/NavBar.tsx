@@ -71,7 +71,7 @@ export const NavBar = () => {
               <Text style={styles.loginText}>LOG IND</Text>
             </Pressable>
           )}
-          <Pressable onPress={() => go("/auth")} style={[styles.memberBtn, !isDesktop && styles.btnMobile]}>
+          <Pressable onPress={() => go("/priser")} style={[styles.memberBtn, !isDesktop && styles.btnMobile]}>
             <Text style={[styles.memberText, !isDesktop && styles.btnTextMobile]}>BLIV MEDLEM</Text>
           </Pressable>
           {/* Mobile: LOG IND sits between BLIV MEDLEM and the menu (desktop shows

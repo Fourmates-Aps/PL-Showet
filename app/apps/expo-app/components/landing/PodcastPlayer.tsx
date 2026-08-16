@@ -18,7 +18,7 @@ const fmt = (seconds: number) => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
-const goToAuth = () => router.push('/auth');
+const goToPricing = () => router.push('/priser');
 
 interface PodcastPlayerProps {
   episode: Episode;
@@ -95,7 +95,7 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
     const el = audioRef.current;
     if (!el) return;
     if (previewEnded) {
-      goToAuth();
+      goToPricing();
       return;
     }
     if (el.paused) void el.play().catch(() => {});
@@ -162,7 +162,7 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
               Bliv medlem for at høre hele afsnittet — og alt det andet premium-indhold.
             </div>
           </div>
-          <button type="button" onClick={goToAuth} style={styles.paywallBtn}>
+          <button type="button" onClick={goToPricing} style={styles.paywallBtn}>
             BLIV MEDLEM
           </button>
         </div>

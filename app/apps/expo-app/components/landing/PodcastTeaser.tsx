@@ -113,7 +113,7 @@ export const PodcastTeaser = () => {
         </View>
 
         {/* Membership banner */}
-        <Pressable ref={bannerRef} style={styles.ctaBanner} onPress={() => router.push('/auth')}>
+        <Pressable ref={bannerRef} style={styles.ctaBanner} onPress={() => router.push('/priser')}>
           <Text style={styles.ctaBannerLabel}>Memberskab</Text>
           <Text style={styles.ctaBannerText}>
             Få adgang til alle episoder + tipkonkurrence + præmier

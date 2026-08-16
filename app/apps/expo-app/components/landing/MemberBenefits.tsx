@@ -67,7 +67,7 @@ export const MemberBenefits = () => {
 
         {/* Section CTA — full-width tap target on phones, centered pill on desktop. */}
         <Pressable
-          onPress={() => router.push('/auth')}
+          onPress={() => router.push('/priser')}
           style={[styles.ctaBtn, !isDesktop && styles.ctaBtnMobile]}
           accessibilityRole="button"
         >

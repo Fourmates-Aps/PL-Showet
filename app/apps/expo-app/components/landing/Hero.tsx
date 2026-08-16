@@ -41,7 +41,7 @@ export const Hero = () => {
 
           <View ref={ctaRef} style={styles.posterCtaCol}>
             <View style={styles.posterCtaRow}>
-              <Pressable style={[styles.posterPrimaryBtn, styles.posterCtaHalf]} onPress={() => router.push("/auth")}>
+              <Pressable style={[styles.posterPrimaryBtn, styles.posterCtaHalf]} onPress={() => router.push("/priser")}>
                 <Text style={styles.primaryBtnText}>Bliv medlem</Text>
               </Pressable>
               <Pressable style={[styles.posterGhostBtn, styles.posterCtaHalf]} onPress={() => router.push("/auth")}>
@@ -82,7 +82,7 @@ export const Hero = () => {
           </Text>
 
           <View ref={ctaRef} style={[styles.ctaRow, styles.ctaRowDesktop]}>
-            <Pressable style={styles.primaryBtn} onPress={() => router.push("/auth")}>
+            <Pressable style={styles.primaryBtn} onPress={() => router.push("/priser")}>
               <Text style={styles.primaryBtnText}>Bliv medlem</Text>
             </Pressable>
             <Pressable style={styles.ghostBtn} onPress={() => router.push("/auth")}>

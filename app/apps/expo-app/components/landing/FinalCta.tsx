@@ -23,7 +23,7 @@ export const FinalCta = () => {
           >
             <Text style={styles.primaryButtonText}>Download appen</Text>
           </Pressable>
-          <Pressable style={styles.ghostButton} onPress={() => router.push('/auth')}>
+          <Pressable style={styles.ghostButton} onPress={() => router.push('/priser')}>
             <Text style={styles.ghostButtonText}>Bliv medlem på web</Text>
           </Pressable>
         </View>

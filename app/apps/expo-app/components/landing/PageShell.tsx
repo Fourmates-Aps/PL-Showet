@@ -3,12 +3,11 @@ import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'r
 import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import Head from 'expo-router/head';
-import { AnnouncementBar } from '@/components/landing/AnnouncementBar';
 import { NavBar } from '@/components/landing/NavBar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 
-const goToAuth = () => router.push('/auth');
+const goToPricing = () => router.push('/priser');
 
 interface PageShellProps {
   metaTitle: string;
@@ -28,7 +27,6 @@ export const PageShell = ({ metaTitle, metaDescription, children }: PageShellPro
       <meta property="og:title" content={metaTitle} />
       <meta property="og:description" content={metaDescription} />
     </Head>
-    <AnnouncementBar />
     <NavBar />
     {children}
     <LandingFooter />
@@ -61,7 +59,7 @@ export const PageHero = ({ eyebrow, title, subtitle, ctaLabel = 'BLIV MEDLEM', b
         <Text style={[styles.title, isDesktop && styles.titleDesktop]}>{title}</Text>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
         {!hideCta && (
-          <Pressable style={styles.cta} onPress={goToAuth}>
+          <Pressable style={styles.cta} onPress={goToPricing}>
             <Text style={styles.ctaText}>{ctaLabel}</Text>
           </Pressable>
         )}

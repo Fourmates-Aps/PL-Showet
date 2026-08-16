@@ -38,7 +38,7 @@ const fmt = (input: number) => {
   return `${h > 0 ? `${h}:` : ""}${mm}:${String(sec).padStart(2, "0")}`;
 };
 
-const goToAuth = () => router.push("/auth");
+const goToPricing = () => router.push("/priser");
 
 const ratioFromClientX = (clientX: number, el: HTMLElement) => {
   const rect = el.getBoundingClientRect();
@@ -294,7 +294,7 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
     const el = videoRef.current;
     if (!el) return;
     if (previewEnded) {
-      goToAuth();
+      goToPricing();
       return;
     }
     if (el.paused) void el.play().catch(() => {});
@@ -502,7 +502,7 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
             <div style={styles.paywall} onClick={(e) => e.stopPropagation()}>
               <div style={styles.paywallTitle}>Forhåndsvisningen er slut</div>
               <div style={styles.paywallSub}>Bliv medlem for at se hele afsnittet — og alt det andet premium-indhold.</div>
-              <button type="button" onClick={goToAuth} style={styles.paywallBtn}>
+              <button type="button" onClick={goToPricing} style={styles.paywallBtn}>
                 BLIV MEDLEM
               </button>
             </div>
