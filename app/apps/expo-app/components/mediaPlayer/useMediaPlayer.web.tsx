@@ -168,6 +168,12 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   // state. iOS auto-pauses on lock without changing intent, so the background
   // switch keys off this rather than el.paused (which races the lock event).
   const intendPlayingRef = useRef(false);
+  // Playback position captured at the instant of a source swap (video⇄audio), so
+  // the new source resumes from exactly there. We can't read it from redux at
+  // that point: swapping el.src resets the element to 0 and fires a timeupdate(0)
+  // that overwrites the stored position before onReady runs. Set just before the
+  // swap; consumed (and cleared) by onReady.
+  const pendingResumeRef = useRef<number | null>(null);
   const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
 
   const isMember = useIsMember();
@@ -226,6 +232,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
   const stop = useCallback(() => {
     intendPlayingRef.current = false;
+    pendingResumeRef.current = null;
     const el = mediaElementRef.current;
     if (el) {
       el.pause();
@@ -286,6 +293,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       if (options?.expand) setExpanded(true);
       setAudioOnly(!!options?.audioOnly);
       setBackgroundAudio(false);
+      pendingResumeRef.current = null;
     },
     [dispatch, isMember, subscribe],
   );
@@ -408,17 +416,21 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     const isTouch = typeof navigator !== "undefined" && navigator.maxTouchPoints > 0;
     if (!isTouch) return;
     const onVisibility = () => {
+      const el = mediaElementRef.current;
       if (document.hidden) {
         // Entering the background while watching a video with an audio track —
         // fall back to audio. Keyed off play intent so locking a *paused* video
         // doesn't spuriously start audio.
         if (isVideo && !!media?.playback_id && intendPlayingRef.current) {
+          // Capture the exact position now, before the swap resets the element.
+          if (el && el.currentTime > 0) pendingResumeRef.current = el.currentTime;
           shouldPlayOnLoadRef.current = true;
           setBackgroundAudio(true);
         }
       } else if (backgroundAudio) {
-        // Back in the foreground — restore the video, resuming only if the user
-        // hadn't paused while it was in the background.
+        // Back in the foreground — restore the video from the same spot the audio
+        // reached, resuming only if the user hadn't paused while backgrounded.
+        if (el && el.currentTime > 0) pendingResumeRef.current = el.currentTime;
         shouldPlayOnLoadRef.current = intendPlayingRef.current;
         setBackgroundAudio(false);
       }
@@ -485,7 +497,13 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         onReady={() => {
           const state = store.getState() as RootState;
           const id = state.mediaPlayer.media?.id;
-          const resumeAt = id ? state.mediaPlayer.currentTime[id] : undefined;
+          // A live source swap (video⇄audio) carries its position in the ref; a
+          // fresh load falls back to the persisted position. The ref wins because
+          // the swap corrupts the stored value to 0 (see pendingResumeRef).
+          const pending = pendingResumeRef.current;
+          const stored = id ? state.mediaPlayer.currentTime[id] : undefined;
+          const resumeAt = typeof pending === "number" && pending > 0 ? pending : stored;
+          pendingResumeRef.current = null;
           if (typeof resumeAt === "number" && resumeAt > 0) seek(resumeAt);
           if (shouldPlayOnLoadRef.current) play();
         }}
