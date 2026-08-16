@@ -43,9 +43,9 @@ export const NavBar = () => {
   return (
     <View style={styles.container}>
       <View style={[styles.inner, !isDesktop && styles.innerMobile]}>
-        <Pressable onPress={() => go("/welcome")} style={styles.brand} accessibilityRole="link" aria-label="PL Showet — forside">
-          <Image source={{ uri: "/images/pllogo.png" }} style={styles.logo} resizeMode="contain" />
-          <Text style={styles.brandText} numberOfLines={1}>
+        <Pressable onPress={() => go("/welcome")} style={[styles.brand, !isDesktop && styles.brandMobile]} accessibilityRole="link" aria-label="PL Showet — forside">
+          <Image source={{ uri: "/images/pllogo.png" }} style={[styles.logo, !isDesktop && styles.logoMobile]} resizeMode="contain" />
+          <Text style={[styles.brandText, !isDesktop && styles.brandTextMobile]} numberOfLines={1}>
             PL Showet
           </Text>
         </Pressable>
@@ -72,13 +72,13 @@ export const NavBar = () => {
             </Pressable>
           )}
           <Pressable onPress={() => go("/auth")} style={[styles.memberBtn, !isDesktop && styles.btnMobile]}>
-            <Text style={styles.memberText}>BLIV MEDLEM</Text>
+            <Text style={[styles.memberText, !isDesktop && styles.btnTextMobile]}>BLIV MEDLEM</Text>
           </Pressable>
           {/* Mobile: LOG IND sits between BLIV MEDLEM and the menu (desktop shows
               it to the left of BLIV MEDLEM above). */}
           {!isDesktop && (
             <Pressable onPress={() => go("/auth")} style={[styles.loginBtn, styles.btnMobile]}>
-              <Text style={styles.loginText}>LOG IND</Text>
+              <Text style={[styles.loginText, styles.btnTextMobile]}>LOG IND</Text>
             </Pressable>
           )}
           {!isDesktop && (
@@ -171,8 +171,14 @@ const styles = StyleSheet.create({
     marginLeft: "auto" as any,
     flexShrink: 0,
   },
-  actionsMobile: { gap: 6 },
-  btnMobile: { paddingHorizontal: 12 },
+  actionsMobile: { gap: 8 },
+  // Phones: smaller buttons + brand so the row breathes (the freed width becomes
+  // the gap between the brand and the actions via actions' marginLeft:auto).
+  btnMobile: { paddingHorizontal: 11, paddingVertical: 7 },
+  btnTextMobile: { fontSize: 10, letterSpacing: 0.4 },
+  brandMobile: { gap: 8 },
+  logoMobile: { width: 28, height: 33 },
+  brandTextMobile: { fontSize: 15 },
   searchBtn: {
     paddingHorizontal: 8,
     paddingVertical: 4,
