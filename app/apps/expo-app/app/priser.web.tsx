@@ -147,7 +147,7 @@ export default function PriserPage() {
       <PageHero
         eyebrow="MEDLEMSKAB"
         title={'BLIV MEDLEM\nAF PL SHOWET'}
-        subtitle="Én pris — alt indholdet. Vælg månedligt eller årligt og bliv en del af klubhuset."
+        subtitle="Vælg månedligt eller årligt og bliv en del af klubhuset."
       />
       <MemberBenefits />
       <Plans />
