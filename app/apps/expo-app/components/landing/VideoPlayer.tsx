@@ -79,6 +79,10 @@ interface VideoPlayerProps {
       episode; without it, premium episodes play only the {@link PREVIEW_SECONDS}s
       preview then surface the membership paywall. */
   entitled?: boolean;
+  /** Fired when the video track can't load (fatal HLS error, e.g. Mux still
+      processing → 412 "Playback ID not ready"). Lets the host fall back to the
+      episode's audio track. The player also shows its own error overlay. */
+  onError?: () => void;
 }
 
 /**
@@ -92,7 +96,7 @@ interface VideoPlayerProps {
  * membership paywall. NOTE: Mux streams are public here, so the preview cap is a
  * client-side UX gate — not DRM.
  */
-export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false }: VideoPlayerProps) => {
+export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false, onError }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const videoWrapRef = useRef<HTMLDivElement>(null);
@@ -118,6 +122,23 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
   // Phone-width: trim the control row (drop PiP, tighten spacing/padding) so no
   // button overflows the screen edge.
   const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.innerWidth < PHONE_BP);
+  // The video stream couldn't load (fatal HLS error — most often Mux still processing
+  // a freshly uploaded asset → 412 "Playback ID not ready"). retryNonce forces the
+  // load effect to re-run when the user taps "Prøv igen".
+  const [loadError, setLoadError] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
+
+  // Keep onError in a ref so the load effect doesn't re-attach HLS every render when
+  // the host passes an inline callback.
+  const onErrorRef = useRef(onError);
+  useEffect(() => {
+    onErrorRef.current = onError;
+  }, [onError]);
+  const handleFatalError = useCallback(() => {
+    setIsLoading(false);
+    setLoadError(true);
+    onErrorRef.current?.();
+  }, []);
 
   const videoId = episode.video_playback_id || episode.playback_id;
   const src = `https://stream.mux.com/${videoId}.m3u8`;
@@ -133,6 +154,7 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
     setPreviewEnded(false);
     setCurrent(0);
     setIsLoading(true);
+    setLoadError(false);
 
     // Use native HLS ONLY on Apple/WebKit, where it truly works and where hls.js
     // trips CORS on Mux chunks and OOM-crashes iOS. Everywhere else, native
@@ -145,6 +167,11 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(el);
+      // A fatal hls.js error (e.g. manifestLoadError carrying Mux's 412) is
+      // unrecoverable — surface it instead of spinning forever.
+      hls.on(Hls.Events.ERROR, (_evt, data) => {
+        if (data?.fatal) handleFatalError();
+      });
     } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
       // Last resort: a non-Apple engine that only offers native HLS.
       el.src = src;
@@ -158,7 +185,7 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
-  }, [episode.id, src]);
+  }, [episode.id, src, retryNonce, handleFatalError]);
 
   /* Playback rate resets on each new source — re-apply. */
   useEffect(() => {
@@ -482,6 +509,7 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
               updatePositionState();
             }}
             onEnded={() => setIsPlaying(false)}
+            onError={handleFatalError}
           />
 
           {/* Branded buffering loader: PL crest inside a sweeping accent ring. */}
@@ -510,6 +538,26 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
               <div style={styles.paywallSub}>Bliv medlem for at se hele afsnittet — og alt det andet premium-indhold.</div>
               <button type="button" onClick={goToPricing} style={styles.paywallBtn}>
                 BLIV MEDLEM
+              </button>
+            </div>
+          )}
+
+          {/* Video couldn't load (Mux still processing / unavailable). Shown when the
+              host doesn't fall back to audio (e.g. no audio track). */}
+          {loadError && !previewEnded && (
+            <div style={styles.paywall} onClick={(e) => e.stopPropagation()}>
+              <div style={styles.paywallTitle}>Videoen kan ikke afspilles</div>
+              <div style={styles.paywallSub}>Den bliver stadig behandlet eller er midlertidigt utilgængelig. Prøv igen om lidt.</div>
+              <button
+                type="button"
+                onClick={() => {
+                  setLoadError(false);
+                  setIsLoading(true);
+                  setRetryNonce((n) => n + 1);
+                }}
+                style={styles.paywallBtn}
+              >
+                PRØV IGEN
               </button>
             </div>
           )}

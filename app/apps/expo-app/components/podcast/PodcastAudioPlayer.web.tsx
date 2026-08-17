@@ -21,11 +21,15 @@ const GOLD = "#DFB50C";
 const GOLD_SOFT = "#F4D77A";
 const PREVIEW_SECONDS = 30;
 
+// hh:mm:ss with two-digit segments, matching the episode cards. The old m:ss let the
+// minutes overflow past 60 (e.g. a 2h47m episode showed "167:35" instead of "02:47:35").
 const fmt = (seconds: number) => {
-  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
+  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  const pad = (n: number) => n.toString().padStart(2, "0");
+  return `${pad(h)}:${pad(m)}:${pad(s)}`;
 };
 
 interface Props {

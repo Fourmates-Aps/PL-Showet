@@ -8,7 +8,7 @@ import { PageHero, PageShell } from '@/components/landing/PageShell';
 import { ContentGridSection } from '@/components/landing/ContentGrid';
 import { PodcastAudioPlayer } from '@/components/podcast/PodcastAudioPlayer';
 import { VideoPlayer } from '@/components/landing/VideoPlayer';
-import { usePublicPodcasts } from '@/api/content';
+import { usePublicEpisodes } from '@/api/content';
 import { usePodcastCategories } from '@/api/podcastCategories';
 import { Episode } from '@/types/Content';
 
@@ -121,11 +121,23 @@ const SortMenu = ({ value, onChange }: { value: SortKey; onChange: (v: SortKey) 
 };
 
 export default function PodcastsPage() {
-  const { data, isLoading } = usePublicPodcasts();
+  const { data, isLoading, isError, refetch } = usePublicEpisodes();
   const { data: categories = [] } = usePodcastCategories();
   // The new player, opened as an overlay. Public visitors are never entitled, so
   // premium episodes play the 30s preview then surface the paywall (→ /auth).
   const [playingEpisode, setPlayingEpisode] = useState<Episode | null>(null);
+  // When a video episode's stream can't load (Mux still processing → 412), fall back
+  // to its audio track instead of leaving the viewer on a dead video overlay.
+  const [videoFellBackToAudio, setVideoFellBackToAudio] = useState(false);
+
+  const openEpisode = (e: Episode) => {
+    setVideoFellBackToAudio(false);
+    setPlayingEpisode(e);
+  };
+  const closePlayer = () => {
+    setPlayingEpisode(null);
+    setVideoFellBackToAudio(false);
+  };
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<FilterKey>>(new Set());
   const [sort, setSort] = useState<SortKey>('newest');
@@ -171,6 +183,14 @@ export default function PodcastsPage() {
 
   const activeCat = categories.find((c) => c.id === category);
   const heading = activeCat ? activeCat.name.toUpperCase() : 'ALLE AFSNIT';
+
+  // Default browse view (no category / filters / search / custom sort): surface the
+  // members' premium episodes first, then the latest free episodes. Any active
+  // filter, search, category or non-default sort collapses back to the single
+  // faceted grid so the user's controls win.
+  const isBrowsing = !category && selected.size === 0 && !q && sort === 'newest';
+  const premiumItems = useMemo(() => episodes.filter((e) => e.premium).sort(sorters.newest), [episodes]);
+  const latestItems = useMemo(() => episodes.filter((e) => !e.premium).sort(sorters.newest), [episodes]);
 
   return (
     <>
@@ -268,13 +288,46 @@ export default function PodcastsPage() {
         </View>
       </View>
 
-      <ContentGridSection
-        items={results}
-        isLoading={isLoading}
-        heading={heading}
-        emptyText="Ingen afsnit matcher dine filtre."
-        onItemPress={setPlayingEpisode}
-      />
+      {isError ? (
+        <View style={styles.errorWrap}>
+          <View style={styles.errorInner}>
+            <Text style={styles.errorTitle}>Kunne ikke indlæse afsnit</Text>
+            <Text style={styles.errorText}>Der opstod en fejl. Tjek din forbindelse og prøv igen.</Text>
+            <Pressable style={styles.retryBtn} onPress={() => refetch()} accessibilityRole="button">
+              <Text style={styles.retryBtnText}>Prøv igen</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : isBrowsing ? (
+        <>
+          {/* Premium (members') content first … */}
+          {(isLoading || premiumItems.length > 0) && (
+            <ContentGridSection
+              items={premiumItems}
+              isLoading={isLoading}
+              heading="MEDLEMSINDHOLD"
+              emptyText=""
+              onItemPress={openEpisode}
+            />
+          )}
+          {/* … then the latest free episodes. */}
+          <ContentGridSection
+            items={latestItems}
+            isLoading={isLoading}
+            heading="NYESTE AFSNIT"
+            emptyText="Ingen afsnit endnu."
+            onItemPress={openEpisode}
+          />
+        </>
+      ) : (
+        <ContentGridSection
+          items={results}
+          isLoading={isLoading}
+          heading={heading}
+          emptyText="Ingen afsnit matcher dine filtre."
+          onItemPress={openEpisode}
+        />
+      )}
     </PageShell>
 
       {/* New player, as an overlay — rendered OUTSIDE PageShell so its fixed
@@ -282,20 +335,33 @@ export default function PodcastsPage() {
           otherwise contain it). Video uses its own full-screen overlay; audio is
           centred in a dark modal. Public → not entitled → 30s preview + paywall. */}
       {playingEpisode &&
-        (hasVideo(playingEpisode) ? (
-          <VideoPlayer episode={playingEpisode} onClose={() => setPlayingEpisode(null)} entitled={false} />
+        (hasVideo(playingEpisode) && !videoFellBackToAudio ? (
+          <VideoPlayer
+            episode={playingEpisode}
+            onClose={closePlayer}
+            entitled={false}
+            onError={() => {
+              // Video can't play (Mux still processing / unavailable). If the episode
+              // has an audio track, seamlessly switch to it; otherwise VideoPlayer keeps
+              // showing its own error overlay + retry.
+              if (playingEpisode.playback_id) setVideoFellBackToAudio(true);
+            }}
+          />
         ) : (
           <View style={styles.audioOverlay}>
-            <Pressable style={styles.audioBackdrop} onPress={() => setPlayingEpisode(null)} />
+            <Pressable style={styles.audioBackdrop} onPress={closePlayer} />
             <View style={styles.audioModal}>
               <Pressable
                 style={styles.audioClose}
-                onPress={() => setPlayingEpisode(null)}
+                onPress={closePlayer}
                 accessibilityRole="button"
                 accessibilityLabel="Luk"
               >
                 <IconX size={20} color="#FAF9FB" />
               </Pressable>
+              {videoFellBackToAudio && (
+                <Text style={styles.fallbackNote}>Videoen bliver stadig behandlet — vi afspiller lyden så længe.</Text>
+              )}
               <PodcastAudioPlayer episode={playingEpisode} entitled={false} onUpgrade={() => router.push('/priser')} />
             </View>
           </View>
@@ -305,6 +371,55 @@ export default function PodcastsPage() {
 }
 
 const styles = StyleSheet.create({
+  errorWrap: {
+    backgroundColor: '#0D0013',
+    paddingVertical: 72,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  errorInner: {
+    alignItems: 'center',
+    gap: 10,
+    maxWidth: 420,
+  },
+  errorTitle: {
+    fontFamily: 'Anton',
+    fontSize: 22,
+    color: '#FAF9FB',
+    letterSpacing: 0.3,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontFamily: 'Inter',
+    fontSize: 14,
+    lineHeight: 20,
+    color: 'rgba(250,249,251,0.6)',
+    textAlign: 'center',
+  },
+  retryBtn: {
+    marginTop: 8,
+    backgroundColor: '#D0AE55',
+    borderRadius: 999,
+    paddingVertical: 12,
+    paddingHorizontal: 26,
+    _web: { cursor: 'pointer' as any },
+  },
+  retryBtnText: {
+    fontFamily: 'InterBold',
+    fontSize: 13,
+    letterSpacing: 0.8,
+    color: '#0D0013',
+    textTransform: 'uppercase',
+  },
+  fallbackNote: {
+    fontFamily: 'Inter',
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#FBBF24',
+    textAlign: 'center',
+    marginBottom: 14,
+    paddingHorizontal: 8,
+  },
   audioOverlay: {
     alignItems: 'center',
     justifyContent: 'center',

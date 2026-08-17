@@ -74,6 +74,18 @@ export const usePublicPodcasts = () =>
     queryFn: () => getPublicContent({ contentType: "Audio" }),
   });
 
+/**
+ * All published episodes — audio AND video — newest first. The Oplev-podcasts page
+ * needs both (it has a "Kun video" filter and plays video episodes); querying by a
+ * single content_type would hide the other format, e.g. a video episode that is the
+ * newest release.
+ */
+export const usePublicEpisodes = () =>
+  useQuery({
+    queryKey: ["public_content", "episodes"],
+    queryFn: () => getPublicContent({}),
+  });
+
 export const usePublicVideos = () =>
   useQuery({
     queryKey: ["public_content", "Video"],

@@ -8,6 +8,7 @@ import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { isAppleSafari } from "@/utils/isAppleSafari";
 import { useIsMember } from "@/utils/useUserProfile";
+import { showToast } from "@/components/Toast";
 import Hls from "hls.js";
 import {
   IconChevronDown,
@@ -81,6 +82,10 @@ type MediaPlayerContextType = {
   isPlaying: boolean;
   isSeekingRef: React.RefObject<boolean>;
   isVideo: boolean;
+  /** True when the current episode's video track can't play yet (Mux still
+   *  processing → 412 "Playback ID not ready", or a fatal load error) and the
+   *  player has fallen back to its audio track. */
+  videoUnavailable: boolean;
   prefersContentType: MediaType;
   onChangeIndex: (index: number) => void;
   pause: () => void;
@@ -125,6 +130,7 @@ export const MediaPlayerContext = createContext<MediaPlayerContextType>({
   isPlaying: false,
   isSeekingRef: { current: false },
   isVideo: false,
+  videoUnavailable: false,
   prefersContentType: "Audio",
   onChangeIndex: () => {},
   pause: () => {},
@@ -176,6 +182,10 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   // swap; consumed (and cleared) by onReady.
   const pendingResumeRef = useRef<number | null>(null);
   const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
+  // Set to the current episode id when its video track fails to load (e.g. Mux is
+  // still processing → 412 "Playback ID not ready"). Scoped to the id so it clears
+  // itself when a different episode loads; forces the audio track in the meantime.
+  const [videoUnavailableId, setVideoUnavailableId] = useState<number | null>(null);
 
   const isMember = useIsMember();
   const subscribe = useSubscribe();
@@ -189,11 +199,15 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const hasVideoTrack = media?.content_type === "Video" || !!media?.video_playback_id;
   // Members (or free video) may watch; premium video falls back to audio for non-members.
   const canWatchVideo = isMember || !media?.video_premium;
+  // The video track for THIS episode couldn't load (Mux not-ready / fatal error) →
+  // treat the episode as audio-only until a different one loads.
+  const videoUnavailable = !!media && videoUnavailableId === media.id;
   // Expanded on the episode page (audioOnly) shows the video whenever the episode has
   // one; docked it's audio. Other flows keep the content-type / preference behaviour.
   const isVideo =
     !backgroundAudio &&
     !forceAudio &&
+    !videoUnavailable &&
     ((audioOnly && expanded && hasVideoTrack && canWatchVideo) ||
       media?.content_type === "Video" ||
       (prefersContentType === "Video" && !!media?.video_playback_id));
@@ -294,6 +308,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       if (options?.expand) setExpanded(true);
       setAudioOnly(!!options?.audioOnly);
       setBackgroundAudio(false);
+      setVideoUnavailableId(null);
       pendingResumeRef.current = null;
     },
     [dispatch, isMember, subscribe],
@@ -457,6 +472,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         isPlaying,
         isSeekingRef,
         isVideo,
+        videoUnavailable,
         onChangeIndex: noop,
         pause,
         play,
@@ -482,6 +498,11 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         expanded={expanded}
         setExpanded={setExpanded}
         isVideo={isVideo}
+        videoUnavailable={videoUnavailable}
+        onVideoUnavailable={() => {
+          if (media) setVideoUnavailableId(media.id);
+        }}
+        onRetryVideo={() => setVideoUnavailableId(null)}
         isMember={isMember}
         onUpgrade={() => subscribe({ source: "media_player" })}
         isOpen={isOpen}
@@ -527,6 +548,12 @@ interface WebPlayerBarProps {
   expanded: boolean;
   setExpanded: (v: boolean) => void;
   isVideo: boolean;
+  /** The episode's video track has fallen back to audio (Mux not ready / load error). */
+  videoUnavailable: boolean;
+  /** Report that the video track failed to load, so the provider switches to audio. */
+  onVideoUnavailable: () => void;
+  /** Clear the video-unavailable flag to retry the video track. */
+  onRetryVideo: () => void;
   isMember: boolean;
   onUpgrade: () => void;
   isOpen: boolean;
@@ -562,6 +589,9 @@ const WebPlayerBar = ({
   expanded,
   setExpanded,
   isVideo,
+  videoUnavailable,
+  onVideoUnavailable,
+  onRetryVideo,
   isMember,
   onUpgrade,
   isOpen,
@@ -592,6 +622,8 @@ const WebPlayerBar = ({
   // Outgoing {episode id, position} captured when a source is torn down, so a
   // same-episode re-attach (audio⇄video swap) resumes from exactly there.
   const swapCaptureRef = useRef<{ id: number; time: number } | null>(null);
+  // Dedupe the "video still processing" toast to once per episode.
+  const videoFallbackNotifiedRef = useRef<number | null>(null);
 
   // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
   // mobile so no control ever overflows the screen edge.
@@ -659,6 +691,25 @@ const WebPlayerBar = ({
       onReady();
     };
 
+    // The current track failed to load. When it's the VIDEO track and the episode
+    // also has an audio track, fall back to audio (Mux is commonly still processing a
+    // freshly-uploaded video → 412 "Playback ID not ready") and tell the user once,
+    // instead of leaving them on an endless spinner. A genuine audio failure just
+    // drops the spinner.
+    const audioFallbackExists = !!(media.playback_id || media.signed_playback_id);
+    const handleTrackError = () => {
+      if (readyFiredRef.current) return; // already playing — ignore late/benign errors
+      if (isVideo && audioFallbackExists) {
+        if (videoFallbackNotifiedRef.current !== media.id) {
+          videoFallbackNotifiedRef.current = media.id;
+          showToast({ text: "Videoen er stadig ved at blive behandlet – vi afspiller lyden så længe.", status: "info" });
+        }
+        onVideoUnavailable();
+      } else {
+        setIsLoading(false);
+      }
+    };
+
     // Use native HLS ONLY on Apple/WebKit (Safari, iOS, iPadOS), where it truly
     // works AND where hls.js must be avoided: hls.js fetches segments over XHR,
     // which Safari blocks with a CORS error on Mux chunks; it then error-loops and
@@ -675,6 +726,11 @@ const WebPlayerBar = ({
       hls.loadSource(src);
       hls.attachMedia(el);
       hls.on(Hls.Events.MANIFEST_PARSED, handleReady);
+      // A fatal hls.js error (e.g. manifestLoadError with Mux's 412) is unrecoverable
+      // — the video track can't play. Fall back to audio.
+      hls.on(Hls.Events.ERROR, (_evt, data) => {
+        if (data?.fatal) handleTrackError();
+      });
     } else if (el.canPlayType("application/vnd.apple.mpegurl")) {
       // Last resort: a non-Apple engine that only offers native HLS.
       el.src = src;
@@ -684,12 +740,18 @@ const WebPlayerBar = ({
       setIsLoading(false);
     }
 
+    // Native-HLS paths (Apple/WebKit, last-resort) fail via the element's own error
+    // event; hls.js paths fail via its ERROR event above. Both funnel to the same
+    // audio fallback.
+    el.addEventListener("error", handleTrackError);
+
     return () => {
       // Capture the outgoing position before teardown — el.src reassignment and
       // hls.js destroy() both reset currentTime. A same-episode re-attach reads
       // this back above to resume seamlessly.
       if (el.currentTime > 0) swapCaptureRef.current = { id: media.id, time: el.currentTime };
       el.removeEventListener("loadedmetadata", handleReady);
+      el.removeEventListener("error", handleTrackError);
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
@@ -965,6 +1027,51 @@ const WebPlayerBar = ({
             </button>
           </div>
         </div>
+
+        {/* Video still processing (Mux not ready): we fell back to the audio track —
+            explain why and let the user retry the video once it's encoded. */}
+        {videoUnavailable && (
+          <div
+            style={{
+              margin: "0 20px 8px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 12,
+              flexWrap: "wrap",
+              padding: "10px 14px",
+              borderRadius: 12,
+              background: "rgba(251,191,36,0.12)",
+              border: "1px solid rgba(251,191,36,0.35)",
+            }}
+          >
+            <span style={{ fontFamily: "Inter", fontSize: 13, color: "#FBBF24", textAlign: "center" }}>
+              Videoen bliver stadig behandlet — vi afspiller lyden så længe.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                // Let a still-processing retry re-notify rather than silently re-fall-back.
+                videoFallbackNotifiedRef.current = null;
+                onRetryVideo();
+              }}
+              style={{
+                fontFamily: FONT_BOLD,
+                fontSize: 11,
+                letterSpacing: 0.5,
+                textTransform: "uppercase",
+                color: "#0D0013",
+                background: "#FBBF24",
+                border: "none",
+                borderRadius: 999,
+                padding: "6px 12px",
+                cursor: "pointer",
+              }}
+            >
+              Prøv video igen
+            </button>
+          </div>
+        )}
 
         {/* Centre: circular artwork with sonar sound-waves. */}
         <div

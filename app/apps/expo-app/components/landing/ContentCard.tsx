@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native-unistyles';
 import { router } from 'expo-router';
 import { IconHeadphones, IconLock, IconPlayerPlayFilled, IconVideo } from '@tabler/icons-react-native';
 import { Episode } from '@/types/Content';
-import { formatTime } from '@/utils/formatTime';
+import { formatHms } from '@/utils/formatTime';
 
 const GOLD = '#D0AE55';
 
@@ -76,7 +76,7 @@ export const ContentCard = ({ item, onPress }: { item: Episode; onPress?: (item:
             </View>
             {item.duration > 0 && (
               <View style={styles.durationPill}>
-                <Text style={styles.durationText}>{formatTime(item.duration)}</Text>
+                <Text style={styles.durationText}>{formatHms(item.duration)}</Text>
               </View>
             )}
           </View>
