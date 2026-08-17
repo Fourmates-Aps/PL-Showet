@@ -18,6 +18,7 @@ const PANEL = "#1C1625";
 const GOLD = "#F2C94C";
 const GRAY = "#9CA3AF";
 const GREEN = "#4ADE80";
+const AMBER = "#FBBF24";
 const CLOUD = "#FAF9FB";
 const RED = "#F87171";
 const BORDER = "rgba(255,255,255,0.08)";
@@ -33,40 +34,58 @@ const InfoRow = ({ label, value, last }: { label: string; value: string; last?: 
   </View>
 );
 
+// A membership can be in one of three states, each with its own accent:
+//   active   → green  (renewing normally)
+//   expiring → amber  (cancelled but still inside the paid period — access ends at renewalDate)
+//   inactive → gray   (no access)
+type MembershipVariant = "active" | "expiring" | "inactive";
+
+const VARIANT_COLOR: Record<MembershipVariant, string> = {
+  active: GREEN,
+  expiring: AMBER,
+  inactive: GRAY,
+};
+
 const MembershipCard = ({
   statusText,
-  active,
+  variant,
   createdDate,
   renewalLabel,
   renewalDate,
 }: {
   statusText: string;
-  active: boolean;
+  variant: MembershipVariant;
   createdDate?: string;
   renewalLabel?: string;
   renewalDate?: string;
-}) => (
-  <View style={styles.card}>
-    <View style={styles.cardTop}>
-      <View style={styles.crest}>
-        <IconCrown size={20} color={GOLD} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.cardTitle}>Premium medlemskab</Text>
-        <View style={[styles.statusPill, active ? styles.statusActive : styles.statusInactive]}>
-          <View style={[styles.statusDot, { backgroundColor: active ? GREEN : GRAY }]} />
-          <Text style={[styles.statusText, { color: active ? GREEN : GRAY }]}>{statusText}</Text>
+}) => {
+  const accent = VARIANT_COLOR[variant];
+  const pillStyle =
+    variant === "active" ? styles.statusActive : variant === "expiring" ? styles.statusExpiring : styles.statusInactive;
+
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardTop}>
+        <View style={styles.crest}>
+          <IconCrown size={20} color={GOLD} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.cardTitle}>Premium medlemskab</Text>
+          <View style={[styles.statusPill, pillStyle]}>
+            <View style={[styles.statusDot, { backgroundColor: accent }]} />
+            <Text style={[styles.statusText, { color: accent }]}>{statusText}</Text>
+          </View>
         </View>
       </View>
-    </View>
 
-    <View style={styles.infoBlock}>
-      {!!createdDate && <InfoRow label="Oprettet" value={createdDate} />}
-      {!!renewalLabel && <InfoRow label={renewalLabel} value={renewalDate ?? "—"} />}
-      <InfoRow label="Status" value={statusText} last />
+      <View style={styles.infoBlock}>
+        {!!createdDate && <InfoRow label="Oprettet" value={createdDate} />}
+        {!!renewalLabel && <InfoRow label={renewalLabel} value={renewalDate ?? "—"} />}
+        <InfoRow label="Status" value={statusText} last />
+      </View>
     </View>
-  </View>
-);
+  );
+};
 
 const GhostButton = ({ label, onPress, danger, loading }: { label: string; onPress: () => void; danger?: boolean; loading?: boolean }) => (
   <Pressable style={[styles.ghost, danger && styles.ghostDanger]} onPress={onPress} disabled={loading}>
@@ -132,16 +151,19 @@ const InAppPurchaseSubscription = () => {
   if (!activeEntitlement) {
     return (
       <>
-        <MembershipCard statusText="Inaktivt medlemskab" active={false} />
+        <MembershipCard statusText="Inaktivt medlemskab" variant="inactive" />
         <SettingsSubmit label="Bliv medlem" onPress={() => router.push("/member")} />
       </>
     );
   }
 
+  // Cancelled-but-active (isActive && !willRenew) is the "expiring" state: access runs
+  // until expirationDate, then drops to the free tier.
+  const variant: MembershipVariant = activeEntitlement.isActive ? (activeEntitlement.willRenew ? "active" : "expiring") : "inactive";
   const statusText = activeEntitlement.isActive
     ? activeEntitlement.willRenew
       ? "Aktivt medlemskab"
-      : "Aktivt indtil udløb"
+      : "Opsagt"
     : "Inaktivt medlemskab";
 
   // Only Web Billing (RC Billing / Stripe) subscriptions can be self-cancelled here.
@@ -149,13 +171,18 @@ const InAppPurchaseSubscription = () => {
   // cancel button is hidden for those. NOTE: the web SDK reports `store` lowercase
   // at runtime while the native TS types are uppercase — normalise before comparing.
   const store = String(activeEntitlement.store ?? "").toLowerCase();
-  const cancellable = store === "rc_billing" || store === "stripe";
+  const selfServe = store === "rc_billing" || store === "stripe";
+  // Offer "cancel" only while the sub is still renewing. Once it is cancelled
+  // (isActive && !willRenew) it is already winding down to expiry — showing a cancel
+  // button there is wrong (you can't cancel twice), so swap it for a renew CTA.
+  const cancellable = selfServe && !!activeEntitlement.willRenew;
+  const cancelled = !!activeEntitlement.isActive && !activeEntitlement.willRenew;
 
   return (
     <>
       <MembershipCard
         statusText={statusText}
-        active={!!activeEntitlement.isActive}
+        variant={variant}
         createdDate={formatDate(activeEntitlement.originalPurchaseDate)}
         renewalLabel={activeEntitlement.expirationDate ? (activeEntitlement.willRenew ? "Næste fornyelse" : "Udløber den") : undefined}
         renewalDate={activeEntitlement.expirationDate ? formatDate(activeEntitlement.expirationDate) : undefined}
@@ -172,6 +199,15 @@ const InAppPurchaseSubscription = () => {
         ) : (
           <GhostButton label="Afmeld abonnement" onPress={() => setConfirming(true)} danger />
         ))}
+      {cancelled && (
+        <>
+          <Text style={styles.cancelledNote}>
+            Dit abonnement er opsagt.
+            {activeEntitlement.expirationDate ? ` Du beholder adgang indtil ${formatDate(activeEntitlement.expirationDate)}.` : ""}
+          </Text>
+          <SettingsSubmit label="Forny medlemskab" onPress={() => router.push("/member")} />
+        </>
+      )}
     </>
   );
 };
@@ -189,14 +225,17 @@ const ReepaySubscription = () => {
   if (!data || data.state !== "active") {
     return (
       <>
-        <MembershipCard statusText="Inaktivt medlemskab" active={false} />
+        <MembershipCard statusText="Inaktivt medlemskab" variant="inactive" />
         <SettingsSubmit label="Bliv medlem" onPress={() => subscribe({ source: "reepay_subscription" })} />
       </>
     );
   }
 
   const renewing = !!(data as any).renewing;
-  const statusText = renewing ? (subscriptionStateName[data.state as keyof typeof subscriptionStateName] ?? data.state) : "Aktivt indtil udløb";
+  // state is "active" here (guarded above). !renewing = cancelled but still in period =
+  // the "expiring" state (amber): keeps access until next_period_start_date, then downgrades.
+  const variant: MembershipVariant = renewing ? "active" : "expiring";
+  const statusText = renewing ? (subscriptionStateName[data.state as keyof typeof subscriptionStateName] ?? data.state) : "Opsagt";
 
   const handleResume = () =>
     resumeSubscription(undefined, {
@@ -220,11 +259,18 @@ const ReepaySubscription = () => {
     <>
       <MembershipCard
         statusText={statusText}
-        active
+        variant={variant}
         createdDate={data.start_date ? formatDate(data.start_date) : undefined}
         renewalLabel={data.next_period_start_date ? (renewing ? "Næste fornyelse" : "Udløber den") : undefined}
         renewalDate={data.next_period_start_date ? formatDate(data.next_period_start_date) : undefined}
       />
+
+      {!renewing && (
+        <Text style={styles.cancelledNote}>
+          Dit abonnement er opsagt.
+          {data.next_period_start_date ? ` Du beholder adgang indtil ${formatDate(data.next_period_start_date)}.` : ""}
+        </Text>
+      )}
 
       <View style={styles.actions}>
         <GhostButton label="Opdater betalingsmetode" onPress={() => subscribe({ source: "reepay_subscription" })} />
@@ -285,6 +331,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   statusActive: { backgroundColor: "rgba(74,222,128,0.12)" },
+  statusExpiring: { backgroundColor: "rgba(251,191,36,0.12)" },
   statusInactive: { backgroundColor: "rgba(255,255,255,0.06)" },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
   statusText: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.3 },
@@ -307,6 +354,7 @@ const styles = StyleSheet.create({
   },
   ghostText: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
   manageHint: { fontFamily: "Inter", fontSize: 12, color: GRAY, textAlign: "center", marginTop: 10 },
+  cancelledNote: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: AMBER, textAlign: "center", marginTop: -6, marginBottom: 16 },
   ghostDanger: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.28)" },
   confirmBox: { gap: 12 },
   confirmText: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: GRAY, textAlign: "center" },
