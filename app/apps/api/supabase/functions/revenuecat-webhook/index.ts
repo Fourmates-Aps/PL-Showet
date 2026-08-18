@@ -5,9 +5,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { res } from "../_utils/res.ts";
-
-const ENTITLEMENT = "pl_klubben";
-const RC_BASE = "https://api.revenuecat.com/v1";
+// Shared with rc-resync-members so the webhook and the sync agree on "active".
+import { hasActiveEntitlement } from "../_shared/revenuecat.ts";
 
 /** Constant-time string comparison to avoid timing side-channels on the secret. */
 function timingSafeEqual(a: string, b: string): boolean {
@@ -18,24 +17,6 @@ function timingSafeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
   return diff === 0;
-}
-
-async function hasActiveEntitlement(appUserId: string, apiKey: string): Promise<boolean> {
-  const r = await fetch(`${RC_BASE}/subscribers/${encodeURIComponent(appUserId)}`, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
-  });
-  if (!r.ok) throw new Error(`RevenueCat ${r.status}: ${await r.text()}`);
-  const json = await r.json();
-  // The v1 /subscribers endpoint returns `entitlements` as a FLAT map of
-  // entitlement_id -> { expires_date, product_identifier, ... } — there is no
-  // `.active` sub-object (that shape is the client SDK / v2 API). An entitlement
-  // is active when it has no expiry (lifetime) or its expiry is in the future.
-  const entitlements = json?.subscriber?.entitlements ?? {};
-  const ent = entitlements[ENTITLEMENT];
-  const now = Date.now();
-  const inFuture = (d: string | null | undefined) => d != null && Date.parse(d) > now;
-  // Active = lifetime (no expiry), not yet expired, or still within a grace period.
-  return !!ent && (ent.expires_date == null || inFuture(ent.expires_date) || inFuture(ent.grace_period_expires_date));
 }
 
 Deno.serve(async (req) => {
@@ -54,8 +35,7 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const event = body?.event ?? {};
-    // RevenueCat appUserID == Supabase user id for authenticated purchases. Anonymous
-    // ids (e.g. the web pricing preview) won't match a profile → harmless no-op.
+
     const appUserId: string | undefined = event.app_user_id ?? event.original_app_user_id;
     if (!appUserId) return new Response("ignored: no app_user_id", { status: 200 });
 
