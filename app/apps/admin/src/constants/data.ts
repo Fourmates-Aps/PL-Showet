@@ -46,10 +46,26 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'User Management',
+    url: '/dashboard/users',
+    icon: 'userPen',
+    shortcut: ['n', 'u'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Members',
     url: '/dashboard/members',
     icon: 'user',
     shortcut: ['n', 'm'],
+    isActive: false,
+    items: []
+  },
+  {
+    title: 'RevenueCat Sync',
+    url: '/dashboard/rc-resync',
+    icon: 'billing',
+    shortcut: ['n', 'r'],
     isActive: false,
     items: []
   },
