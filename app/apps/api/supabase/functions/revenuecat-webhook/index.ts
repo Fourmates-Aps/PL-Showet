@@ -16,6 +16,11 @@
 //   2. A PURCHASE EVENT MUST NEVER REVOKE. "This user just bought something" can
 //      only ever result in is_member = true or in no write at all — never false.
 //
+// The authoritative lookup itself lives in _shared/revenuecat.ts, shared with
+// rc-resync-members so the live webhook and the nightly reconcile can never disagree
+// about what "active" means — the reconcile exists to repair this function's misses,
+// which it could not do reliably if the two judged entitlement differently.
+//
 // Every invocation is recorded in public.membership_events, including no-ops and
 // including how many rows the UPDATE actually changed. Without that, a write that
 // silently affects zero rows looks identical to a successful one — which is exactly
@@ -23,14 +28,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { res } from "../_utils/res.ts";
-<<<<<<< HEAD
-import { ENTITLEMENT, planFor } from "./decide.ts";
-
-const RC_BASE = "https://api.revenuecat.com/v1";
-=======
-// Shared with rc-resync-members so the webhook and the sync agree on "active".
 import { hasActiveEntitlement } from "../_shared/revenuecat.ts";
->>>>>>> 244187c6ab9a017ab0ba2d49583458ad6bbff760
+import { planFor } from "./decide.ts";
 
 /** Constant-time string comparison to avoid timing side-channels on the secret. */
 function timingSafeEqual(a: string, b: string): boolean {
@@ -41,26 +40,6 @@ function timingSafeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < ab.length; i++) diff |= ab[i] ^ bb[i];
   return diff === 0;
-}
-
-<<<<<<< HEAD
-const inFuture = (ms: number | null) => ms != null && ms > Date.now();
-
-/** Authoritative lookup, used for expiries and unrecognised event types. */
-async function hasActiveEntitlement(appUserId: string, apiKey: string): Promise<boolean> {
-  const r = await fetch(`${RC_BASE}/subscribers/${encodeURIComponent(appUserId)}`, {
-    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
-  });
-  if (!r.ok) throw new Error(`RevenueCat ${r.status}: ${await r.text()}`);
-  const json = await r.json();
-  // The v1 /subscribers endpoint returns `entitlements` as a FLAT map of
-  // entitlement_id -> { expires_date, product_identifier, ... } — there is no
-  // `.active` sub-object (that shape is the client SDK / v2 API). An entitlement
-  // is active when it has no expiry (lifetime) or its expiry is in the future.
-  const ent = (json?.subscriber?.entitlements ?? {})[ENTITLEMENT];
-  const at = (d: string | null | undefined) => (d == null ? null : Date.parse(d));
-  return !!ent && (ent.expires_date == null ||
-    inFuture(at(ent.expires_date)) || inFuture(at(ent.grace_period_expires_date)));
 }
 
 /** Best-effort audit row. Never let logging failure break the webhook. */
@@ -88,8 +67,6 @@ async function record(entry: {
   }
 }
 
-=======
->>>>>>> 244187c6ab9a017ab0ba2d49583458ad6bbff760
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
@@ -105,7 +82,6 @@ Deno.serve(async (req) => {
     if (!apiKey) return res.error(new Error("Missing REVENUECAT_API_KEY"), 500);
 
     const body = await req.json().catch(() => ({}));
-<<<<<<< HEAD
     const event = (body?.event ?? {}) as Record<string, unknown>;
     const type = (event.type as string | undefined) ?? null;
     const eventId = (event.id as string | undefined) ?? null;
@@ -113,11 +89,6 @@ Deno.serve(async (req) => {
     // RevenueCat appUserID == Supabase user id for authenticated purchases. Anonymous
     // ids (e.g. the web pricing preview) won't match a profile → harmless no-op.
     const appUserId = (event.app_user_id ?? event.original_app_user_id) as string | undefined;
-=======
-    const event = body?.event ?? {};
-
-    const appUserId: string | undefined = event.app_user_id ?? event.original_app_user_id;
->>>>>>> 244187c6ab9a017ab0ba2d49583458ad6bbff760
     if (!appUserId) return new Response("ignored: no app_user_id", { status: 200 });
 
     // ── Decide ────────────────────────────────────────────────────────────────
@@ -125,9 +96,14 @@ Deno.serve(async (req) => {
 
     if (plan.action === "skip") {
       await record({
-        user_id: appUserId, event_type: type, event_id: eventId,
-        is_member: false, source: "skipped", reason: plan.reason,
-        rows_updated: 0, payload: body,
+        user_id: appUserId,
+        event_type: type,
+        event_id: eventId,
+        is_member: false,
+        source: "skipped",
+        reason: plan.reason,
+        rows_updated: 0,
+        payload: body,
       });
       return new Response(
         JSON.stringify({ ok: true, app_user_id: appUserId, event: type, action: "skipped" }),
@@ -135,9 +111,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const isMember = plan.action === "write"
-      ? plan.isMember
-      : await hasActiveEntitlement(appUserId, apiKey);
+    const isMember = plan.action === "write" ? plan.isMember : await hasActiveEntitlement(appUserId, apiKey);
     const source: "payload" | "api" = plan.action === "write" ? plan.source : "api";
 
     // ── Write ─────────────────────────────────────────────────────────────────
@@ -157,9 +131,14 @@ Deno.serve(async (req) => {
     }
 
     await record({
-      user_id: appUserId, event_type: type, event_id: eventId,
-      is_member: isMember, source, reason: plan.reason,
-      rows_updated: rowsUpdated, payload: body,
+      user_id: appUserId,
+      event_type: type,
+      event_id: eventId,
+      is_member: isMember,
+      source,
+      reason: plan.reason,
+      rows_updated: rowsUpdated,
+      payload: body,
     });
 
     return new Response(

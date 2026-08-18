@@ -1,6 +1,5 @@
 import * as yup from "yup";
 import { InputState, InputType, InputValidation } from "./types";
-const passwordPattern = /(?=.*\d)(?=.*[a-z]).{2,}/;
 
 export const validate = ({ type, value }: InputValidation): Pick<InputState, "errorMessage" | "valid"> => {
   try {
@@ -35,9 +34,15 @@ export const validations = (type: InputType) => {
     case "email":
     case "email-new":
       return validateEmail;
-    case "password":
+    /* Only a NEW password is held to the rules. On login the user is typing a
+       password they already have: if it predates these rules (or was set before
+       they changed) format-checking it here leaves the sign-in button dead
+       forever, with nothing they can type to fix it. The server decides whether
+       an existing password is right. */
     case "password-new":
       return validatePassword;
+    case "password":
+      return null;
     case "given-name":
     case "family-name":
     case "name":
@@ -87,11 +92,29 @@ export const validateYear = (value: string) =>
 //     .matches(/^[a-zA-Z]{4,}(?: [a-zA-Z]+){0,2}$/, "Skriv både for- og efternavn")
 //     .validateSync(value);
 
+/* The password rules, as data.
+ *
+ * These drive BOTH the yup validator below and the live checklist the user sees
+ * while typing (components/input/PasswordRequirements.tsx). Keeping one list
+ * means the tick marks can never disagree with what actually blocks submission
+ * — which was the original complaint: the button stayed dead and nothing on
+ * screen said why. */
+export const passwordRequirements = [
+  { id: "length", label: "Mindst 8 tegn", test: (value: string) => value.length >= 8 },
+  { id: "letter", label: "Mindst ét bogstav", test: (value: string) => /[a-zA-Z]/.test(value) },
+  { id: "digit", label: "Mindst ét tal", test: (value: string) => /\d/.test(value) },
+] as const;
+
 export const validatePassword = (value: string) =>
   yup
     .string()
-    .min(8, "Adgangskoden skal indeholde mindst 8 tegn")
-    .matches(passwordPattern, "Adgangskoden skal indeholde både bogstaver og tal")
+    .test(
+      "password-requirements",
+      // Fallback only: the checklist is the real feedback. This shows if a
+      // password somehow reaches submission still failing a rule.
+      "Adgangskoden opfylder ikke alle krav",
+      (v) => typeof v === "string" && passwordRequirements.every((rule) => rule.test(v)),
+    )
     .validateSync(value);
 
 // const validatePassword = useCallback(

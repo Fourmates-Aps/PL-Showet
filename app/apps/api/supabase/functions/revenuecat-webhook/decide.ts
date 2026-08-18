@@ -4,7 +4,10 @@
 // its own (see decide.test.ts) — this is the part that decides whether a paying
 // customer keeps their access, so it should be verifiable without a live database.
 
-export const ENTITLEMENT = "pl_klubben";
+// ENTITLEMENT is owned by _shared/revenuecat.ts so every surface agrees
+// on which entitlement means "member". Importing it costs decide.ts nothing: that
+// module has no imports of its own, so this file stays unit-testable in isolation.
+import { ENTITLEMENT } from "../_shared/revenuecat.ts";
 
 /** Events that mean "access was granted or continues". These may only ever grant. */
 export const GRANT_EVENTS = new Set([

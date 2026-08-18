@@ -5,6 +5,7 @@ import { StyleSheet, UnistylesRuntime } from "react-native-unistyles";
 import { Pressable } from "../Pressable";
 import { Icon } from "../icon/Icon";
 import { InputBase } from "./InputBase";
+import { PasswordRequirements } from "./PasswordRequirements";
 import { InputOnEndEditing, InputOnSubmitEditing, InputProps } from "./types";
 
 const theme = UnistylesRuntime.getTheme();
@@ -29,6 +30,13 @@ export const Input = ({
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   const isPasswordType = ["password", "password-new"].includes(type);
+  /* Only when SETTING a password. On login the user is typing one they already
+     have, and listing rules at them there would be noise.
+
+     Appears as soon as the field is touched and stays while it holds a value, so
+     the rules arrive with the first keystroke rather than sitting on the form
+     before the user has got to it. */
+  const showRequirements = type === "password-new" && (isFocused || !!value);
   /* Affirm a completed field once it passes validation. Password fields keep the
      eye toggle in the trailing slot instead, so they opt out. */
   const showValidCheck = !isPasswordType && !!valid && !errorMessage && !!value && value.length > 0;
@@ -63,6 +71,7 @@ export const Input = ({
     <InputBase
       label={label}
       errorMessage={errorMessage}
+      footer={showRequirements ? <PasswordRequirements value={value ?? ""} /> : undefined}
       required={required}
       disabled={disabled}
       focused={isFocused}

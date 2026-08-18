@@ -23,6 +23,8 @@ export interface InputBaseProps {
   required?: boolean;
   disabled?: boolean;
   focused?: boolean;
+  /** Rendered under the field, e.g. the live password checklist. */
+  footer?: React.ReactNode;
 }
 
 export type TextInputType =

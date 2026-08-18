@@ -25,6 +25,7 @@ const getStatus = ({ disabled, focused, errorMessage }: InputBaseProps): Status 
 export const InputBase: React.FC<InputBaseProps> = ({
   children,
   errorMessage,
+  footer,
   style,
   contentStyle,
   label,
@@ -52,6 +53,8 @@ export const InputBase: React.FC<InputBaseProps> = ({
       </View>
 
       {status === "error" && <Error style={styles.error}>{errorMessage}</Error>}
+
+      {footer}
     </View>
   );
 };
