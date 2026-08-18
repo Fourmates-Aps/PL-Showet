@@ -23,9 +23,14 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { res } from "../_utils/res.ts";
+<<<<<<< HEAD
 import { ENTITLEMENT, planFor } from "./decide.ts";
 
 const RC_BASE = "https://api.revenuecat.com/v1";
+=======
+// Shared with rc-resync-members so the webhook and the sync agree on "active".
+import { hasActiveEntitlement } from "../_shared/revenuecat.ts";
+>>>>>>> 244187c6ab9a017ab0ba2d49583458ad6bbff760
 
 /** Constant-time string comparison to avoid timing side-channels on the secret. */
 function timingSafeEqual(a: string, b: string): boolean {
@@ -38,6 +43,7 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
+<<<<<<< HEAD
 const inFuture = (ms: number | null) => ms != null && ms > Date.now();
 
 /** Authoritative lookup, used for expiries and unrecognised event types. */
@@ -82,6 +88,8 @@ async function record(entry: {
   }
 }
 
+=======
+>>>>>>> 244187c6ab9a017ab0ba2d49583458ad6bbff760
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204 });
   if (req.method !== "POST") return new Response("Method Not Allowed", { status: 405 });
@@ -97,6 +105,7 @@ Deno.serve(async (req) => {
     if (!apiKey) return res.error(new Error("Missing REVENUECAT_API_KEY"), 500);
 
     const body = await req.json().catch(() => ({}));
+<<<<<<< HEAD
     const event = (body?.event ?? {}) as Record<string, unknown>;
     const type = (event.type as string | undefined) ?? null;
     const eventId = (event.id as string | undefined) ?? null;
@@ -104,6 +113,11 @@ Deno.serve(async (req) => {
     // RevenueCat appUserID == Supabase user id for authenticated purchases. Anonymous
     // ids (e.g. the web pricing preview) won't match a profile → harmless no-op.
     const appUserId = (event.app_user_id ?? event.original_app_user_id) as string | undefined;
+=======
+    const event = body?.event ?? {};
+
+    const appUserId: string | undefined = event.app_user_id ?? event.original_app_user_id;
+>>>>>>> 244187c6ab9a017ab0ba2d49583458ad6bbff760
     if (!appUserId) return new Response("ignored: no app_user_id", { status: 200 });
 
     // ── Decide ────────────────────────────────────────────────────────────────
