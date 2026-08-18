@@ -35,6 +35,12 @@ type LeagueTableProps = Partial<FixturesLeagueData> &
     shouldDisplayLastPlaceIcon: boolean;
     members?: FixturesLeague["members"];
     onRadioGroupSelect: (value: LeaderboardType) => void;
+    /**
+     * Host-only member removal. When omitted (every native screen, and any
+     * non-host viewer) no remove control renders at all, so the table looks
+     * exactly as it always has.
+     */
+    onRemoveMember?: (member: NonNullable<FixturesLeague["members"]>[number]) => void;
   };
 
 const radioGroupItems: RadioGroupElement<LeaderboardType, RadioGroupVariant.Segmented>[] = [
@@ -55,6 +61,8 @@ export const LeagueTable = ({
   onRefresh,
   onRadioGroupSelect,
   defending_champion: defendingChampion,
+  host,
+  onRemoveMember,
 }: LeagueTableProps) => {
   const { data: profile } = useUserProfile();
   const [isPasswordVisible, togglePasswordVisible] = useReducer((state) => !state, false);
@@ -124,9 +132,33 @@ export const LeagueTable = ({
           estimatedListSize={estimatedListSize}
           ListHeaderComponent={<LeaderboardHeader />}
           ListFooterComponent={<View style={styles.footer} />}
-          renderItem={({ item }) => (
-            <PressableLeaderboardProfile item={item} lastPlaceRank={lastPlaceRank} defendingChampion={defendingChampion} />
-          )}
+          renderItem={({ item }) => {
+            // The host's own row never gets a remove control — removing yourself
+            // is leave/delete, and the server rejects it anyway.
+            const canRemove = !!onRemoveMember && !!item.user_id && item.user_id !== host;
+
+            if (!canRemove) {
+              return <PressableLeaderboardProfile item={item} lastPlaceRank={lastPlaceRank} defendingChampion={defendingChampion} />;
+            }
+
+            return (
+              <View style={styles.removableRow}>
+                <View style={styles.removableRowProfile}>
+                  <PressableLeaderboardProfile item={item} lastPlaceRank={lastPlaceRank} defendingChampion={defendingChampion} />
+                </View>
+                <Pressable
+                  style={styles.removeButton}
+                  onPress={() => onRemoveMember?.(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Fjern ${item.profile?.public_name ?? "medlem"} fra ligaen`}
+                >
+                  <Text variant="bold" color="primary">
+                    Fjern
+                  </Text>
+                </Pressable>
+              </View>
+            );
+          }}
           onEndReached={handleOnEndReached}
           onEndReachedThreshold={0.5}
           onRefresh={onRefresh}
@@ -149,6 +181,22 @@ export const LeagueTable = ({
 export const styles = StyleSheet.create((theme) => ({
   content: {
     paddingTop: 0,
+  },
+  // Host-only member removal. Only rendered when onRemoveMember is passed,
+  // so these are inert for every existing caller.
+  removableRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.core["100"],
+  },
+  removableRowProfile: {
+    flex: 1,
+  },
+  removeButton: {
+    paddingHorizontal: theme.spacing.core["100"],
+    paddingVertical: theme.spacing.core["50"],
+    borderRadius: theme.dimension.borderRadius.small,
+    backgroundColor: theme.color.background.attention,
   },
   row: {
     flexDirection: "row",

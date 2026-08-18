@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native-unistyles";
-import { Modal, ModalProps } from "../modal/Modal";
+import { Modal, ModalProps } from "../Modal/Modal";
 import { Row } from "../Row";
 import { Slider } from "../Slider";
 import { Text } from "../text/Text";

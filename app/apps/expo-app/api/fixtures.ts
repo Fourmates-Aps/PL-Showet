@@ -594,6 +594,38 @@ export const useLeaveFixturesLeague = () => {
   });
 }
 
+
+// delete_league / remove_league_member are newer than the checked-in
+// database.types.ts. Run `pnpm types` after applying
+// 20260818120000_league_admin_controls.sql and these casts can go away.
+type UntypedRpc = {
+  rpc: (fn: string, args: Record<string, unknown>) => { throwOnError: () => Promise<unknown> };
+};
+
+/** Host-only. The server re-checks; hiding the button is not the guard. */
+export const useDeleteFixturesLeague = () => {
+  return useMutation({
+    mutationFn: async (_league_id: string) => {
+      await (supabase as unknown as UntypedRpc).rpc("delete_league", { _league_id }).throwOnError();
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["fixtures_leagues"] });
+    },
+  });
+};
+
+/** Host-only. Removing yourself is rejected server-side — leave or delete instead. */
+export const useRemoveFixturesLeagueMember = () => {
+  return useMutation({
+    mutationFn: async ({ leagueId, userId }: { leagueId: string; userId: string }) => {
+      await (supabase as unknown as UntypedRpc).rpc("remove_league_member", { _league_id: leagueId, _user_id: userId }).throwOnError();
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ["fixtures_leagues"] });
+    },
+  });
+};
+
 export const useFixturesStats = ({ userId, seasonId }: Omit<GetFixturesProps, "roundNumber">) => {
   return useQuery({
     enabled: !!userId && !!seasonId,

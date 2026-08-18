@@ -1,7 +1,7 @@
 import { RadioGroup } from "@/components/radioGroup/RadioGroup";
 import { RadioButtonValue, RadioGroupProps, RadioGroupVariant } from "@/components/radioGroup/types";
 import { RefObject } from "react";
-import { Modal, ModalProps } from "../../modal/Modal";
+import { Modal, ModalProps } from "../../Modal/Modal";
 import { SelectRef } from "../types";
 import { dimension } from "@/theme/dimension";
 
