@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
-import { Pressable as RNPressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, Pressable as RNPressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
 import { StyleSheet } from "react-native-unistyles";
 import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
@@ -225,27 +225,35 @@ export default function FixturesGameWeb() {
             </Text>
           </View>
 
-          {/* Round selector */}
-          <View style={[styles.roundNav, !isDesktop && styles.roundNavCentered]}>
-            <Pressable
-              style={[styles.roundBtn, !canGoOlder && styles.roundBtnDisabled]}
-              disabled={!canGoOlder}
-              onPress={() => dispatch("prev")}
-            >
-              <IconChevronLeft size={18} color={canGoOlder ? CLOUD : "rgba(250,249,251,0.3)"} />
-            </Pressable>
-            <View style={styles.roundLabelWrap}>
-              <Text style={styles.roundLabel}>
-                {roundPrefix}Runde {round?.number ?? "—"}
-              </Text>
+          {/* Power Fixtures partner logo, with the round selector below it. */}
+          <View style={[styles.headerRight, !isDesktop && styles.headerRightMobile]}>
+            <Image
+              source={{ uri: "https://plshowet.dk/images/powerFixturesLogo.png" }}
+              style={styles.partnerLogo}
+              resizeMode="contain"
+              accessibilityLabel="Power Fixtures"
+            />
+            <View style={[styles.roundNav, !isDesktop && styles.roundNavCentered]}>
+              <Pressable
+                style={[styles.roundBtn, !canGoOlder && styles.roundBtnDisabled]}
+                disabled={!canGoOlder}
+                onPress={() => dispatch("prev")}
+              >
+                <IconChevronLeft size={18} color={canGoOlder ? CLOUD : "rgba(250,249,251,0.3)"} />
+              </Pressable>
+              <View style={styles.roundLabelWrap}>
+                <Text style={styles.roundLabel}>
+                  {roundPrefix}Runde {round?.number ?? "—"}
+                </Text>
+              </View>
+              <Pressable
+                style={[styles.roundBtn, !canGoNewer && styles.roundBtnDisabled]}
+                disabled={!canGoNewer}
+                onPress={() => dispatch("next")}
+              >
+                <IconChevronRight size={18} color={canGoNewer ? CLOUD : "rgba(250,249,251,0.3)"} />
+              </Pressable>
             </View>
-            <Pressable
-              style={[styles.roundBtn, !canGoNewer && styles.roundBtnDisabled]}
-              disabled={!canGoNewer}
-              onPress={() => dispatch("next")}
-            >
-              <IconChevronRight size={18} color={canGoNewer ? CLOUD : "rgba(250,249,251,0.3)"} />
-            </Pressable>
           </View>
         </View>
 
@@ -357,6 +365,21 @@ const styles = StyleSheet.create({
     color: GRAY,
     lineHeight: 22,
     maxWidth: 460,
+  },
+
+  // ── Header right (partner logo stacked above the round selector) ──
+  headerRight: {
+    alignItems: "flex-end",
+    gap: 12,
+  },
+  headerRightMobile: {
+    alignItems: "center",
+    _web: { marginLeft: "auto" as any, marginRight: "auto" as any },
+  },
+  partnerLogo: {
+    width: 190,
+    maxWidth: "100%",
+    aspectRatio: 470 / 200,
   },
 
   // ── Round selector ───────────────────────────────────────
