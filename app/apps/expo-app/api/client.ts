@@ -21,7 +21,9 @@ type FixturesQueryKey =
   'fixtures_main_prizes' |
   'fixtures_stats' |
   'fixtures_lifetime_stats' |
-  'fixtures_latest_active_round_number';
+  'fixtures_latest_active_round_number' |
+  'fixtures_match_prediction_stats' |
+  'fixtures_dashboard';
 
 type SubscriptionQueryKey =
   'subscription_management_url' |

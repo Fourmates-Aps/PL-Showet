@@ -11,7 +11,9 @@ interface LabelProps extends Variant {
 
 const text = {
   live: "LIVE",
-  motw: "MOTW x2",
+  // Spelled out rather than "MOTW x2": the abbreviation meant nothing to anyone
+  // who had not already read the rules.
+  motw: "Match of the Week x2",
   ft: "FT",
   undefined: "",
 };

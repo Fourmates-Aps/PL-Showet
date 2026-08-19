@@ -11,10 +11,21 @@ import {
   IconEye,
   IconEyeOff,
   IconLogout,
+  IconCrown,
   IconSkull,
   IconTrophy,
+  IconTrash,
+  IconUserMinus,
 } from "@tabler/icons-react-native";
-import { useFixturesLeagueRound, useFixturesLeagues, useFixturesRounds, useFixturesSeasons, useLeaveFixturesLeague } from "@/api/fixtures";
+import {
+  useDeleteFixturesLeague,
+  useFixturesLeagueRound,
+  useFixturesLeagues,
+  useFixturesRounds,
+  useFixturesSeasons,
+  useLeaveFixturesLeague,
+  useRemoveFixturesLeagueMember,
+} from "@/api/fixtures";
 import { useUserProfileId } from "@/api/profile";
 import { Avatar } from "@/components/Avatar";
 import { showToast } from "@/components/Toast";
@@ -42,11 +53,16 @@ const LeaderRow = ({
   isMe,
   isLastPlace,
   isChampion,
+  isLeader,
+  onRemove,
 }: {
   member: FixturesLeagueMember;
   isMe: boolean;
   isLastPlace: boolean;
   isChampion: boolean;
+  isLeader: boolean;
+  /** Host-only. Absent for everyone else, so no control renders. */
+  onRemove?: () => void;
 }) => {
   const club = clubName(member.profile?.fan_of);
   const top3 = member.rank <= 3;
@@ -56,7 +72,9 @@ const LeaderRow = ({
       onPress={() => member.profile?.id && router.push(`/profile/${member.profile.id}`)}
     >
       <View style={styles.rankCol}>
-        {isLastPlace ? (
+        {isLeader ? (
+          <IconCrown size={18} color={GOLD} />
+        ) : isLastPlace ? (
           <IconSkull size={18} color={GRAY} />
         ) : (
           <Text style={[styles.rank, top3 && { color: GOLD }]}>{member.rank}</Text>
@@ -75,6 +93,20 @@ const LeaderRow = ({
       </View>
       {isChampion && <IconTrophy size={17} color={GOLD} />}
       <Text style={styles.points}>{member.points}</Text>
+      {!!onRemove && (
+        <Pressable
+          style={styles.removeBtn}
+          onPress={(e) => {
+            // The whole row navigates to the profile; removing must not do both.
+            e.stopPropagation();
+            onRemove();
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={`Fjern ${member.profile?.public_name ?? "medlem"} fra ligaen`}
+        >
+          <IconUserMinus size={16} color={RED} />
+        </Pressable>
+      )}
     </Pressable>
   );
 };
@@ -90,6 +122,10 @@ export default function LeagueWeb() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [memberToRemove, setMemberToRemove] = useState<FixturesLeagueMember | null>(null);
+  const [removing, setRemoving] = useState(false);
 
   const { data: seasons } = useFixturesSeasons();
   const [seasonId, setSeasonId] = useState<string | undefined>();
@@ -124,8 +160,14 @@ export default function LeagueWeb() {
 
   const members = useMemo(() => league?.members ?? [], [league]);
   const meMember = members.find((m) => m.user_id === userId);
-  const lastPlaceRank = members.length ? members[members.length - 1]?.rank : undefined;
-  const isHost = !!league?.host && league.host === userId;
+  /* Crown the top row and skull the bottom row by POSITION, not by rank value.
+     Before any match is played everyone is rank 1 on 0 points, so "rank === 1"
+     matches every row and "rank === lastPlaceRank" matches none of them. */
+  const lastIndex = members.length - 1;
+  /* From the OVERALL league, never the current view: get_league_round does not
+     return `host`, so reading it off `league` would silently drop the host
+     controls the moment the user switches to the Runde tab. */
+  const isHost = !!overallLeague?.host && overallLeague.host === userId;
 
   const { mutateAsync: leaveLeague } = useLeaveFixturesLeague();
   const handleLeave = async () => {
@@ -141,6 +183,41 @@ export default function LeagueWeb() {
       showToast({ text: "Kunne ikke forlade ligaen. Prøv igen.", status: "error" });
     } finally {
       setLeaving(false);
+    }
+  };
+
+  const { mutateAsync: deleteLeague } = useDeleteFixturesLeague();
+  const { mutateAsync: removeMember } = useRemoveFixturesLeagueMember();
+
+  // Host only. The server re-checks — hiding the button is presentation, not the guard.
+  const handleDelete = async () => {
+    setDeleting(true);
+    const name = league?.name;
+    try {
+      await deleteLeague(id);
+      setConfirmDelete(false);
+      router.replace("/fixtures");
+      await wait(300);
+      showToast({ text: name ? `"${name}" er slettet` : "Ligaen er slettet", status: "success" });
+    } catch {
+      showToast({ text: "Kunne ikke slette ligaen. Prøv igen.", status: "error" });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleRemoveMember = async () => {
+    if (!memberToRemove) return;
+    const name = memberToRemove.profile?.public_name ?? "Medlemmet";
+    setRemoving(true);
+    try {
+      await removeMember({ leagueId: id, userId: memberToRemove.user_id });
+      setMemberToRemove(null);
+      showToast({ text: `${name} er fjernet fra ligaen`, status: "success" });
+    } catch {
+      showToast({ text: "Kunne ikke fjerne medlemmet. Prøv igen.", status: "error" });
+    } finally {
+      setRemoving(false);
     }
   };
 
@@ -168,10 +245,20 @@ export default function LeagueWeb() {
               {season && !season.active ? ` · ${season.name}` : ""}
             </Text>
           </View>
-          <Pressable style={styles.leaveBtn} onPress={() => setConfirmLeave(true)}>
-            <IconLogout size={16} color={RED} />
-            <Text style={styles.leaveBtnText}>Forlad liga</Text>
-          </Pressable>
+          {/* The owner gets no leave option: handing the league to an arbitrary
+              member behind their back is surprising, so their way out is to
+              delete it outright. */}
+          {isHost ? (
+            <Pressable style={styles.leaveBtn} onPress={() => setConfirmDelete(true)}>
+              <IconTrash size={16} color={RED} />
+              <Text style={styles.leaveBtnText}>Slet liga</Text>
+            </Pressable>
+          ) : (
+            <Pressable style={styles.leaveBtn} onPress={() => setConfirmLeave(true)}>
+              <IconLogout size={16} color={RED} />
+              <Text style={styles.leaveBtnText}>Forlad liga</Text>
+            </Pressable>
+          )}
         </View>
 
         {/* Password (host only) */}
@@ -270,12 +357,14 @@ export default function LeagueWeb() {
           ) : members.length === 0 ? (
             <Text style={styles.emptyBoard}>Ingen deltagere i denne visning endnu.</Text>
           ) : (
-            members.map((m) => (
+            members.map((m, i) => (
               <LeaderRow
                 key={`${view}-${m.user_id}`}
                 member={m}
                 isMe={m.user_id === userId}
-                isLastPlace={m.rank > 3 && m.rank === lastPlaceRank}
+                isLastPlace={members.length > 1 && i === lastIndex}
+                isLeader={i === 0}
+                onRemove={isHost && m.user_id !== userId ? () => setMemberToRemove(m) : undefined}
                 isChampion={!!league?.defending_champion && m.profile?.id === league.defending_champion}
               />
             ))
@@ -299,6 +388,45 @@ export default function LeagueWeb() {
           </View>
         </View>
       )}
+
+      {/* Delete confirm (host) */}
+      {confirmDelete && (
+        <View style={styles.overlay}>
+          <Pressable style={styles.overlayBackdrop} onPress={() => !deleting && setConfirmDelete(false)} />
+          <View style={styles.dialog}>
+            <Text style={styles.dialogTitle}>Slet ligaen?</Text>
+            <Text style={styles.dialogBody}>
+              {league?.name ? `"${league.name}"` : "Ligaen"} slettes for alle medlemmer. Det kan ikke fortrydes.
+            </Text>
+            <Pressable style={styles.dialogDanger} onPress={handleDelete} disabled={deleting}>
+              <Text style={styles.dialogDangerText}>{deleting ? "Sletter…" : "Ja, slet liga"}</Text>
+            </Pressable>
+            <Pressable onPress={() => !deleting && setConfirmDelete(false)}>
+              <Text style={styles.dialogCancel}>Fortryd</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      {/* Remove member confirm (host) */}
+      {!!memberToRemove && (
+        <View style={styles.overlay}>
+          <Pressable style={styles.overlayBackdrop} onPress={() => !removing && setMemberToRemove(null)} />
+          <View style={styles.dialog}>
+            <Text style={styles.dialogTitle}>Fjern medlem?</Text>
+            <Text style={styles.dialogBody}>
+              {memberToRemove.profile?.public_name ?? "Medlemmet"} fjernes fra {league?.name ? `"${league.name}"` : "ligaen"}. De kan tilmelde
+              sig igen med adgangskoden.
+            </Text>
+            <Pressable style={styles.dialogDanger} onPress={handleRemoveMember} disabled={removing}>
+              <Text style={styles.dialogDangerText}>{removing ? "Fjerner…" : "Ja, fjern medlem"}</Text>
+            </Pressable>
+            <Pressable onPress={() => !removing && setMemberToRemove(null)}>
+              <Text style={styles.dialogCancel}>Fortryd</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -314,6 +442,15 @@ const styles = StyleSheet.create({
   headerText: { minWidth: 200, flexShrink: 1 },
   h1: { fontFamily: "Anton", fontSize: 30, color: CLOUD, marginBottom: 6 },
   subtitle: { fontFamily: "Inter", fontSize: 13.5, color: GRAY },
+  removeBtn: {
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 8,
+    marginLeft: 4,
+    _web: { cursor: "pointer" as any },
+  },
   leaveBtn: {
     flexDirection: "row",
     alignItems: "center",

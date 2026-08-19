@@ -11,21 +11,31 @@ import { router } from "expo-router";
 
 export type RenderLeaderboardRowProps = {
   item: FixturesLeagueMember & { isPlaceholder?: boolean };
-  lastPlaceRank?: number;
+  /* Identified by user rather than by rank: before any match is played every
+     member is rank 1 on 0 points, so a rank test crowns everyone or no one.
+     Undefined means "do not mark it", which is how the global leaderboard opts
+     out of both. */
+  leaderUserId?: string;
+  lastPlaceUserId?: string;
   defendingChampion?: string;
 };
 
-export const LeaderboardProfile = ({ item, lastPlaceRank, defendingChampion }: RenderLeaderboardRowProps) => {
+export const LeaderboardProfile = ({ item, leaderUserId, lastPlaceUserId, defendingChampion }: RenderLeaderboardRowProps) => {
   const { profile, points, rank, isPlaceholder } = item;
   const { public_name, fan_of } = profile ?? {};
   const club = clubs?.[fan_of as ClubName];
-  const isLastPlace = rank && rank > 3 && rank === lastPlaceRank;
+  const isLastPlace = !!lastPlaceUserId && item.user_id === lastPlaceUserId;
+  const isLeader = !!leaderUserId && item.user_id === leaderUserId;
   const isDefendingChampion = defendingChampion && profile?.id === defendingChampion;
 
   return (
     <LeaderboardRow style={styles.row}>
       <View style={styles.rankColumn}>
-        {!isLastPlace ? (
+        {isLeader ? (
+          <View style={styles.leaderIcon} accessibilityLabel="Førsteplads">
+            <Icon name="Crown" size="s" color="onSecondaryButton" />
+          </View>
+        ) : !isLastPlace ? (
           <Text variant="fixture" align="right" style={styles.rank(rank)}>
             {rank}
           </Text>
@@ -55,14 +65,14 @@ export const LeaderboardProfile = ({ item, lastPlaceRank, defendingChampion }: R
   );
 };
 
-export const PressableLeaderboardProfile = ({ item, lastPlaceRank, defendingChampion }: RenderLeaderboardRowProps) => {
+export const PressableLeaderboardProfile = ({ item, leaderUserId, lastPlaceUserId, defendingChampion }: RenderLeaderboardRowProps) => {
   const { profile } = item;
 
   const handlePress = () => router.push(`/profile/${profile?.id}`);
 
   return (
     <TouchableOpacity onPress={handlePress} activeOpacity={0.6}>
-      <LeaderboardProfile item={item} lastPlaceRank={lastPlaceRank} defendingChampion={defendingChampion} />
+      <LeaderboardProfile item={item} leaderUserId={leaderUserId} lastPlaceUserId={lastPlaceUserId} defendingChampion={defendingChampion} />
     </TouchableOpacity>
   );
 };
@@ -127,6 +137,14 @@ export const styles = StyleSheet.create((theme) => ({
         width: "auto",
       }),
     };
+  },
+  leaderIcon: {
+    width: theme.font.size[5] * 1.75,
+    height: theme.font.size[5] * 1.75,
+    backgroundColor: core["gold-500"],
+    borderRadius: theme.dimension.borderRadius.round,
+    alignItems: "center",
+    justifyContent: "center",
   },
   lastPlaceIcon: {
     width: theme.font.size[5] * 1.75,

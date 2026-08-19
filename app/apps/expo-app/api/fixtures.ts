@@ -599,7 +599,13 @@ export const useLeaveFixturesLeague = () => {
 // database.types.ts. Run `pnpm types` after applying
 // 20260818120000_league_admin_controls.sql and these casts can go away.
 type UntypedRpc = {
-  rpc: (fn: string, args: Record<string, unknown>) => { throwOnError: () => Promise<unknown> };
+  rpc: (
+    fn: string,
+    args: Record<string, unknown>,
+  ) => {
+    throwOnError: () => Promise<{ data: unknown }>;
+    single: () => { throwOnError: () => Promise<{ data: unknown }> };
+  };
 };
 
 /** Host-only. The server re-checks; hiding the button is not the guard. */
@@ -731,3 +737,107 @@ export enum Location {
   HOME = "home",
   AWAY = "away"
 }
+
+export interface MatchPredictionStats {
+  /** How many people predicted this match. */
+  total: number;
+  homeWins: number;
+  draws: number;
+  awayWins: number;
+  /** The single most-picked scoreline, or null when nobody has predicted yet. */
+  top: { home: number; away: number; count: number } | null;
+}
+
+/**
+ * Crowd predictions for one match: the home/draw/away split and the most popular
+ * scoreline.
+ *
+ * The server only answers for members, and only once the match has started (see
+ * 20260819090000_match_prediction_stats.sql). `enabled` mirrors both conditions
+ * so free users never fire a request that is guaranteed to come back empty —
+ * their UI shows the locked state instead.
+ */
+export const useMatchPredictionStats = ({ matchId, enabled = true }: { matchId?: string; enabled?: boolean }) => {
+  return useQuery({
+    enabled: !!matchId && enabled,
+    queryKey: ["fixtures_match_prediction_stats", matchId],
+    queryFn: async (): Promise<MatchPredictionStats | null> => {
+      const { data } = await (supabase as unknown as UntypedRpc)
+        .rpc("get_match_prediction_stats", { _match_id: matchId! })
+        .single()
+        .throwOnError();
+
+      if (!data) return null;
+
+      const row = data as {
+        total: number;
+        home_wins: number;
+        draws: number;
+        away_wins: number;
+        top_home: number | null;
+        top_away: number | null;
+        top_count: number;
+      };
+
+      return {
+        total: Number(row.total ?? 0),
+        homeWins: Number(row.home_wins ?? 0),
+        draws: Number(row.draws ?? 0),
+        awayWins: Number(row.away_wins ?? 0),
+        top: row.top_home != null && row.top_away != null ? { home: row.top_home, away: row.top_away, count: Number(row.top_count ?? 0) } : null,
+      };
+    },
+  });
+};
+
+export interface FixturesDashboard {
+  /** Club code, or null when the user supports no team. */
+  fanOf: string | null;
+  /** Position among supporters of the same club — null when they have no team. */
+  fanRank: number | null;
+  fanTotal: number | null;
+  /** Rounds won outright across the whole game. */
+  overallRoundWins: number;
+  /** Rounds topped inside a friend league (counted per league). */
+  leagueRoundWins: number;
+}
+
+/**
+ * The dashboard figures the client cannot derive on its own: the caller's
+ * position among fans of their own club, and their round-win trophy counts.
+ *
+ * Everything else on that page already comes from fixtures_stats and
+ * fixtures_lifetime_stats.
+ */
+export const useFixturesDashboard = (seasonId?: string) => {
+  const userProfileId = useUserProfileId();
+
+  return useQuery({
+    enabled: !!userProfileId && !!seasonId,
+    queryKey: ["fixtures_dashboard", userProfileId, seasonId],
+    queryFn: async (): Promise<FixturesDashboard | null> => {
+      const { data } = await (supabase as unknown as UntypedRpc)
+        .rpc("get_fixtures_dashboard", { _season_id: seasonId! })
+        .single()
+        .throwOnError();
+
+      if (!data) return null;
+
+      const row = data as {
+        fan_of: string | null;
+        fan_rank: number | null;
+        fan_total: number | null;
+        overall_round_wins: number;
+        league_round_wins: number;
+      };
+
+      return {
+        fanOf: row.fan_of,
+        fanRank: row.fan_rank == null ? null : Number(row.fan_rank),
+        fanTotal: row.fan_total == null ? null : Number(row.fan_total),
+        overallRoundWins: Number(row.overall_round_wins ?? 0),
+        leagueRoundWins: Number(row.league_round_wins ?? 0),
+      };
+    },
+  });
+};

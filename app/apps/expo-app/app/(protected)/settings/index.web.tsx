@@ -95,13 +95,13 @@ export default function SettingsHubWeb() {
         <Row
           icon={<IconUser size={18} color={GOLD} />}
           label="Profil"
-          sublabel="Navn, billede og offentlig profil"
+          sublabel="Billede, email og profiloplysninger"
           onPress={() => router.push("/settings/account")}
         />
         <Row
           icon={<IconStar size={18} color={GOLD} />}
           label="Favorithold"
-          sublabel="Vælg din Premier League-klub"
+          sublabel="Vælg dit hold — eller intet hold"
           onPress={() => router.push("/settings/select-club")}
         />
         <Row

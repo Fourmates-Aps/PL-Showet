@@ -33,6 +33,9 @@ type LeagueTableProps = Partial<FixturesLeagueData> &
     type: LeaderboardType;
     shouldDisplayRadioGroup?: boolean;
     shouldDisplayLastPlaceIcon: boolean;
+    /** Crown the leader. Paired with shouldDisplayLastPlaceIcon: both mark the
+        ends of a friend league, and neither belongs on the global leaderboard. */
+    shouldDisplayLeaderIcon?: boolean;
     members?: FixturesLeague["members"];
     onRadioGroupSelect: (value: LeaderboardType) => void;
     /**
@@ -58,6 +61,7 @@ export const LeagueTable = ({
   type,
   shouldDisplayRadioGroup = true,
   shouldDisplayLastPlaceIcon,
+  shouldDisplayLeaderIcon,
   onRefresh,
   onRadioGroupSelect,
   defending_champion: defendingChampion,
@@ -66,10 +70,14 @@ export const LeagueTable = ({
 }: LeagueTableProps) => {
   const { data: profile } = useUserProfile();
   const [isPasswordVisible, togglePasswordVisible] = useReducer((state) => !state, false);
-  const lastPlaceRank = useMemo(() => {
-    if (!shouldDisplayLastPlaceIcon) return undefined;
-    return data?.at(-1)?.rank ?? undefined;
-  }, [data, shouldDisplayLastPlaceIcon]);
+  /* Top and bottom row identified by user id, not by rank: in a new league
+     everyone is rank 1 on 0 points. The skull needs at least two members —
+     in a one-person league the same row would be both first and last. */
+  const leaderUserId = useMemo(() => (shouldDisplayLeaderIcon ? (data?.[0]?.user_id ?? undefined) : undefined), [data, shouldDisplayLeaderIcon]);
+  const lastPlaceUserId = useMemo(
+    () => (shouldDisplayLastPlaceIcon && data && data.length > 1 ? (data.at(-1)?.user_id ?? undefined) : undefined),
+    [data, shouldDisplayLastPlaceIcon],
+  );
   const shouldDisplayEmpty = !isFetching && data && data?.length === 0;
 
   const userProfileItem: RenderLeaderboardRowProps["item"] | null = useMemo(() => {
@@ -138,13 +146,25 @@ export const LeagueTable = ({
             const canRemove = !!onRemoveMember && !!item.user_id && item.user_id !== host;
 
             if (!canRemove) {
-              return <PressableLeaderboardProfile item={item} lastPlaceRank={lastPlaceRank} defendingChampion={defendingChampion} />;
+              return (
+                <PressableLeaderboardProfile
+                  item={item}
+                  leaderUserId={leaderUserId}
+                  lastPlaceUserId={lastPlaceUserId}
+                  defendingChampion={defendingChampion}
+                />
+              );
             }
 
             return (
               <View style={styles.removableRow}>
                 <View style={styles.removableRowProfile}>
-                  <PressableLeaderboardProfile item={item} lastPlaceRank={lastPlaceRank} defendingChampion={defendingChampion} />
+                  <PressableLeaderboardProfile
+                    item={item}
+                    leaderUserId={leaderUserId}
+                    lastPlaceUserId={lastPlaceUserId}
+                    defendingChampion={defendingChampion}
+                  />
                 </View>
                 <Pressable
                   style={styles.removeButton}

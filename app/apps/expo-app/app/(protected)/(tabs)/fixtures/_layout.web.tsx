@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native-unistyles';
 
 const TABS = [
   { label: 'Spil', path: '/fixtures' },
+  { label: 'Dashboard', path: '/fixtures/dashboard' },
   { label: 'Præmier', path: '/fixtures/prizes' },
   { label: 'Regler', path: '/fixtures/rules' },
   { label: 'Rangliste', path: '/fixtures/leaderboard' },

@@ -41,6 +41,7 @@ export const LeagueOverall = ({ handleSelect, league, children, seasonId, roundN
         onRefresh={refetch}
         onRadioGroupSelect={handleSelect}
         shouldDisplayLastPlaceIcon={true}
+        shouldDisplayLeaderIcon={true}
       />
     </>
   );
@@ -60,6 +61,7 @@ export const LeagueRound = ({ handleSelect, children, seasonId, roundNumber }: P
         onRefresh={refetch}
         onRadioGroupSelect={handleSelect}
         shouldDisplayLastPlaceIcon={true}
+        shouldDisplayLeaderIcon={true}
       />
     </>
   );
