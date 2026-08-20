@@ -9,6 +9,8 @@ interface ClubBoxProps {
   code: ClubName;
   /** Side length in points. Radius and lettering scale with it. */
   size?: number;
+  /** Stretch into a rounded pill instead of a square — for sitting beside a name. */
+  pill?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -21,12 +23,16 @@ interface ClubBoxProps {
  * dashboard has no artwork at all. Colours come from `public.clubs`, so a kit
  * recoloured in the backend recolours this too.
  */
-export const ClubBox = ({ code, size = 24, style }: ClubBoxProps) => {
+export const ClubBox = ({ code, size = 24, pill = false, style }: ClubBoxProps) => {
   const club = getClub(code);
   const gradient = (club.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
 
+  const shape: ViewStyle = pill
+    ? { height: size, borderRadius: size / 2, paddingHorizontal: Math.round(size * 0.62) }
+    : { width: size, height: size, borderRadius: Math.round(size * 0.28) };
+
   return (
-    <View style={[styles.box, { width: size, height: size, borderRadius: Math.round(size * 0.28) }, style]}>
+    <View style={[styles.box, shape, style]}>
       <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
       <Text
         style={[styles.code, { fontSize: Math.round(size * 0.42), color: club.colors.foreground }]}

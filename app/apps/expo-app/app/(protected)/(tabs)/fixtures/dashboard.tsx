@@ -1,42 +1,89 @@
+import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web fixtures screens use RN primitives directly.
-import { Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconTrophy } from "@tabler/icons-react-native";
-import { useFixturesActiveSeasonId, useFixturesDashboard, useFixturesLifetimeStats, useFixturesStats } from "@/api/fixtures";
+import { IconArrowDown, IconArrowUp, IconChevronDown, IconRosetteFilled, IconTargetArrow, IconTrophyFilled } from "@tabler/icons-react-native";
+import { useFixturesActiveSeasonId, useFixturesDashboard, useFixturesLifetimeStats, useFixturesSeasons, useFixturesStats } from "@/api/fixtures";
 import { useUserProfile, useUserProfileId } from "@/api/profile";
 import { useRoundNumber } from "@/utils/useRoundNumber";
+import { Avatar } from "@/components/Avatar";
+import { ClubBox } from "@/components/ClubBox";
 import { getClub } from "@/utils/getClub";
+import { FixturesStats } from "@/types/Fixtures";
 
 const PANEL = "#1C1625";
 const GOLD = "#F2C94C";
 const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
 const BORDER = "rgba(255,255,255,0.08)";
+const UP = "#4ADE80";
+const DOWN = "#F87171";
 
-const Stat = ({ value, label, hint }: { value: string; label: string; hint?: string }) => (
-  <View style={styles.stat}>
-    <Text style={styles.statValue}>{value}</Text>
-    <Text style={styles.statLabel}>{label}</Text>
-    {!!hint && <Text style={styles.statHint}>{hint}</Text>}
-  </View>
-);
+type View_ = "overall" | "round";
 
 /**
- * A trophy the user has actually won. Size carries the meaning: topping the
- * whole game is a bigger achievement than topping a league of friends, so the
- * overall trophy is drawn larger and in gold.
+ * One figure with its label, and optionally an arrow showing which way it moved
+ * since the previous round.
+ *
+ * `preferLower` exists because the two headline stats disagree about what "good"
+ * means: gaining points is an improvement, but so is your position going DOWN in
+ * number. Without it, climbing the table would draw a red arrow.
  */
-const TrophyCase = ({ count, size, title, blurb }: { count: number; size: "big" | "small"; title: string; blurb: string }) => {
+const Stat = ({
+  value,
+  label,
+  delta,
+  preferLower,
+  icon,
+  wide,
+}: {
+  value: string;
+  label: string;
+  delta?: number | null;
+  preferLower?: boolean;
+  icon?: React.ReactNode;
+  wide?: boolean;
+}) => {
+  const improved = delta == null || delta === 0 ? null : preferLower ? delta < 0 : delta > 0;
+
+  return (
+    <View style={[styles.stat, wide && styles.statWide]}>
+      <View style={styles.statValueRow}>
+        {icon}
+        <Text style={[styles.statValue, wide && styles.statValueWide]} numberOfLines={1}>
+          {value}
+        </Text>
+        {improved !== null &&
+          (improved ? (
+            <IconArrowUp size={wide ? 26 : 20} color={UP} strokeWidth={3} />
+          ) : (
+            <IconArrowDown size={wide ? 26 : 20} color={DOWN} strokeWidth={3} />
+          ))}
+      </View>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+};
+
+/**
+ * A trophy the user has actually won, as a gold badge with the count beside it.
+ *
+ * Greyed out at zero rather than hidden: an empty cabinet still tells you the
+ * trophies exist and what they are for, which is the point of showing it to
+ * someone who has not won one yet.
+ */
+const Trophy = ({ count, label, icon }: { count: number; label: string; icon: (color: string) => React.ReactNode }) => {
   const won = count > 0;
 
   return (
-    <View style={[styles.trophy, won ? styles.trophyWon : styles.trophyEmpty]}>
-      <View style={[styles.trophyIcon, size === "big" ? styles.trophyIconBig : styles.trophyIconSmall]}>
-        <IconTrophy size={size === "big" ? 30 : 22} color={won ? GOLD : "rgba(250,249,251,0.22)"} />
+    <View style={styles.trophy}>
+      <View style={styles.trophyTop}>
+        <Text style={[styles.trophyCount, !won && styles.trophyCountEmpty]}>{count}X</Text>
+        {/* Won: dark icon on a gold badge. Not won: a light icon on a dim one —
+            a dark icon on the dim badge would be all but invisible. */}
+        <View style={[styles.trophyBadge, !won && styles.trophyBadgeEmpty]}>{icon(won ? PANEL : "rgba(250,249,251,0.45)")}</View>
       </View>
-      <Text style={[styles.trophyCount, !won && styles.trophyCountEmpty]}>{count}</Text>
-      <Text style={styles.trophyTitle}>{title}</Text>
-      <Text style={styles.trophyBlurb}>{blurb}</Text>
+      <Text style={styles.trophyLabel}>{label}</Text>
     </View>
   );
 };
@@ -44,53 +91,164 @@ const TrophyCase = ({ count, size, title, blurb }: { count: number; size: "big" 
 export default function FixturesDashboard() {
   const userId = useUserProfileId();
   const { data: profile } = useUserProfile();
-  const { data: seasonId } = useFixturesActiveSeasonId();
+  const { data: activeSeasonId } = useFixturesActiveSeasonId();
+  const { data: seasons } = useFixturesSeasons();
   const { data: roundNumber } = useRoundNumber();
+  const { width } = useWindowDimensions();
+  const isPhone = width < 620;
+
+  const [view, setView] = useState<View_>("overall");
+  const [pickedSeasonId, setPickedSeasonId] = useState<string | undefined>();
+  const [seasonOpen, setSeasonOpen] = useState(false);
+  const seasonId = pickedSeasonId ?? activeSeasonId;
+  const season = seasons?.find((s) => s.id === seasonId);
 
   const { data: stats } = useFixturesStats({ userId, seasonId });
   const { data: lifetime } = useFixturesLifetimeStats(userId);
   const { data: dashboard } = useFixturesDashboard(seasonId);
 
-  /* fixtures_stats holds one row per round; the newest one carries the season
-     standings. Falls back to the latest row we have if the current round has
-     not been scored yet. */
-  const current = stats?.find((s) => s.round_number === roundNumber) ?? stats?.at(-1);
+  /* fixtures_stats holds one row per round. The newest row carries the running
+     season totals, and the row before it is what the arrows compare against. */
+  const { current, previous } = useMemo(() => {
+    const rows: FixturesStats[] = stats ?? [];
+    const index = rows.findIndex((s) => s.round_number === roundNumber);
+    const at = index >= 0 ? index : rows.length - 1;
+    return { current: rows[at] ?? null, previous: at > 0 ? (rows[at - 1] ?? null) : null };
+  }, [stats, roundNumber]);
 
-  const overallRank = current?.overall_rank;
-  const clubLabel = dashboard?.fanOf ? getClub(dashboard.fanOf).name : undefined;
+  const num = (v: number | null | undefined) => (v == null ? null : v);
+  const show = (v: number | null | undefined, prefix = "") => (v == null ? "—" : `${prefix}${v}`);
 
-  const pletskud = lifetime?.correct_results ?? 0;
+  /* The toggle swaps which pair of numbers the two headline tiles read from:
+     season-to-date, or just the round that is showing. */
+  const headline =
+    view === "overall"
+      ? {
+          rank: num(current?.overall_rank),
+          rankPrev: num(previous?.overall_rank),
+          points: num(current?.total_points),
+          pointsPrev: num(previous?.total_points),
+          rankLabel: "PLACERING SAMLET",
+          pointsLabel: "POINT SAMLET",
+        }
+      : {
+          rank: num(current?.rank),
+          rankPrev: num(previous?.rank),
+          points: num(current?.points),
+          pointsPrev: num(previous?.points),
+          rankLabel: "PLACERING RUNDE",
+          pointsLabel: "POINT RUNDE",
+        };
+
+  const delta = (now: number | null, before: number | null) => (now == null || before == null ? null : now - before);
+
+  const pletskud = lifetime?.correct_results ?? null;
   const outcomePct =
     lifetime?.submissions && lifetime.correct_outcomes != null
       ? `${Math.round((lifetime.correct_outcomes / lifetime.submissions) * 1000) / 10}%`
       : "—";
 
+  /* Points per round across the season showing, not lifetime — it is the number
+     that says whether you are playing well *now*. Counts only rounds that have
+     been scored, so an unplayed round cannot drag the average down. */
+  const perRound = useMemo(() => {
+    const played = (stats ?? []).filter((s) => s.points != null);
+    if (!played.length || current?.total_points == null) return "—";
+    return `${Math.round((current.total_points / played.length) * 10) / 10}`;
+  }, [stats, current]);
+
+  const fanClubName = dashboard?.fanOf ? getClub(dashboard.fanOf).name : null;
+
   return (
     <View style={styles.page}>
       <Text style={styles.eyebrow}>DASHBOARD</Text>
-      <Text style={styles.h1}>Dine tal</Text>
 
-      <View style={styles.grid}>
-        <Stat value={overallRank ? `#${overallRank}` : "—"} label="Placering samlet" hint="Alle spillere" />
-        <Stat
-          value={dashboard?.fanRank ? `#${dashboard.fanRank}` : "—"}
-          label={clubLabel ? `Placering blandt ${clubLabel}-fans` : "Placering blandt fans"}
-          /* No club selected means there is no group to rank within — say so
-             rather than showing a dash the user cannot act on. */
-          hint={!profile?.fan_of ? "Vælg et favorithold i indstillinger" : dashboard?.fanTotal ? `Ud af ${dashboard.fanTotal}` : undefined}
-        />
-        <Stat value={`${pletskud}`} label="Pletskud" hint="Helt korrekte resultater" />
-        <Stat value={outcomePct} label="Korrekt 1-X-2" hint="Rigtig vinder eller uafgjort" />
+      {/* ── Who ─────────────────────────────────────── */}
+      <View style={[styles.hero, isPhone && styles.heroPhone]}>
+        <Avatar profile={profile ?? null} size="xxl" shouldDisplayMembersIcon={false} />
+        <View style={[styles.heroText, isPhone && styles.heroTextPhone]}>
+          <Text style={[styles.name, isPhone && styles.namePhone]} numberOfLines={1}>
+            {profile?.public_name ?? "—"}
+          </Text>
+          <View style={[styles.heroMeta, isPhone && styles.heroMetaPhone]}>
+            {!!profile?.fan_of && <ClubBox code={profile.fan_of} size={34} pill />}
+            {/* The client asked for a ranking among supporters of your own club.
+                It lives here rather than as a sixth tile so the 2 + 3 grid below
+                stays exactly as designed. */}
+            {!!dashboard?.fanRank && !!fanClubName && (
+              <Text style={styles.fanRank}>
+                #{dashboard.fanRank} blandt {fanClubName}-fans
+              </Text>
+            )}
+          </View>
+        </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Pokalskab</Text>
+      {/* ── Samlet / Runde, and which season ─────────── */}
+      <View style={styles.controls}>
+        <View style={styles.toggle}>
+          {(["overall", "round"] as View_[]).map((v) => (
+            <Pressable
+              key={v}
+              style={[styles.toggleItem, view === v && styles.toggleItemActive]}
+              onPress={() => setView(v)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: view === v }}
+            >
+              <Text style={[styles.toggleText, view === v && styles.toggleTextActive]}>{v === "overall" ? "SAMLET" : "RUNDE"}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <View>
+          <Pressable style={styles.seasonBtn} onPress={() => setSeasonOpen((o) => !o)} accessibilityRole="button">
+            <Text style={styles.seasonText}>{season?.name ?? "—"}</Text>
+            <IconChevronDown size={16} color={CLOUD} />
+          </Pressable>
+          {seasonOpen && (
+            <View style={styles.seasonMenu}>
+              {(seasons ?? []).map((s) => (
+                <Pressable
+                  key={s.id}
+                  style={styles.seasonOption}
+                  onPress={() => {
+                    setPickedSeasonId(s.id);
+                    setSeasonOpen(false);
+                  }}
+                >
+                  <Text style={[styles.seasonOptionText, s.id === seasonId && styles.seasonOptionTextActive]}>{s.name}</Text>
+                </Pressable>
+              ))}
+            </View>
+          )}
+        </View>
+      </View>
+
+      {/* ── Two headline figures ─────────────────────── */}
+      <View style={styles.rowTwo}>
+        <Stat value={show(headline.rank, "#")} label={headline.rankLabel} delta={delta(headline.rank, headline.rankPrev)} preferLower wide />
+        <Stat value={show(headline.points)} label={headline.pointsLabel} delta={delta(headline.points, headline.pointsPrev)} wide />
+      </View>
+
+      {/* ── Three season figures ─────────────────────── */}
+      <View style={styles.rowThree}>
+        <Stat value={show(pletskud)} label="PLETSKUD" icon={<IconTargetArrow size={22} color={GOLD} />} />
+        <Stat value={outcomePct} label={"KORREKT\n1-X-2"} />
+        <Stat value={perRound} label={"POINT\nPR. RUNDE"} />
+      </View>
+
+      {/* ── Trophies ─────────────────────────────────── */}
+      <Text style={styles.trophyHeading}>TROFÆER</Text>
       <View style={styles.trophies}>
-        <TrophyCase count={dashboard?.overallRoundWins ?? 0} size="big" title="Rundevinder" blurb="Flest point i en runde i hele spillet" />
-        <TrophyCase
+        <Trophy
           count={dashboard?.leagueRoundWins ?? 0}
-          size="small"
-          title="Venneliga-runder"
-          blurb="Flest point i en runde i en af dine venneligaer"
+          label={"VINDER AF\nVENNELIGA-RUNDE"}
+          icon={(color) => <IconRosetteFilled size={30} color={color} />}
+        />
+        <Trophy
+          count={dashboard?.overallRoundWins ?? 0}
+          label={"VINDER AF\nSAMLET FIXTURES-RUNDE"}
+          icon={(color) => <IconTrophyFilled size={28} color={color} />}
         />
       </View>
     </View>
@@ -98,45 +256,92 @@ export default function FixturesDashboard() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 24, gap: 14 },
+  page: { padding: 24, gap: 16 },
   eyebrow: { fontFamily: "InterBold", fontSize: 11, letterSpacing: 1.4, color: GOLD },
-  h1: { fontFamily: "Anton", fontSize: 26, color: CLOUD, marginBottom: 6 },
 
-  grid: {
-    gap: 12,
-    _web: { display: "grid" as never, gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" as never, gap: 12 },
+  hero: { flexDirection: "row", alignItems: "center", gap: 20 },
+  heroPhone: { gap: 14 },
+  heroText: { flexShrink: 1, gap: 10 },
+  heroTextPhone: { gap: 8 },
+  name: { fontFamily: "Anton", fontSize: 38, color: CLOUD, lineHeight: 42 },
+  namePhone: { fontSize: 28, lineHeight: 32 },
+  heroMeta: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  heroMetaPhone: { gap: 8 },
+  fanRank: { fontFamily: "InterSemiBold", fontSize: 12.5, color: GRAY },
+
+  controls: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", zIndex: 20 },
+  toggle: { flexDirection: "row", backgroundColor: PANEL, borderRadius: 999, padding: 5, gap: 4 },
+  toggleItem: { paddingVertical: 9, paddingHorizontal: 22, borderRadius: 999, _web: { cursor: "pointer" as never } },
+  toggleItemActive: { backgroundColor: GOLD },
+  toggleText: { fontFamily: "InterBold", fontSize: 12.5, letterSpacing: 1, color: CLOUD },
+  toggleTextActive: { color: "#1C1625" },
+
+  seasonBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: PANEL,
+    borderRadius: 999,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    _web: { cursor: "pointer" as never },
   },
-  stat: {
+  seasonText: { fontFamily: "InterSemiBold", fontSize: 13, color: CLOUD },
+  seasonMenu: {
+    position: "absolute",
+    top: "110%",
+    right: 0,
+    minWidth: 150,
     backgroundColor: PANEL,
     borderWidth: 1,
     borderColor: BORDER,
-    borderRadius: 14,
-    padding: 18,
-    gap: 4,
+    borderRadius: 12,
+    paddingVertical: 6,
+    zIndex: 30,
   },
-  statValue: { fontFamily: "Anton", fontSize: 30, color: GOLD },
-  statLabel: { fontFamily: "InterSemiBold", fontSize: 13, color: CLOUD },
-  statHint: { fontFamily: "Inter", fontSize: 11.5, color: GRAY },
+  seasonOption: { paddingVertical: 10, paddingHorizontal: 16, _web: { cursor: "pointer" as never } },
+  seasonOptionText: { fontFamily: "Inter", fontSize: 13, color: CLOUD },
+  seasonOptionTextActive: { fontFamily: "InterSemiBold", color: GOLD },
 
-  sectionTitle: { fontFamily: "Anton", fontSize: 20, color: CLOUD, marginTop: 24 },
-  trophies: {
-    gap: 12,
-    _web: { display: "grid" as never, gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" as never, gap: 12 },
+  /* Fixed column counts, not auto-fit: "besides each other" is the whole point of
+     the layout, so these must not reflow to one-per-row on a narrow phone. The
+     row/flex base is what native falls back to, since `display: grid` is web-only. */
+  rowTwo: {
+    flexDirection: "row",
+    gap: 14,
+    _web: { display: "grid" as never, gridTemplateColumns: "repeat(2, 1fr)" as never, gap: 14 },
   },
-  trophy: {
-    borderWidth: 1,
-    borderRadius: 14,
-    padding: 18,
-    gap: 4,
-    alignItems: "flex-start",
+  rowThree: {
+    flexDirection: "row",
+    gap: 10,
+    _web: { display: "grid" as never, gridTemplateColumns: "repeat(3, 1fr)" as never, gap: 10 },
   },
-  trophyWon: { backgroundColor: PANEL, borderColor: "rgba(242,201,76,0.35)" },
-  trophyEmpty: { backgroundColor: "rgba(255,255,255,0.02)", borderColor: BORDER },
-  trophyIcon: { alignItems: "center", justifyContent: "center", borderRadius: 999, marginBottom: 6 },
-  trophyIconBig: { width: 52, height: 52, backgroundColor: "rgba(242,201,76,0.12)" },
-  trophyIconSmall: { width: 40, height: 40, backgroundColor: "rgba(255,255,255,0.05)" },
-  trophyCount: { fontFamily: "Anton", fontSize: 26, color: GOLD },
+  stat: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: PANEL,
+    borderRadius: 18,
+    paddingVertical: 20,
+    paddingHorizontal: 10,
+    gap: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  statWide: { paddingVertical: 26, paddingHorizontal: 16 },
+  statValueRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  statValue: { fontFamily: "Anton", fontSize: 34, color: GOLD },
+  statValueWide: { fontSize: 46 },
+  statLabel: { fontFamily: "Inter", fontSize: 11.5, letterSpacing: 0.9, color: CLOUD, textAlign: "center", lineHeight: 16 },
+
+  trophyHeading: { fontFamily: "Anton", fontSize: 30, color: CLOUD, textAlign: "center", marginTop: 20, letterSpacing: 0.5 },
+  /* Narrow enough that the pair still sits side by side on a phone, which is
+     how it was drawn — wrapping them into a column loses the comparison. */
+  trophies: { flexDirection: "row", justifyContent: "center", gap: 18 },
+  trophy: { alignItems: "center", gap: 10, flexShrink: 1, maxWidth: 170 },
+  trophyTop: { flexDirection: "row", alignItems: "center", gap: 6 },
+  trophyCount: { fontFamily: "Anton", fontSize: 30, color: CLOUD },
   trophyCountEmpty: { color: "rgba(250,249,251,0.35)" },
-  trophyTitle: { fontFamily: "InterSemiBold", fontSize: 13.5, color: CLOUD },
-  trophyBlurb: { fontFamily: "Inter", fontSize: 11.5, lineHeight: 17, color: GRAY },
+  trophyBadge: { width: 62, height: 62, borderRadius: 999, backgroundColor: GOLD, alignItems: "center", justifyContent: "center" },
+  trophyBadgeEmpty: { backgroundColor: "rgba(250,249,251,0.14)" },
+  trophyLabel: { fontFamily: "Inter", fontSize: 11.5, letterSpacing: 0.8, color: CLOUD, textAlign: "center", lineHeight: 16 },
 });
