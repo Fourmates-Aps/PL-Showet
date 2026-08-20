@@ -1,4 +1,4 @@
-import { MatchPredictionStats, useMatchPredictionStats } from "@/api/fixtures";
+import { MatchPredictionStats, useRoundPredictionStats } from "@/api/fixtures";
 import { FixturesMatch } from "@/types/Fixtures";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
@@ -48,7 +48,7 @@ const Bar = ({ label, percentage }: { label: string; percentage: number }) => (
  *
  * Members only. Free users get a lock they can tap to reach the membership
  * flow — and the request is never made for them, because the server would
- * refuse it anyway (get_match_prediction_stats).
+ * refuse it anyway (get_round_prediction_stats).
  *
  * Visible at all times, including before kick-off (client decision, Aug 2026).
  * The trade-off was raised and accepted: a member can see the popular pick while
@@ -59,10 +59,17 @@ export const MatchStats = ({ match }: MatchStatsProps) => {
   const isMember = useIsMember();
   const subscribe = useSubscribe();
 
-  const { data: stats } = useMatchPredictionStats({
-    matchId: match.id,
+  /* Asks for the whole round, not this one match. Every card on the screen
+     shares the query key, so React Query collapses ten identical requests into
+     one — see useRoundPredictionStats. The round is read off the match itself,
+     so nothing above needs to pass it down. */
+  const { data: byMatch } = useRoundPredictionStats({
+    seasonId: match.season_id,
+    roundNumber: match.round_number,
     enabled: isMember,
   });
+
+  const stats = byMatch?.[match.id] ?? null;
 
   if (!isMember) {
     return <MatchStatsLocked onPress={() => subscribe({ source: "fixtures_match_stats" })} />;

@@ -23,6 +23,7 @@ type FixturesQueryKey =
   'fixtures_lifetime_stats' |
   'fixtures_latest_active_round_number' |
   'fixtures_match_prediction_stats' |
+  'fixtures_round_prediction_stats' |
   'fixtures_dashboard';
 
 type SubscriptionQueryKey =

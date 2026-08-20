@@ -1,7 +1,7 @@
 import { Location } from "@/api/fixtures";
 import * as color from "@/theme/color/core";
 import { dimension } from "@/theme/dimension";
-import { clubs } from "@/types/club";
+import { ClubName } from "@/types/club";
 import { getClub } from "@/utils/getClub";
 import { cot } from "@/utils/trigonometry";
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Stop } from "react-native-svg";
@@ -28,7 +28,7 @@ const shape: Record<Location, string> = {
 };
 
 type ScoreBackgroundProps = {
-  shortName: keyof typeof clubs;
+  shortName: ClubName;
   location: Location;
 };
 

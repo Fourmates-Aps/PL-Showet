@@ -398,6 +398,10 @@ export const useUpdateFixturesSubmissions = () => {
   });
 }
 
+/* Exactly the columns AvatarProfile needs plus the name — not `*`.
+   The leaderboard ships 100 rows a page, and `*` was sending all 17 profile
+   columns for each, email included: ~55 KB per page of which most was never
+   rendered. It is a payload win and a privacy fix in the same edit. */
 const numberOfLeaderboardItems = 100;
 
 export type UseFixturesLeaderboardResult = UseInfiniteQueryResult<InfiniteData<FixturesLeagueMember[]>, Error>;
@@ -423,7 +427,7 @@ export const getFixturesLeaderboard = async ({ pageParam = 1, roundNumber, seaso
       rank: overall_rank,
       points: total_points,
       user_id,
-      profile:user_id (*)
+      profile:user_id (id, public_name, avatar_url, fan_of, is_member, is_legacy_member)
     `)
     .eq("season_id", seasonId)
     .eq("round_number", roundNumber)
@@ -466,7 +470,7 @@ export const useFixturesRoundLeaderboard = ({ seasonId, roundNumber }: FixturesL
           rank,
           points,
           user_id,
-          profile:user_id (*)
+          profile:user_id (id, public_name, avatar_url, fan_of, is_member, is_legacy_member)
         `)
         .eq("round_number", roundNumber)
         .eq("season_id", seasonId)
@@ -749,13 +753,74 @@ export interface MatchPredictionStats {
 }
 
 /**
- * Crowd predictions for one match: the home/draw/away split and the most popular
- * scoreline.
+ * Crowd predictions for every match in a round, keyed by match id: the
+ * home/draw/away split and the most popular scoreline.
  *
- * The server only answers for members, and only once the match has started (see
- * 20260819090000_match_prediction_stats.sql). `enabled` mirrors both conditions
- * so free users never fire a request that is guaranteed to come back empty —
- * their UI shows the locked state instead.
+ * One request for the whole round. Every match card on the play screen reads
+ * from this same query, so ten cards cost one round trip rather than ten — which
+ * matters twice over, because the database is in us-east-1 while nearly every
+ * user is in Denmark, and because the work grows with the number of players.
+ *
+ * The server answers for members only. `enabled` mirrors that so free users
+ * never fire a request guaranteed to come back empty; their UI shows the locked
+ * state instead.
+ */
+export const useRoundPredictionStats = ({
+  seasonId,
+  roundNumber,
+  enabled = true,
+}: {
+  seasonId?: string;
+  roundNumber?: number;
+  enabled?: boolean;
+}) => {
+  return useQuery({
+    enabled: !!seasonId && !!roundNumber && enabled,
+    queryKey: ["fixtures_round_prediction_stats", seasonId, roundNumber],
+    /* Predictions trickle in continuously, but a percentage that is a minute
+       stale is indistinguishable from a fresh one to a reader — and this is the
+       query every match card on the screen shares, so refetching it eagerly
+       would undo the point of batching it. */
+    staleTime: 60 * 1000,
+    queryFn: async (): Promise<Record<string, MatchPredictionStats>> => {
+      const { data } = await (supabase as unknown as UntypedRpc)
+        .rpc("get_round_prediction_stats", { _season_id: seasonId!, _round_number: roundNumber! })
+        .throwOnError();
+
+      const rows = (data ?? []) as {
+        match_id: string;
+        total: number;
+        home_wins: number;
+        draws: number;
+        away_wins: number;
+        top_home: number | null;
+        top_away: number | null;
+        top_count: number;
+      }[];
+
+      return Object.fromEntries(
+        rows.map((row) => [
+          row.match_id,
+          {
+            total: Number(row.total ?? 0),
+            homeWins: Number(row.home_wins ?? 0),
+            draws: Number(row.draws ?? 0),
+            awayWins: Number(row.away_wins ?? 0),
+            top:
+              row.top_home != null && row.top_away != null
+                ? { home: row.top_home, away: row.top_away, count: Number(row.top_count ?? 0) }
+                : null,
+          },
+        ]),
+      );
+    },
+  });
+};
+
+/**
+ * @deprecated Use {@link useRoundPredictionStats}, which fetches the whole round
+ * in one request instead of one request per match. Kept only so the function
+ * behind it stays exercised while older native builds are still calling it.
  */
 export const useMatchPredictionStats = ({ matchId, enabled = true }: { matchId?: string; enabled?: boolean }) => {
   return useQuery({

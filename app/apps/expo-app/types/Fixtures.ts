@@ -1,5 +1,7 @@
 import { Database, Tables } from "auth/supabase/database.types";
-import { Profile } from "./Profile";
+// `import type` so this never becomes a runtime import: a types file pulling in
+// a component module would be a needless edge of the dependency graph.
+import type { AvatarProfile } from "@/components/Avatar";
 
 type Functions<T> = T extends keyof Database["public"]["Functions"] ? Database["public"]["Functions"][T] : never;
 export type FunctionsArgs<T> = Functions<T>["Args"];
@@ -20,7 +22,11 @@ export type FixturesLeagueMember = {
   user_id: string;
   rank: number;
   points: number;
-  profile: Profile | null;
+  /* Narrowed from the full profile row on purpose. The leaderboard queries only
+     select these columns now, so typing it as a whole Profile would let a screen
+     read a field that is no longer in the response and fail at runtime instead
+     of at compile time. */
+  profile: AvatarProfile | null;
 };
 
 export type FixturesLeague = FixturesLeagueData & {

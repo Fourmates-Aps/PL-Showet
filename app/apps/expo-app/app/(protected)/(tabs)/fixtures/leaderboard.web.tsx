@@ -12,7 +12,7 @@ import {
 } from "@/api/fixtures";
 import { useUserProfile, useUserProfileId } from "@/api/profile";
 import { Avatar } from "@/components/Avatar";
-import { ClubName, clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { FixturesLeagueMember } from "@/types/Fixtures";
 import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
 
@@ -29,7 +29,7 @@ type Board = "overall" | "round";
 
 const Row = ({ item, isSelf, sticky }: { item: FixturesLeagueMember & { isPlaceholder?: boolean }; isSelf?: boolean; sticky?: boolean }) => {
   const { profile, points, rank } = item;
-  const club = clubs?.[profile?.fan_of as ClubName];
+  const club = profile?.fan_of ? getClub(profile.fan_of) : null;
   const medal = rank ? MEDALS[rank] : undefined;
 
   return (

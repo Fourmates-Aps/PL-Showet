@@ -1,4 +1,4 @@
-import { ClubName, clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { FixturesLeagueMember } from "@/types/Fixtures";
 import { TouchableOpacity, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -23,7 +23,7 @@ export type RenderLeaderboardRowProps = {
 export const LeaderboardProfile = ({ item, leaderUserId, lastPlaceUserId, defendingChampion }: RenderLeaderboardRowProps) => {
   const { profile, points, rank, isPlaceholder } = item;
   const { public_name, fan_of } = profile ?? {};
-  const club = clubs?.[fan_of as ClubName];
+  const club = fan_of ? getClub(fan_of) : null;
   const isLastPlace = !!lastPlaceUserId && item.user_id === lastPlaceUserId;
   const isLeader = !!leaderUserId && item.user_id === leaderUserId;
   const isDefendingChampion = defendingChampion && profile?.id === defendingChampion;
