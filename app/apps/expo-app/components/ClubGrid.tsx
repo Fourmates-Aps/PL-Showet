@@ -2,7 +2,9 @@
 import { DimensionValue, Pressable, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
-import { ClubName, clubs } from "@/types/club";
+import { ClubName } from "@/types/club";
+import { ClubRow, useClubPicker } from "@/api/clubs";
+import { getClub } from "@/utils/getClub";
 import { useUpdateUserProfile, useUserProfile } from "@/api/profile";
 
 const GOLD = "#F2C94C";
@@ -14,54 +16,6 @@ const BORDER = "rgba(255,255,255,0.08)";
 /* unistyles types `_web` for React Native style keys only, so CSS-only
    properties need a cast. Done once here rather than at every call site. */
 const webInteractive = { cursor: "pointer", transition: "border-color 0.15s ease" } as never;
-
-interface Team {
-  code: ClubName;
-  name: string;
-}
-
-// Display names are the product owner's, not the ones in the clubs map — e.g.
-// "Man Utd" rather than "Man United", "Nott Forest" rather than "Nottingham
-// Forest" — so they are listed explicitly rather than derived.
-const PREMIER_LEAGUE: Team[] = [
-  { code: "ARS", name: "Arsenal" },
-  { code: "AVL", name: "Aston Villa" },
-  { code: "BOU", name: "Bournemouth" },
-  { code: "BRE", name: "Brentford" },
-  { code: "BHA", name: "Brighton" },
-  { code: "CHE", name: "Chelsea" },
-  { code: "COV", name: "Coventry" },
-  { code: "CRY", name: "Crystal Palace" },
-  { code: "EVE", name: "Everton" },
-  { code: "FUL", name: "Fulham" },
-  { code: "HUL", name: "Hull" },
-  { code: "IPS", name: "Ipswich" },
-  { code: "LEE", name: "Leeds" },
-  { code: "LIV", name: "Liverpool" },
-  { code: "MCI", name: "Man City" },
-  { code: "MUN", name: "Man Utd" },
-  { code: "NEW", name: "Newcastle" },
-  { code: "NFO", name: "Nott Forest" },
-  { code: "SUN", name: "Sunderland" },
-  { code: "TOT", name: "Tottenham" },
-];
-
-/* The Championship clubs the app actually knows about. `fan_of` is a database
-   enum, so only clubs in that enum can be stored — these nine are what it holds.
-   The other ~15 real Championship sides (QPR, Millwall, Norwich, Cardiff …) are
-   absent by omission, not by choice: adding one means a migration plus brand
-   colours. Anyone supporting those picks "Intet hold" for now. */
-const CHAMPIONSHIP: Team[] = [
-  { code: "BUR", name: "Burnley" },
-  { code: "LEI", name: "Leicester" },
-  { code: "LUT", name: "Luton" },
-  { code: "SHU", name: "Sheffield Utd" },
-  { code: "SOU", name: "Southampton" },
-  { code: "STO", name: "Stoke" },
-  { code: "WAT", name: "Watford" },
-  { code: "WHU", name: "West Ham" },
-  { code: "WOL", name: "Wolves" },
-];
 
 const ClubTile = ({
   code,
@@ -78,8 +32,9 @@ const ClubTile = ({
 }) => {
   // Every club is shown by its brand colours (gradient + code) rather than a
   // crest — several clubs have no real badge asset, so this keeps the picker
-  // consistent (the treatment we already used for Coventry & Hull).
-  const club = clubs[code];
+  // consistent (the treatment we already used for Coventry & Hull), and a club
+  // an admin adds needs no artwork to look right.
+  const club = getClub(code);
   const gradient = (club.colors.background ?? ["#2D0539", "#1A0028"]) as [string, string, ...string[]];
   const fg = club.colors.foreground ?? GOLD;
 
@@ -110,7 +65,7 @@ const Section = ({
   onSelect,
 }: {
   title: string;
-  teams: Team[];
+  teams: ClubRow[];
   selected?: ClubName | null;
   tileWidth: DimensionValue;
   onSelect: (code: ClubName) => void;
@@ -133,6 +88,11 @@ export function ClubGrid({ onSelected }: { onSelected?: () => void }) {
   const { width } = useWindowDimensions();
   const { mutateAsync: updateUserProfile } = useUpdateUserProfile();
   const { data: profile } = useUserProfile();
+
+  /* The leagues and their clubs come from `public.clubs`, which admins edit in
+     the dashboard — so promoting a club, recolouring one, or adding a side the
+     app never shipped is a backend change, not a release. */
+  const { premierLeague, championship, unassigned, isLoading } = useClubPicker();
 
   // 4 per row on wider viewports, 3 on phones.
   const tileWidth: DimensionValue = width >= 600 ? "23%" : "31%";
@@ -165,13 +125,25 @@ export function ClubGrid({ onSelected }: { onSelected?: () => void }) {
         {hasNoTeam && <Text style={styles.noTeamCheck}>✓</Text>}
       </Pressable>
 
-      <Section title="Premier League" teams={PREMIER_LEAGUE} selected={profile?.fan_of} tileWidth={tileWidth} onSelect={handlePress} />
-      <Section title="Championship" teams={CHAMPIONSHIP} selected={profile?.fan_of} tileWidth={tileWidth} onSelect={handlePress} />
+      {isLoading && <Text style={styles.loading}>Henter hold …</Text>}
+
+      {!!premierLeague.length && (
+        <Section title="Premier League" teams={premierLeague} selected={profile?.fan_of} tileWidth={tileWidth} onSelect={handlePress} />
+      )}
+      {!!championship.length && (
+        <Section title="Championship" teams={championship} selected={profile?.fan_of} tileWidth={tileWidth} onSelect={handlePress} />
+      )}
+      {/* A club an admin added without picking a league would otherwise be
+          invisible here, with nothing on screen to explain why. */}
+      {!!unassigned.length && (
+        <Section title="Øvrige hold" teams={unassigned} selected={profile?.fan_of} tileWidth={tileWidth} onSelect={handlePress} />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  loading: { fontFamily: "Inter", fontSize: 13, color: GRAY, marginBottom: 20 },
   section: { marginBottom: 28 },
   sectionTitle: {
     fontFamily: "InterBold",

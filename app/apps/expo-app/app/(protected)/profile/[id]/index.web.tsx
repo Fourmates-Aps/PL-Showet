@@ -4,7 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { MembersIcon } from "@/components/MembersIcon";
 import { ProfileMatches } from "@/components/profile/ProfileMatches";
 import { FixturesRound, FixturesStats } from "@/types/Fixtures";
-import { clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { useRouteId } from "@/utils/useRouteId";
 import { useSelectSeason } from "@/utils/useSelectSeason";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconPlus, IconX } from "@tabler/icons-react-native";
@@ -99,7 +99,7 @@ export default function ProfileWeb() {
 
   const { data: matches = [] } = useFixturesMatches({ roundNumber, seasonId, userId: id });
 
-  const club = profile?.fan_of && profile.fan_of in clubs ? clubs[profile.fan_of] : null;
+  const club = profile?.fan_of ? getClub(profile.fan_of) : null;
   const profileIsMember = !!profile?.is_member || !!profile?.is_legacy_member;
   const fanLine = club ? `${club.longName}-fan${profile?.fan_since ? ` siden ${profile.fan_since}` : ""}` : null;
 

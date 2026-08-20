@@ -1,11 +1,10 @@
 import { ClubCard } from "@/components/onboarding/ClubCard";
-import { ClubName, clubs as clubsObject } from "@/types/club";
+import { ClubName } from "@/types/club";
 import { StyleProp, View, ViewStyle } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { objectEntries } from "@/utils/objectEntries";
+import { useClubPicker } from "@/api/clubs";
+import { getClub } from "@/utils/getClub";
 import { useUpdateUserProfile } from "@/api/profile";
-
-const clubs = objectEntries(clubsObject);
 
 interface SelectClubProps {
   style?: StyleProp<ViewStyle>;
@@ -15,6 +14,12 @@ interface SelectClubProps {
 export const SelectClub = ({ style, onPress }: SelectClubProps) => {
   const { mutateAsync: updateUserProfile } = useUpdateUserProfile();
 
+  /* The club list is admin-managed, so it comes from the database rather than a
+     hardcoded map. Retired clubs are hidden from the picker but keep working
+     everywhere else, so nobody who already supports one loses their badge. */
+  const { premierLeague, championship, unassigned } = useClubPicker();
+  const clubs = [...premierLeague, ...championship, ...unassigned];
+
   const handlePress = async (fan_of: ClubName) => {
     await updateUserProfile({ fan_of });
     onPress?.();
@@ -22,8 +27,8 @@ export const SelectClub = ({ style, onPress }: SelectClubProps) => {
 
   return (
     <View style={[styles.container, style]}>
-      {clubs.map(([shortName, club]) => (
-        <ClubCard club={club} code={shortName} key={shortName} onPress={() => handlePress(shortName)} />
+      {clubs.map(({ code }) => (
+        <ClubCard club={getClub(code)} code={code} key={code} onPress={() => handlePress(code)} />
       ))}
     </View>
   );

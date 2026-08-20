@@ -2,7 +2,6 @@ import { NumberProp } from "react-native-svg";
 import * as colors from "../theme/color/core";
 import { LinearGradientProps } from "expo-linear-gradient";
 import { ImageSourcePropType } from "react-native";
-import { Enums } from "auth/supabase/database.types";
 
 type ClubColor = {
   backgroundOpacity?: NumberProp;
@@ -15,7 +14,17 @@ type ClubColor = {
   submission?: string;
 };
 
-export type ClubName = Enums<"Club">;
+/**
+ * A club's three-letter code.
+ *
+ * This used to be the `Club` Postgres enum, which made the set of clubs closed
+ * and every addition a migration plus an app release. Clubs are now rows in
+ * `public.clubs` that admins manage themselves, so the set is open and the code
+ * is plain text — `profiles.fan_of` is a text column with a foreign key to that
+ * table. Look codes up through `getClub`, which handles ones this build has
+ * never heard of.
+ */
+export type ClubName = string;
 
 export type Club = {
   name: string;
@@ -23,7 +32,8 @@ export type Club = {
   id: number;
   databaseId: string;
   colors: ClubColor;
-  logo: ImageSourcePropType;
+  /** Bundled crest. Absent for clubs added after this build shipped. */
+  logo?: ImageSourcePropType;
 };
 
 // UI-only aliases: the fixtures API sometimes returns a different short code

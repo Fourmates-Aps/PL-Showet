@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { clubName, clubNames } from '@/utils/club';
+import { getClubs } from '@/lib/clubs';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey =
@@ -42,9 +42,11 @@ export async function GET() {
 
     const byClub = new Map((data ?? []).map((r: { club: string; image: string | null }) => [r.club, r.image]));
 
-    const clubs: TravelBackground[] = Object.keys(clubNames)
-      .sort((a, b) => clubName(a).localeCompare(clubName(b)))
-      .map((code) => ({ club: code, name: clubName(code), image: byClub.get(code) ?? null }));
+    /* The club list comes from the clubs table, so a club an admin adds gets a
+       background slot here without a code change. */
+    const clubs: TravelBackground[] = (await getClubs())
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ code, name }) => ({ club: code, name, image: byClub.get(code) ?? null }));
 
     return NextResponse.json({ success: true, data: { clubs } satisfies TravelBackgroundsResponse });
   } catch (error) {

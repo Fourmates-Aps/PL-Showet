@@ -32,6 +32,54 @@ export type Database = {
         }
         Relationships: []
       }
+      clubs: {
+        Row: {
+          active: boolean
+          background_from: string
+          background_opacity: number | null
+          background_to: string
+          code: string
+          created_at: string
+          foreground: string
+          league: string | null
+          long_name: string
+          name: string
+          sort_order: number
+          submission: string | null
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          background_from: string
+          background_opacity?: number | null
+          background_to: string
+          code: string
+          created_at?: string
+          foreground: string
+          league?: string | null
+          long_name: string
+          name: string
+          sort_order?: number
+          submission?: string | null
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          background_from?: string
+          background_opacity?: number | null
+          background_to?: string
+          code?: string
+          created_at?: string
+          foreground?: string
+          league?: string | null
+          long_name?: string
+          name?: string
+          sort_order?: number
+          submission?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       collections: {
         Row: {
           blurhash: string | null
@@ -910,7 +958,7 @@ export type Database = {
           birth_year: number | null
           created_at: string | null
           email: string | null
-          fan_of: Database["public"]["Enums"]["Club"] | null
+          fan_of: string | null
           fan_since: number | null
           followers: number
           following: number
@@ -929,7 +977,7 @@ export type Database = {
           birth_year?: number | null
           created_at?: string | null
           email?: string | null
-          fan_of?: Database["public"]["Enums"]["Club"] | null
+          fan_of?: string | null
           fan_since?: number | null
           followers?: number
           following?: number
@@ -948,7 +996,7 @@ export type Database = {
           birth_year?: number | null
           created_at?: string | null
           email?: string | null
-          fan_of?: Database["public"]["Enums"]["Club"] | null
+          fan_of?: string | null
           fan_since?: number | null
           followers?: number
           following?: number

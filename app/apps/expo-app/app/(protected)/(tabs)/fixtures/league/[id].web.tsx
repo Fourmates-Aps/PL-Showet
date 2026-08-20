@@ -29,7 +29,7 @@ import {
 import { useUserProfileId } from "@/api/profile";
 import { Avatar } from "@/components/Avatar";
 import { showToast } from "@/components/Toast";
-import { ClubName, clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { FixturesLeagueMember } from "@/types/Fixtures";
 import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
 import { wait } from "@/utils/wait";
@@ -45,7 +45,7 @@ const RED = "#F87171";
 
 type LeagueView = "overall" | "round";
 
-const clubName = (fanOf?: string | null) => (fanOf ? clubs[fanOf as ClubName]?.name : undefined);
+const clubName = (fanOf?: string | null) => (fanOf ? getClub(fanOf).name : undefined);
 
 // ── Leaderboard row ──────────────────────────────────────────────────────────
 const LeaderRow = ({
@@ -156,7 +156,13 @@ export default function LeagueWeb() {
   const { data: roundLeague, isLoading: roundLoading } = useFixturesLeagueRound({ leagueId: id, seasonId, roundNumber });
 
   const league = view === "overall" ? overallLeague : roundLeague;
-  const loading = view === "overall" ? overallLoading : roundLoading;
+  /* A React Query hook that is *disabled* reports isLoading === false — the same
+     as one that finished and found nothing. Both league queries are disabled
+     until the season and round resolve, so without the first clause below the
+     screen renders "Ingen liga fundet" on every load before flipping to the
+     table, and sticks there for good if the seasons request ever fails. */
+  const resolving = !seasonId || !roundNumber;
+  const loading = resolving || (view === "overall" ? overallLoading : roundLoading);
 
   const members = useMemo(() => league?.members ?? [], [league]);
   const meMember = members.find((m) => m.user_id === userId);

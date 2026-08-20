@@ -46,6 +46,9 @@ type ContentQueryKey =
 type ConfigQueryKey =
   'config';
 
+type ClubQueryKey =
+  'clubs';
+
 type NotificationQueryKey =
   'notifications';
 
@@ -65,6 +68,7 @@ export type QueryKey = [
   ProfileQueryKey |
   ContentQueryKey |
   ConfigQueryKey |
+  ClubQueryKey |
   NotificationQueryKey |
   MembershipQueryKey |
   TravelQueryKey,

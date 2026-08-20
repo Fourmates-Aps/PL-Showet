@@ -7,7 +7,8 @@ import { usePublicNextRound } from '@/api/fixtures';
 import { Background } from '@/components/fixtures/Background';
 import { Time } from '@/components/fixtures/Time';
 import { getWeekdayTitle } from '@/components/fixtures/getWeekdayTitle';
-import { Club, clubs, resolveClubCode } from '@/types/club';
+import { resolveClubCode } from '@/types/club';
+import { getClub } from '@/utils/getClub';
 import { FixturesMatch } from '@/types/Fixtures';
 
 const goToAuth = () => router.push('/auth');
@@ -30,8 +31,7 @@ const groupByMatchday = (matches: FixturesMatch[]): Matchday[] => {
 
 const TeamHalf = ({ code, isHome }: { code: string; isHome: boolean }) => {
   const displayCode = resolveClubCode(code);
-  const club = clubs[displayCode] as Club | undefined;
-  const color = club?.colors.foreground ?? '#FAF9FB';
+  const color = getClub(displayCode).colors.foreground;
   return (
     <Background shortName={displayCode} isHome={isHome}>
       <Text style={[styles.code, { color }]} numberOfLines={1}>

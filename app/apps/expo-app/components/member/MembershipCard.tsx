@@ -7,7 +7,7 @@ import QRCode from "react-native-qrcode-svg";
 import { StyleSheet } from "react-native-unistyles";
 import { Text } from "@/components/text/Text";
 import { useClubBackgrounds } from "@/api/clubBackgrounds";
-import { clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { Profile } from "@/types/Profile";
 
 /* Digital PL Klubben membership card — "MEDLEMSKORT" title, a spinning gold seal
@@ -56,7 +56,7 @@ interface MembershipCardProps {
 export const MembershipCard = ({ profile, backgroundImage, showQr = true }: MembershipCardProps) => {
   const name = profile.full_name || profile.public_name || "Medlem";
   const memberNumber = memberNumberFor(profile.id);
-  const fanClub = profile.fan_of ? clubs[profile.fan_of as keyof typeof clubs] : null;
+  const fanClub = profile.fan_of ? getClub(profile.fan_of) : null;
 
   const { data: backgrounds } = useClubBackgrounds();
   const bgImage = backgroundImage ?? (profile.fan_of ? backgrounds?.[profile.fan_of] : null) ?? null;

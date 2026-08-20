@@ -7,6 +7,7 @@ import { useSelector } from "@/redux";
 import { userSelectors } from "@/redux/user.slice";
 import { imports } from "@/theme/font/family";
 import { useConfig } from "@/utils/useConfig";
+import { useClubs } from "@/api/clubs";
 import { ThemeProvider } from "@react-navigation/native";
 import Constants from "expo-constants";
 import { useFonts } from "expo-font";
@@ -52,6 +53,13 @@ export default Sentry.wrap(function RootLayout() {
 
 const Layout = () => {
   useNotificationObserver();
+
+  /* Clubs are admin-managed rows now, not a hardcoded map. Loading them once
+     here primes the cache that `getClub` reads synchronously, so every fixture
+     row, league table and badge below can keep asking for colours mid-render
+     without awaiting anything. Until it lands they fall back to the colours
+     bundled with this build, so nothing waits and nothing flashes empty. */
+  useClubs();
   // Web: reload once when a newer build is deployed (stale-cache safety net).
   useBuildVersionReload();
 

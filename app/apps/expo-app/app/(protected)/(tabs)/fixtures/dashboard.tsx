@@ -5,7 +5,7 @@ import { IconTrophy } from "@tabler/icons-react-native";
 import { useFixturesActiveSeasonId, useFixturesDashboard, useFixturesLifetimeStats, useFixturesStats } from "@/api/fixtures";
 import { useUserProfile, useUserProfileId } from "@/api/profile";
 import { useRoundNumber } from "@/utils/useRoundNumber";
-import { ClubName, clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 
 const PANEL = "#1C1625";
 const GOLD = "#F2C94C";
@@ -57,7 +57,7 @@ export default function FixturesDashboard() {
   const current = stats?.find((s) => s.round_number === roundNumber) ?? stats?.at(-1);
 
   const overallRank = current?.overall_rank;
-  const clubLabel = dashboard?.fanOf ? clubs[dashboard.fanOf as ClubName]?.name : undefined;
+  const clubLabel = dashboard?.fanOf ? getClub(dashboard.fanOf).name : undefined;
 
   const pletskud = lifetime?.correct_results ?? 0;
   const outcomePct =

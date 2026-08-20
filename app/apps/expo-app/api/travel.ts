@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { matchEnglishClub, PREMIER_LEAGUE_CODES } from "@/utils/matchClubByName";
+import { isPremierLeagueClub, matchEnglishClub } from "@/utils/matchClubByName";
 
 export type TravelLeague = "premier-league" | "championship" | "cups";
 
@@ -108,7 +108,7 @@ const mapFeedItem = (item: FeedItem): TravelDeal | null => {
   const clubCode = homeCode ?? awayCode;
   if (!clubCode) return null; // not an English-club trip — drop it
 
-  const league: TravelLeague = isCupCompetition(item.name) ? "cups" : PREMIER_LEAGUE_CODES.has(clubCode) ? "premier-league" : "championship";
+  const league: TravelLeague = isCupCompetition(item.name) ? "cups" : isPremierLeagueClub(clubCode) ? "premier-league" : "championship";
   const competition = competitionTag(item.name) ?? (league === "premier-league" ? "Premier League" : league === "cups" ? "Cup" : "Championship");
 
   return {

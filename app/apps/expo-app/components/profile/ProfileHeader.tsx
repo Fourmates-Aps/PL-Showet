@@ -2,7 +2,7 @@ import { useProfile } from "@/api/profile";
 import { Avatar } from "@/components/Avatar";
 import { Row } from "@/components/Row";
 import { Text } from "@/components/text/Text";
-import { clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { isAndroid } from "@/utils/isIOS";
 import { Link } from "expo-router";
 import { View } from "react-native";
@@ -27,7 +27,7 @@ export function ProfileHeader({ id, isAccountRoute, children }: ProfileHeaderPro
   };
 
   const shouldDisplayFanOf = !!data?.fan_of;
-  const fanOf = data?.fan_of ? clubs[data?.fan_of].longName : "";
+  const fanOf = data?.fan_of ? getClub(data.fan_of).longName : "";
   const fanSince = data?.fan_of && data?.fan_since ? `-fan siden ${data.fan_since}` : "-fan";
 
   const following = data?.following ?? 0;

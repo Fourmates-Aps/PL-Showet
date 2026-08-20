@@ -36,7 +36,8 @@ import {
   IconBrandGithub,
   IconReportAnalytics,
   IconTrophy,
-  IconGift
+  IconGift,
+  IconShirtSport
 } from '@tabler/icons-react';
 
 export type Icon = React.ComponentType<IconProps>;
@@ -79,4 +80,5 @@ export const Icons = {
   bell: IconBell,
   trophy: IconTrophy,
   gift: IconGift,
+  shirt: IconShirtSport,
 };

@@ -1,7 +1,7 @@
 import { auth } from '@clerk/nextjs/server';
 import { createClient } from '@supabase/supabase-js';
 import { NextResponse } from 'next/server';
-import { clubName } from '@/utils/club';
+import { getClubMap } from '@/lib/clubs';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseServiceKey =
@@ -68,10 +68,15 @@ export async function GET() {
     );
     const totalFans = rows.reduce((acc, r) => acc + (r.total_profiles ?? 0), 0);
 
+    // Names come from the clubs table admins edit, so renaming a club here renames
+    // it in the app too. A profile pointing at a club that no longer exists keeps
+    // its raw code rather than disappearing from the breakdown.
+    const clubsByCode = await getClubMap();
+
     const teams: TeamStat[] = rows
       .map((r) => ({
         club: r.club,
-        name: clubName(r.club),
+        name: clubsByCode.get(r.club)?.name ?? r.club,
         count: r.total_profiles ?? 0,
         pct: totalFans > 0 ? (r.total_profiles ?? 0) / totalFans : 0
       }))

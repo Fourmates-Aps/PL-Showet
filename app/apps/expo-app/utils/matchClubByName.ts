@@ -1,4 +1,5 @@
 import { Club, ClubName, clubs } from "@/types/club";
+import { getCachedClubRows } from "@/utils/clubCache";
 
 /**
  * Resolve a free-text team name from the Travel Sense feed (e.g. "Liverpool FC",
@@ -41,10 +42,20 @@ const ALIASES: Record<string, ClubName> = {
 // recognised English side is one of these drops out.
 const TRAVEL_EXCLUDED_CODES = new Set<ClubName>(["STO", "WAT", "SHU", "BUR"]);
 
-// code → normalized candidate strings, built once.
-const CANDIDATES: { code: ClubName; cand: string }[] = (() => {
-  const out: { code: ClubName; cand: string }[] = [];
-  (Object.entries(clubs) as [ClubName, Club][]).forEach(([code, club]) => {
+/* code → normalized candidate strings.
+ *
+ * Built from the admin-managed club list once it has loaded, so a club added in
+ * the backend starts matching trips without an app release; until then, from the
+ * bundled map. Rebuilt only when that list actually changes — this runs per
+ * feed item, and re-normalising every club name each time would be wasteful. */
+type Candidate = { code: ClubName; cand: string };
+
+let candidateCache: Candidate[] | null = null;
+let candidateSource: unknown = null;
+
+const buildCandidates = (entries: [ClubName, Pick<Club, "name" | "longName">][]): Candidate[] => {
+  const out: Candidate[] = [];
+  entries.forEach(([code, club]) => {
     if (TRAVEL_EXCLUDED_CODES.has(code)) return;
     for (const cand of new Set([normalize(club.name), normalize(club.longName)])) {
       if (cand.length >= 3) out.push({ code, cand });
@@ -52,12 +63,25 @@ const CANDIDATES: { code: ClubName; cand: string }[] = (() => {
   });
   // Longest candidate first so "manchester united" wins over any shorter prefix.
   return out.sort((a, b) => b.cand.length - a.cand.length);
-})();
+};
 
-/** English clubs currently in the Premier League. Update each season (promotion/relegation). 2026/27.
- *  Changed from 2025/26: relegated BUR, WHU, WOL → Championship; promoted COV, HUL, IPS → Premier League.
- *  (Verified against the Travel Sense feed fixtures, which have no league field of their own.) */
-export const PREMIER_LEAGUE_CODES: ReadonlySet<ClubName> = new Set<ClubName>([
+const getCandidates = (): Candidate[] => {
+  const rows = getCachedClubRows();
+  if (candidateCache && candidateSource === rows) return candidateCache;
+
+  candidateSource = rows;
+  candidateCache = rows
+    ? buildCandidates(rows.map((row) => [row.code, { name: row.name, longName: row.long_name }]))
+    : buildCandidates(Object.entries(clubs) as [ClubName, Club][]);
+
+  return candidateCache;
+};
+
+/** Fallback for which English clubs are in the Premier League, used only until
+ *  the clubs table has loaded — after that, `clubs.league` decides, so
+ *  promotion and relegation is an admin edit rather than a code change.
+ *  Snapshot of 2026/27; the Travel Sense feed carries no league field of its own. */
+const PREMIER_LEAGUE_FALLBACK: ReadonlySet<ClubName> = new Set<ClubName>([
   "ARS",
   "AVL",
   "BOU",
@@ -80,6 +104,13 @@ export const PREMIER_LEAGUE_CODES: ReadonlySet<ClubName> = new Set<ClubName>([
   "TOT",
 ]);
 
+/** Is this club in the Premier League? Answers from the clubs table when loaded. */
+export const isPremierLeagueClub = (code: ClubName): boolean => {
+  const row = getCachedClubRows()?.find((c) => c.code === code);
+  if (row) return row.league === "premier_league";
+  return PREMIER_LEAGUE_FALLBACK.has(code);
+};
+
 export const matchEnglishClub = (name: string | null | undefined): ClubName | null => {
   if (!name) return null;
   const q = normalize(name);
@@ -88,10 +119,10 @@ export const matchEnglishClub = (name: string | null | undefined): ClubName | nu
   if (ALIASES[q]) return TRAVEL_EXCLUDED_CODES.has(ALIASES[q]) ? null : ALIASES[q];
 
   // Exact match first, then word-boundary prefix in either direction.
-  for (const { code, cand } of CANDIDATES) {
+  for (const { code, cand } of getCandidates()) {
     if (cand === q) return code;
   }
-  for (const { code, cand } of CANDIDATES) {
+  for (const { code, cand } of getCandidates()) {
     if (q.startsWith(cand + " ") || cand.startsWith(q + " ")) return code;
   }
   return null;

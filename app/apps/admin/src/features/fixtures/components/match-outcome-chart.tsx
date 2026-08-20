@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { PieChart, Pie, Cell } from 'recharts';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { clubColors } from '@/utils/club';
+import { useClubColor } from '@/hooks/use-clubs';
 
 type Props = {
   matchId: string;
-  home: keyof typeof clubColors;
-  away: keyof typeof clubColors;
+  home: string;
+  away: string;
 };
 
 type OutcomeDatum = { label: string; key: 'home_win' | 'draw' | 'away_win'; count: number };
@@ -24,10 +24,11 @@ export default function MatchOutcomeChart({ matchId, home, away }: Props) {
   const [data, setData] = useState<OutcomeDatum[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const clubColor = useClubColor();
   const colors: Record<OutcomeDatum['key'], string> = {
-    home_win: clubColors[home],
+    home_win: clubColor(home),
     draw: 'gray',
-    away_win: clubColors[away]
+    away_win: clubColor(away)
   };
 
   useEffect(() => {

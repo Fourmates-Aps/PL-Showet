@@ -2,7 +2,7 @@ import { Text } from "@/components/text/Text";
 import { avatar } from "@/theme/dimension/avatar";
 import { spacing } from "@/theme/spacing";
 import { Follower } from "@/types/Profile";
-import { ClubName, clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { LegendList } from "@legendapp/list";
 import { router } from "expo-router";
 import { StyleProp, TouchableOpacity, View, ViewStyle } from "react-native";
@@ -58,7 +58,7 @@ export const ProfilesList = ({ data, expectedNumberOfItems = 5, loading: isLoadi
                   <Text numberOfLines={1} variant="bold" loading={isLoading} skeletonProps={{ width: "medium" }}>
                     {public_name}
                   </Text>
-                  {fan_of && <Text numberOfLines={1}>{clubs[fan_of as ClubName].longName}</Text>}
+                  {fan_of && <Text numberOfLines={1}>{getClub(fan_of).longName}</Text>}
                   {isLoading && (
                     <Text numberOfLines={1} loading={true} skeletonProps={{ width: "small" }}>
                       Loading..

@@ -11,12 +11,13 @@ import {
 } from '@/components/ui/card';
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
-import { clubColors } from '@/utils/club';
+import { useClubColor } from '@/hooks/use-clubs';
 import type { TeamStat } from '@/lib/members';
 
-const FALLBACK = '#6b7280';
 
 export function TeamsChart({ teams, totalFans }: { teams: TeamStat[]; totalFans: number }) {
+  const clubColor = useClubColor();
+
   const chartConfig = React.useMemo(() => {
     const cfg: ChartConfig = { count: { label: 'Fans' } };
     for (const t of teams) cfg[t.club] = { label: t.name };
@@ -29,9 +30,10 @@ export function TeamsChart({ teams, totalFans }: { teams: TeamStat[]; totalFans:
         club: t.club,
         name: t.name,
         count: t.count,
-        fill: clubColors[t.club as keyof typeof clubColors] ?? FALLBACK
+        fill: clubColor(t.club)
       })),
-    [teams]
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clubColor is rebuilt each render; the club list it closes over is what matters.
+    [teams, clubColor]
   );
 
   return (
@@ -78,7 +80,7 @@ export function TeamsChart({ teams, totalFans }: { teams: TeamStat[]; totalFans:
 
         <div className='flex flex-1 flex-col gap-1'>
           {teams.slice(0, 8).map((t, i) => {
-            const color = clubColors[t.club as keyof typeof clubColors] ?? FALLBACK;
+            const color = clubColor(t.club);
             return (
               <div
                 key={t.club}

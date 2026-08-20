@@ -86,6 +86,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Teams',
+    url: '/dashboard/clubs',
+    icon: 'shirt',
+    shortcut: ['n', 't'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Fixtures',
     url: '/dashboard/fixtures',
     icon: 'trophy',

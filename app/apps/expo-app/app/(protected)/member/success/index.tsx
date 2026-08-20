@@ -10,7 +10,7 @@ import { Reveal, RevealText } from "@/components/Reveal";
 import { Screen } from "@/components/Screen";
 import { icon } from "@/theme/dimension/icon";
 import { motion } from "@/theme/motion";
-import { clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { isWeb } from "@/utils/isIOS";
 import { wait } from "@/utils/wait";
 import { router } from "expo-router";
@@ -26,7 +26,7 @@ const AVATAR_DELAY = BASE_DELAY + motion.duration.text.staggerDelay * 2 + 600;
 
 export default function Success() {
   const { data, isLoading } = useUserProfile();
-  const club = data?.fan_of && data.fan_of in clubs ? clubs[data.fan_of] : null;
+  const club = data?.fan_of ? getClub(data.fan_of) : null;
 
   const animatedGrowth = useSharedValue(0);
   const confettiRef = useRef<ConfettiMethods>(null);

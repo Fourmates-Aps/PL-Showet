@@ -19,7 +19,7 @@ import {
   ChartTooltipContent
 } from '@/components/ui/chart';
 import { useQuery } from '@tanstack/react-query';
-import { clubColors } from '@/utils/club';
+import { useClubColor } from '@/hooks/use-clubs';
 
 const SEGMENTS = ['members', 'legacy'] as const;
 
@@ -72,6 +72,7 @@ function useTotalUsers() {
 export default function FanOf() {
   const { data } = useFanOf();
   const { data: totalUsers } = useTotalUsers();
+  const clubColor = useClubColor();
 
   return (
     <Card className='@container/card'>
@@ -121,7 +122,7 @@ export default function FanOf() {
               data={data?.map((item) => ({
                 ...item,
                 // fill: `url(#fill${item.browser})`
-                fill: clubColors[item.club as keyof typeof clubColors],
+                fill: clubColor(item.club),
               }))}
               dataKey='total_profiles'
               nameKey='club'

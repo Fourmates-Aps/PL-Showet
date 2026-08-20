@@ -1,6 +1,5 @@
 import { MatchPredictionStats, useMatchPredictionStats } from "@/api/fixtures";
 import { FixturesMatch } from "@/types/Fixtures";
-import { didMatchStart } from "@/utils/didMatchStart";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 
@@ -51,28 +50,30 @@ const Bar = ({ label, percentage }: { label: string; percentage: number }) => (
  * flow — and the request is never made for them, because the server would
  * refuse it anyway (get_match_prediction_stats).
  *
- * Hidden entirely before kick-off: the server will not answer for a match that
- * has not started, so that people cannot copy the popular answer before the
- * deadline.
+ * Visible at all times, including before kick-off (client decision, Aug 2026).
+ * The trade-off was raised and accepted: a member can see the popular pick while
+ * their own guess is still editable. Only counts are exposed — never who guessed
+ * what — so individual predictions stay protected by RLS as before.
  */
 export const MatchStats = ({ match }: MatchStatsProps) => {
   const isMember = useIsMember();
   const subscribe = useSubscribe();
-  const hasStarted = didMatchStart(match);
 
   const { data: stats } = useMatchPredictionStats({
     matchId: match.id,
-    enabled: hasStarted && isMember,
+    enabled: isMember,
   });
-
-  if (!hasStarted) return null;
 
   if (!isMember) {
     return <MatchStatsLocked onPress={() => subscribe({ source: "fixtures_match_stats" })} />;
   }
 
-  // No predictions yet is not worth a row of zeroes.
-  if (!stats || stats.total === 0) return null;
+  /* Nobody has predicted this match yet. Now that the stats are meant to be
+     visible at all times, rendering nothing reads as a broken feature — say so
+     instead. Bars of 0% would be worse: they imply real votes. */
+  if (!stats || stats.total === 0) {
+    return <Text style={styles.empty}>Ingen bud på denne kamp endnu</Text>;
+  }
 
   return <MatchStatsView stats={stats} />;
 };
@@ -160,6 +161,11 @@ const styles = StyleSheet.create((theme) => ({
     gap: theme.spacing.core["50"],
     paddingTop: theme.spacing.core["50"],
     _web: { cursor: "pointer" as never },
+  },
+  empty: {
+    fontSize: theme.font.size[2],
+    color: theme.color.foreground.tertiary,
+    paddingTop: theme.spacing.core["50"],
   },
   lockedText: {
     fontSize: theme.font.size[2],

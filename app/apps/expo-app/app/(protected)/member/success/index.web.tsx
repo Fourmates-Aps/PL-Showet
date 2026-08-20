@@ -2,7 +2,7 @@ import { useUserProfile } from "@/api/profile";
 import { Avatar } from "@/components/Avatar";
 import { Confetti } from "@/components/confetti/Confetti";
 import { MembersIcon } from "@/components/MembersIcon";
-import { clubs } from "@/types/club";
+import { getClub } from "@/utils/getClub";
 import { IconCheck } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import { useEffect, useRef } from "react";
@@ -28,7 +28,7 @@ const PERKS = [
  */
 export default function SuccessWeb() {
   const { data, isLoading } = useUserProfile();
-  const club = data?.fan_of && data.fan_of in clubs ? clubs[data.fan_of] : null;
+  const club = data?.fan_of ? getClub(data.fan_of) : null;
   const confettiRef = useRef<ConfettiMethods>(null);
 
   useEffect(() => {

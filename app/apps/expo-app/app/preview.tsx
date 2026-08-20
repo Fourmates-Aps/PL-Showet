@@ -119,7 +119,7 @@ export default function Preview() {
         </View>
       </Section>
 
-      <Section n={4} title="Stats under kampen — medlem" note="Vises først når kampen er gået i gang.">
+      <Section n={4} title="Stats under kampen — medlem" note="Vises altid — også før kampstart.">
         <View style={local.statsWrap}>
           <MatchStatsView stats={{ total: 147, homeWins: 91, draws: 28, awayWins: 28, top: { home: 2, away: 1, count: 39 } }} />
         </View>
