@@ -5,13 +5,14 @@ import { MembersIcon } from "@/components/MembersIcon";
 import { ProfileMatches } from "@/components/profile/ProfileMatches";
 import { FixturesRound, FixturesStats } from "@/types/Fixtures";
 import { getClub } from "@/utils/getClub";
+import { ClubBox } from "@/components/ClubBox";
 import { useRouteId } from "@/utils/useRouteId";
 import { useSelectSeason } from "@/utils/useSelectSeason";
 import { IconArrowLeft, IconArrowRight, IconCheck, IconPlus, IconX } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only branded screen uses RN primitives + Text directly, matching the sibling account/success/landing web screens.
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
 const DARK = "#0E0A16";
@@ -144,7 +145,7 @@ export default function ProfileWeb() {
 
         {!!fanLine && (
           <View style={styles.fanBadge}>
-            {!!club?.logo && <Image source={club.logo} style={styles.fanCrest} resizeMode="contain" />}
+            {!!profile?.fan_of && <ClubBox code={profile.fan_of} size={24} />}
             <Text style={styles.fanText}>{fanLine}</Text>
           </View>
         )}
@@ -307,11 +308,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(242,201,76,0.28)",
     borderRadius: 999,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
+    paddingVertical: 5,
+    paddingLeft: 5,
+    paddingRight: 14,
     marginBottom: 20,
   },
-  fanCrest: { width: 16, height: 16 },
   fanText: { fontFamily: "InterSemiBold", fontSize: 12.5, letterSpacing: 0.3, color: GOLD },
 
   followerRow: {

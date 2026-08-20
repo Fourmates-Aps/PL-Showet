@@ -30,6 +30,16 @@ import Head from "expo-router/head";
 import { styles as fixtureStyles } from "@/components/fixtures/Fixture";
 import { MatchStatsLocked, MatchStatsView } from "@/components/fixtures/MatchStats";
 import { Label } from "@/components/Label";
+import { ClubBox } from "@/components/ClubBox";
+
+/* Includes Hull, which has no badge file — the case the boxes exist for. */
+const FAN_BADGES = [
+  { code: "ARS", name: "Arsenal" },
+  { code: "LIV", name: "Liverpool" },
+  { code: "MUN", name: "Manchester United" },
+  { code: "TOT", name: "Tottenham Hotspur" },
+  { code: "HUL", name: "Hull City" },
+];
 
 const GOLD = "#F2C94C";
 const GRAY = "#9CA3AF";
@@ -131,6 +141,21 @@ export default function Preview() {
         </View>
       </Section>
 
+      <Section
+        n={6}
+        title="Favorithold på profilen"
+        note="Holdboksen fra holdvælgeren i stedet for et klublogo. Farverne hentes fra backend, så et farveskift slår igennem her."
+      >
+        <View style={local.badgeRow}>
+          {FAN_BADGES.map(({ code, name }) => (
+            <View key={code} style={local.fanBadge}>
+              <ClubBox code={code} size={24} />
+              <Text style={local.fanText}>{name}-fan siden 2019</Text>
+            </View>
+          ))}
+        </View>
+      </Section>
+
       <Text style={local.footer}>
         Ramme, label og stats er de rigtige komponenter. Holdrækkerne i kortene er forenklede — det rigtige kampkort kræver kampdata.
       </Text>
@@ -139,6 +164,20 @@ export default function Preview() {
 }
 
 const local = StyleSheet.create({
+  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  fanBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "rgba(242,201,76,0.10)",
+    borderWidth: 1,
+    borderColor: "rgba(242,201,76,0.28)",
+    borderRadius: 999,
+    paddingVertical: 5,
+    paddingLeft: 5,
+    paddingRight: 14,
+  },
+  fanText: { fontFamily: "InterSemiBold", fontSize: 12.5, letterSpacing: 0.3, color: GOLD },
   page: { flex: 1, backgroundColor: "#0E0A16" },
   content: { padding: 24, paddingBottom: 64, maxWidth: 640, width: "100%", _web: { marginHorizontal: "auto" as never } },
 
