@@ -28,7 +28,8 @@ import { StyleSheet } from "react-native-unistyles";
 import { useLocalSearchParams } from "expo-router";
 import Head from "expo-router/head";
 import { styles as fixtureStyles } from "@/components/fixtures/Fixture";
-import { MatchStatsLocked, MatchStatsView } from "@/components/fixtures/MatchStats";
+import { MatchStats, MatchStatsLocked, MatchStatsView } from "@/components/fixtures/MatchStats";
+import { FixturesMatch } from "@/types/Fixtures";
 import { Label } from "@/components/Label";
 import { ClubBox } from "@/components/ClubBox";
 
@@ -40,6 +41,10 @@ const FAN_BADGES = [
   { code: "TOT", name: "Tottenham Hotspur" },
   { code: "HUL", name: "Hull City" },
 ];
+
+/* Enough of a match for MatchStats to ask for a round. Signed out, the panel
+   shows the membership prompt — which is exactly the free-user path. */
+const DEMO_MATCH = { id: "demo", season_id: "demo-season", round_number: 1 } as unknown as FixturesMatch;
 
 const GOLD = "#F2C94C";
 const GRAY = "#9CA3AF";
@@ -129,20 +134,26 @@ export default function Preview() {
         </View>
       </Section>
 
-      <Section n={4} title="Stats under kampen — medlem" note="Vises altid — også før kampstart.">
+      <Section n={4} title="Stats foldes ud med pilen" note="Lukket som standard — klik på pilen for at folde ud.">
+        <View style={local.statsWrap}>
+          <MatchStats match={DEMO_MATCH} />
+        </View>
+      </Section>
+
+      <Section n={5} title="Stats under kampen — medlem" note="Sådan ser det ud, når pilen er foldet ud.">
         <View style={local.statsWrap}>
           <MatchStatsView stats={{ total: 147, homeWins: 91, draws: 28, awayWins: 28, top: { home: 2, away: 1, count: 39 } }} />
         </View>
       </Section>
 
-      <Section n={5} title="Stats — gratis bruger" note="Klik åbner medlemskab.">
+      <Section n={6} title="Stats — gratis bruger" note="Klik åbner medlemskab.">
         <View style={local.statsWrap}>
           <MatchStatsLocked onPress={() => {}} />
         </View>
       </Section>
 
       <Section
-        n={6}
+        n={7}
         title="Favorithold på profilen"
         note="Holdboksen fra holdvælgeren i stedet for et klublogo. Farverne hentes fra backend, så et farveskift slår igennem her."
       >

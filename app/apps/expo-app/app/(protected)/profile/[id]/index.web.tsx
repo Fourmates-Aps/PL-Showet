@@ -4,7 +4,6 @@ import { Avatar } from "@/components/Avatar";
 import { MembersIcon } from "@/components/MembersIcon";
 import { ProfileMatches } from "@/components/profile/ProfileMatches";
 import { FixturesRound, FixturesStats } from "@/types/Fixtures";
-import { getClub } from "@/utils/getClub";
 import { ClubBox } from "@/components/ClubBox";
 import { useRouteId } from "@/utils/useRouteId";
 import { useSelectSeason } from "@/utils/useSelectSeason";
@@ -21,7 +20,6 @@ const GOLD = "#F2C94C";
 const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
 const BORDER = "rgba(255,255,255,0.08)";
-const GOLD_SOFT = "rgba(242,201,76,0.12)";
 
 /** Mirrors StatsOverview.getStats — resolve the stat row for the selected round,
  * falling back to the next round when the newest one has no data yet. */
@@ -66,12 +64,12 @@ function FollowPill({ profileId }: { profileId: string | null }) {
   );
 }
 
-const StatTile = ({ value, label }: { value: string; label: string }) => (
-  <View style={styles.tile}>
-    <Text style={styles.tileValue} numberOfLines={1}>
+const StatTile = ({ value, label, compact }: { value: string; label: string; compact?: boolean }) => (
+  <View style={[styles.tile, compact && styles.tileCompact]}>
+    <Text style={[styles.tileValue, compact && styles.tileValueCompact]} numberOfLines={1} adjustsFontSizeToFit>
       {value}
     </Text>
-    <Text style={styles.tileLabel} numberOfLines={2}>
+    <Text style={[styles.tileLabel, compact && styles.tileLabelCompact]} numberOfLines={2}>
       {label}
     </Text>
   </View>
@@ -100,9 +98,7 @@ export default function ProfileWeb() {
 
   const { data: matches = [] } = useFixturesMatches({ roundNumber, seasonId, userId: id });
 
-  const club = profile?.fan_of ? getClub(profile.fan_of) : null;
   const profileIsMember = !!profile?.is_member || !!profile?.is_legacy_member;
-  const fanLine = club ? `${club.longName}-fan${profile?.fan_since ? ` siden ${profile.fan_since}` : ""}` : null;
 
   const roundStats = getStats(roundIndex, rounds, fixturesStats);
   const hasRoundStats = !!roundStats && !!roundStats.total_points && !!roundStats.overall_rank;
@@ -143,12 +139,7 @@ export default function ProfileWeb() {
           {profile?.public_name ?? "—"}
         </Text>
 
-        {!!fanLine && (
-          <View style={styles.fanBadge}>
-            {!!profile?.fan_of && <ClubBox code={profile.fan_of} size={24} />}
-            <Text style={styles.fanText}>{fanLine}</Text>
-          </View>
-        )}
+        {!!profile?.fan_of && <ClubBox code={profile.fan_of} size={34} pill style={styles.fanBox} />}
 
         <View style={styles.followerRow}>
           <Pressable style={styles.followerPill} onPress={() => router.push({ pathname: "/profile/[id]/followers", params: { id: id ?? "" } })}>
@@ -171,7 +162,7 @@ export default function ProfileWeb() {
           <Text style={styles.sectionLabel}>KARRIERE</Text>
           <View style={styles.tileRow}>
             {lifetimeTiles.map((t) => (
-              <StatTile key={t.label} value={t.value} label={t.label} />
+              <StatTile key={t.label} value={t.value} label={t.label} compact />
             ))}
           </View>
         </View>
@@ -299,21 +290,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   namePhone: { fontSize: 26 },
-
-  fanBadge: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    backgroundColor: GOLD_SOFT,
-    borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.28)",
-    borderRadius: 999,
-    paddingVertical: 5,
-    paddingLeft: 5,
-    paddingRight: 14,
-    marginBottom: 20,
-  },
-  fanText: { fontFamily: "InterSemiBold", fontSize: 12.5, letterSpacing: 0.3, color: GOLD },
+  fanBox: { marginBottom: 20 },
 
   followerRow: {
     flexDirection: "row",
@@ -355,7 +332,7 @@ const styles = StyleSheet.create({
   section: { width: "100%", maxWidth: 560, marginTop: 34 },
   sectionLabel: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 2, color: GRAY, marginBottom: 14, textAlign: "center" },
 
-  tileRow: { flexDirection: "row", gap: 12 },
+  tileRow: { flexDirection: "row", gap: 10 },
   tileGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: {
     flexGrow: 1,
@@ -372,6 +349,10 @@ const styles = StyleSheet.create({
   },
   tileValue: { fontFamily: "Anton", fontSize: 26, color: GOLD },
   tileLabel: { fontFamily: "Inter", fontSize: 12, color: GRAY, textAlign: "center", lineHeight: 16 },
+  /* Same tile, without the 150px floor that makes three of them overflow a phone. */
+  tileCompact: { minWidth: 0, paddingHorizontal: 6 },
+  tileValueCompact: { fontSize: 22 },
+  tileLabelCompact: { fontSize: 11, lineHeight: 15 },
 
   // ── Round selector ────────────────────────────────
   roundBar: {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { MatchPredictionStats, useRoundPredictionStats } from "@/api/fixtures";
 import { FixturesMatch } from "@/types/Fixtures";
 import { useIsMember } from "@/utils/useUserProfile";
@@ -46,38 +47,67 @@ const Bar = ({ label, percentage }: { label: string; percentage: number }) => (
  * Crowd predictions under a match: the home/draw/away split and the most-picked
  * scoreline.
  *
- * Members only. Free users get a lock they can tap to reach the membership
- * flow — and the request is never made for them, because the server would
- * refuse it anyway (get_round_prediction_stats).
+ * Collapsed behind an arrow (client decision, Aug 2026) — the round is ten
+ * matches long and ten stacks of bars turned the play screen into a wall. Open
+ * one when you are curious about that match.
  *
- * Visible at all times, including before kick-off (client decision, Aug 2026).
- * The trade-off was raised and accepted: a member can see the popular pick while
- * their own guess is still editable. Only counts are exposed — never who guessed
- * what — so individual predictions stay protected by RLS as before.
+ * Members only. Free users get the same arrow, and opening it shows the
+ * membership prompt rather than the numbers — the request is never made for
+ * them, because the server would refuse it anyway.
+ *
+ * Nothing is fetched until the first card on the screen is opened. All ten cards
+ * share one query for the whole round, so the first person to expand any of them
+ * loads the data for all of them, in a single request.
  */
 export const MatchStats = ({ match }: MatchStatsProps) => {
   const isMember = useIsMember();
   const subscribe = useSubscribe();
+  const [isOpen, setIsOpen] = useState(false);
 
-  /* Asks for the whole round, not this one match. Every card on the screen
-     shares the query key, so React Query collapses ten identical requests into
-     one — see useRoundPredictionStats. The round is read off the match itself,
-     so nothing above needs to pass it down. */
   const { data: byMatch } = useRoundPredictionStats({
     seasonId: match.season_id,
     roundNumber: match.round_number,
-    enabled: isMember,
+    enabled: isMember && isOpen,
   });
 
   const stats = byMatch?.[match.id] ?? null;
 
-  if (!isMember) {
-    return <MatchStatsLocked onPress={() => subscribe({ source: "fixtures_match_stats" })} />;
-  }
+  return (
+    <View>
+      <Pressable
+        style={styles.toggle}
+        onPress={() => setIsOpen((open) => !open)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: isOpen }}
+        accessibilityLabel={isOpen ? "Skjul stats" : "Vis stats"}
+      >
+        <Text style={styles.toggleLabel}>Stats</Text>
+        {/* One chevron, rotated — the icon set ships ChevronDown but not
+            ChevronUp, and a rotation also animates better if that is ever added. */}
+        <View style={isOpen && styles.chevronOpen}>
+          <Icon name="ChevronDown" size="xs" color="primary" />
+        </View>
+      </Pressable>
 
-  /* Nobody has predicted this match yet. Now that the stats are meant to be
-     visible at all times, rendering nothing reads as a broken feature — say so
-     instead. Bars of 0% would be worse: they imply real votes. */
+      {isOpen && <MatchStatsBody isMember={isMember} stats={stats} onSubscribe={() => subscribe({ source: "fixtures_match_stats" })} />}
+    </View>
+  );
+};
+
+const MatchStatsBody = ({
+  isMember,
+  stats,
+  onSubscribe,
+}: {
+  isMember: boolean;
+  stats: MatchPredictionStats | null;
+  onSubscribe: () => void;
+}) => {
+  if (!isMember) return <MatchStatsLocked onPress={onSubscribe} />;
+
+  /* Nobody has predicted this match yet. Saying so beats rendering nothing after
+     the user deliberately opened the panel, and beats bars of 0%, which would
+     imply real votes. */
   if (!stats || stats.total === 0) {
     return <Text style={styles.empty}>Ingen bud på denne kamp endnu</Text>;
   }
@@ -88,7 +118,7 @@ export const MatchStats = ({ match }: MatchStatsProps) => {
 /** The paywalled state. Split out so it can be rendered on its own. */
 export const MatchStatsLocked = ({ onPress }: { onPress: () => void }) => (
   <Pressable style={styles.locked} onPress={onPress}>
-    <Icon name="Lock" size="xs" color="tertiary" />
+    <Icon name="Lock" size="xs" color="primary" />
     <Text style={styles.lockedText}>Bliv medlem for at tilgå stats</Text>
   </Pressable>
 );
@@ -105,8 +135,6 @@ export const MatchStatsView = ({ stats }: { stats: MatchPredictionStats }) => {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>{stats.total} har gættet</Text>
-
       <Bar label="1" percentage={homePct} />
       <Bar label="X" percentage={drawPct} />
       <Bar label="2" percentage={awayPct} />
@@ -121,13 +149,25 @@ export const MatchStatsView = ({ stats }: { stats: MatchPredictionStats }) => {
 };
 
 const styles = StyleSheet.create((theme) => ({
-  container: {
+  toggle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
     gap: theme.spacing.core["25"],
     paddingTop: theme.spacing.core["50"],
+    paddingBottom: theme.spacing.core["25"],
+    _web: { cursor: "pointer" as never },
   },
-  heading: {
+  toggleLabel: {
     fontSize: theme.font.size[2],
-    color: theme.color.foreground.tertiary,
+    color: theme.color.foreground.primary,
+  },
+  chevronOpen: {
+    transform: [{ rotate: "180deg" }],
+  },
+  container: {
+    gap: theme.spacing.core["25"],
+    paddingBottom: theme.spacing.core["50"],
   },
   barRow: {
     flexDirection: "row",
@@ -137,7 +177,7 @@ const styles = StyleSheet.create((theme) => ({
   barLabel: {
     width: 14,
     fontSize: theme.font.size[2],
-    color: theme.color.foreground.tertiary,
+    color: theme.color.foreground.primary,
   },
   barTrack: {
     flex: 1,
@@ -154,28 +194,30 @@ const styles = StyleSheet.create((theme) => ({
   barValue: {
     width: 34,
     fontSize: theme.font.size[2],
-    color: theme.color.foreground.tertiary,
+    color: theme.color.foreground.primary,
     textAlign: "right",
   },
+  /* The one line the client wants picked out in gold — it is the answer people
+     actually came for, the rest is supporting detail. */
   popular: {
     fontSize: theme.font.size[2],
-    color: theme.color.foreground.tertiary,
+    color: theme.color.foreground.secondary,
     paddingTop: theme.spacing.core["25"],
   },
   locked: {
     flexDirection: "row",
     alignItems: "center",
     gap: theme.spacing.core["50"],
-    paddingTop: theme.spacing.core["50"],
+    paddingBottom: theme.spacing.core["50"],
     _web: { cursor: "pointer" as never },
   },
   empty: {
     fontSize: theme.font.size[2],
-    color: theme.color.foreground.tertiary,
-    paddingTop: theme.spacing.core["50"],
+    color: theme.color.foreground.primary,
+    paddingBottom: theme.spacing.core["50"],
   },
   lockedText: {
     fontSize: theme.font.size[2],
-    color: theme.color.foreground.tertiary,
+    color: theme.color.foreground.primary,
   },
 }));

@@ -90,8 +90,8 @@ export default function FixturesLeaderboardWeb() {
     <View style={styles.page}>
       <ScrollView contentContainerStyle={styles.pageContent} onScroll={undefined}>
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
-          <Text style={styles.breadcrumb}>PROFIL / FIXTURES / RANGLISTE</Text>
-          <Text style={styles.h1}>Rangliste</Text>
+          <Text style={styles.breadcrumb}>PROFIL / FIXTURES / STILLINGEN</Text>
+          <Text style={styles.h1}>Stillingen</Text>
           <Text style={styles.subtitle}>Se hvor du ligger — samlet for sæsonen eller for den aktuelle runde.</Text>
 
           {/* Segmented toggle */}
@@ -120,7 +120,7 @@ export default function FixturesLeaderboardWeb() {
 
             {members.length === 0 ? (
               <View style={styles.empty}>
-                <Text style={styles.emptyText}>Ingen resultater endnu. Afgiv dit bud for at komme på ranglisten!</Text>
+                <Text style={styles.emptyText}>Ingen resultater endnu. Afgiv dit bud for at komme på stillingen!</Text>
               </View>
             ) : (
               members.map((m, i) => (
