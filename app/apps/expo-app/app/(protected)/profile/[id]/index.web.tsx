@@ -7,9 +7,10 @@ import { FixturesRound, FixturesStats } from "@/types/Fixtures";
 import { ClubBox } from "@/components/ClubBox";
 import { useRouteId } from "@/utils/useRouteId";
 import { useSelectSeason } from "@/utils/useSelectSeason";
-import { IconArrowLeft, IconArrowRight, IconCheck, IconPlus, IconX } from "@tabler/icons-react-native";
+import { IconArrowLeft, IconArrowRight, IconCheck, IconLock, IconPlus, IconX } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
+import { useIsMember } from "@/utils/useUserProfile";
 // eslint-disable-next-line no-restricted-imports -- web-only branded screen uses RN primitives + Text directly, matching the sibling account/success/landing web screens.
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -99,6 +100,10 @@ export default function ProfileWeb() {
   const { data: matches = [] } = useFixturesMatches({ roundNumber, seasonId, userId: id });
 
   const profileIsMember = !!profile?.is_member || !!profile?.is_legacy_member;
+  /* The VIEWER's membership, not the profile owner's — it decides whether the
+     guesses are unlocked. Free viewers get the stats above and a paywall in
+     their place. */
+  const viewerIsMember = useIsMember();
 
   const roundStats = getStats(roundIndex, rounds, fixturesStats);
   const hasRoundStats = !!roundStats && !!roundStats.total_points && !!roundStats.overall_rank;
@@ -204,13 +209,32 @@ export default function ProfileWeb() {
         </View>
       )}
 
-      {/* ── Matches (reuses the shared, paywalled match list on a light card) ── */}
+      {/* ── Bud (this player's guesses for the round) ──────────
+          Paid viewers get the same shared match list as the native app: a
+          started game shows the pick, a game that has not kicked off shows "?"
+          (the opponent's unstarted picks are withheld by RLS, so nothing leaks).
+          Free viewers see the stats above and a paywall in place of the guesses. */}
       {matches.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>BUD</Text>
-          <View style={styles.matchesCard}>
-            <ProfileMatches userId={id} seasonId={seasonId} roundNumber={roundNumber} />
-          </View>
+          {viewerIsMember ? (
+            <View style={styles.matchesCard}>
+              <ProfileMatches userId={id} seasonId={seasonId} roundNumber={roundNumber} />
+            </View>
+          ) : (
+            <Pressable style={styles.paywall} onPress={() => router.push("/member")} accessibilityRole="button" accessibilityLabel="Bliv medlem">
+              <View style={styles.paywallIcon}>
+                <IconLock size={22} color={GOLD} />
+              </View>
+              <Text style={styles.paywallTitle}>Kun for medlemmer</Text>
+              <Text style={styles.paywallBody}>
+                Medlemmer af PL Klubben kan se andre spilleres bud, så snart kampene er startet.
+              </Text>
+              <View style={styles.paywallBtn}>
+                <Text style={styles.paywallBtnText}>Bliv medlem</Text>
+              </View>
+            </Pressable>
+          )}
         </View>
       )}
 
@@ -389,6 +413,38 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     paddingVertical: 8,
   },
+
+  // ── Paywall (free viewers) ────────────────────────
+  paywall: {
+    alignItems: "center",
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    paddingVertical: 30,
+    paddingHorizontal: 24,
+    gap: 10,
+    _web: { cursor: "pointer" as unknown as undefined },
+  },
+  paywallIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: "rgba(242,201,76,0.14)",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 4,
+  },
+  paywallTitle: { fontFamily: "Anton", fontSize: 20, color: CLOUD, letterSpacing: 0.3, textTransform: "uppercase" },
+  paywallBody: { fontFamily: "Inter", fontSize: 13, color: GRAY, textAlign: "center", lineHeight: 19, maxWidth: 340 },
+  paywallBtn: {
+    marginTop: 8,
+    backgroundColor: GOLD,
+    borderRadius: 999,
+    paddingVertical: 11,
+    paddingHorizontal: 26,
+  },
+  paywallBtnText: { fontFamily: "InterSemiBold", fontSize: 13.5, color: DARK, letterSpacing: 0.3 },
 
   emptyState: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", marginTop: 40 },
 });

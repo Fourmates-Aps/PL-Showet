@@ -84,17 +84,33 @@ export default function FixturesDashboard() {
   const { data: lifetime } = useFixturesLifetimeStats(userId);
   const { data: dashboard } = useFixturesDashboard(seasonId);
 
-  /* fixtures_stats holds one row per round. The newest row carries the running
-     season totals, and the row before it is what the arrows compare against. */
+  /* fixtures_stats holds one row per round, newest first (round_number DESC).
+     `current` is the round being shown — the live round for the active season,
+     or the latest played round otherwise. `previous` is the round immediately
+     BEFORE it, which in a newest-first list is the NEXT index up, not the one
+     below. Getting that direction wrong compares against a later round and flips
+     every arrow. */
   const { current, previous } = useMemo(() => {
     const rows: FixturesStats[] = stats ?? [];
     const index = rows.findIndex((s) => s.round_number === roundNumber);
-    const at = index >= 0 ? index : rows.length - 1;
-    return { current: rows[at] ?? null, previous: at > 0 ? (rows[at - 1] ?? null) : null };
+    const at = index >= 0 ? index : 0;
+    return { current: rows[at] ?? null, previous: rows[at + 1] ?? null };
   }, [stats, roundNumber]);
 
   const num = (v: number | null | undefined) => (v == null ? null : v);
   const show = (v: number | null | undefined, prefix = "") => (v == null ? "—" : `${prefix}${v}`);
+
+  /* On the opening round there is no earlier row to compare against, so the
+     arrows would never appear. The native StatsOverview solves this with a
+     baseline — an unranked start and a zero-ish points floor — so the very
+     first round still shows movement. Mirroring it keeps web and app identical:
+     climbing onto the board reads as position ↑, and no points yet reads as ↓. */
+  const RANK_BASELINE = 99999;
+  const POINTS_BASELINE = 1;
+  const prevRank = (now: number | null, prev: number | null | undefined) =>
+    prev != null ? prev : now != null ? RANK_BASELINE : null;
+  const prevPoints = (now: number | null, prev: number | null | undefined) =>
+    prev != null ? prev : now != null ? POINTS_BASELINE : null;
 
   /* The toggle swaps which pair of numbers the two headline tiles read from:
      season-to-date, or just the round that is showing. */
@@ -102,17 +118,17 @@ export default function FixturesDashboard() {
     view === "overall"
       ? {
           rank: num(current?.overall_rank),
-          rankPrev: num(previous?.overall_rank),
+          rankPrev: prevRank(num(current?.overall_rank), num(previous?.overall_rank)),
           points: num(current?.total_points),
-          pointsPrev: num(previous?.total_points),
+          pointsPrev: prevPoints(num(current?.total_points), num(previous?.total_points)),
           rankLabel: "PLACERING SAMLET",
           pointsLabel: "POINT SAMLET",
         }
       : {
           rank: num(current?.rank),
-          rankPrev: num(previous?.rank),
+          rankPrev: prevRank(num(current?.rank), num(previous?.rank)),
           points: num(current?.points),
-          pointsPrev: num(previous?.points),
+          pointsPrev: prevPoints(num(current?.points), num(previous?.points)),
           rankLabel: "PLACERING RUNDE",
           pointsLabel: "POINT RUNDE",
         };

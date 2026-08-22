@@ -664,10 +664,10 @@ export const useFixturesLifetimeStats = (userId: string | null) => {
         .from("fixtures_lifetime_stats")
         .select()
         .eq("user_id", userId!)
-        .single()
+        .maybeSingle()
         .throwOnError();
 
-       return data; 
+       return data ?? null;
     },
   });
 }
