@@ -32,8 +32,19 @@ const Row = ({ item, isSelf, sticky }: { item: FixturesLeagueMember & { isPlaceh
   const club = profile?.fan_of ? getClub(profile.fan_of) : null;
   const medal = rank ? MEDALS[rank] : undefined;
 
+  /* Every row opens that person's profile, the same as a Venneliga row does.
+     A placeholder row has no profile to open, and neither does a row whose
+     profile failed to load — both stay inert rather than navigating nowhere. */
+  const profileId = item.isPlaceholder ? null : (profile?.id ?? null);
+
   return (
-    <View style={[styles.row, isSelf && styles.rowSelf, sticky && styles.rowSticky]}>
+    <Pressable
+      style={[styles.row, isSelf && styles.rowSelf, sticky && styles.rowSticky, !!profileId && styles.rowPressable]}
+      onPress={() => profileId && router.push(`/profile/${profileId}`)}
+      disabled={!profileId}
+      accessibilityRole={profileId ? "button" : undefined}
+      accessibilityLabel={profileId ? `Se ${profile?.public_name ?? "profil"}` : undefined}
+    >
       <View style={styles.rankCol}>
         <Text style={[styles.rank, medal ? { color: medal } : null]}>{rank ?? "—"}</Text>
       </View>
@@ -50,7 +61,7 @@ const Row = ({ item, isSelf, sticky }: { item: FixturesLeagueMember & { isPlaceh
         )}
       </View>
       <Text style={styles.points}>{points ?? 0}</Text>
-    </View>
+    </Pressable>
   );
 };
 
@@ -205,6 +216,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.04)",
   },
+  rowPressable: { _web: { cursor: "pointer" as never } },
   rowSelf: { backgroundColor: "rgba(242,201,76,0.08)" },
   rowSticky: { borderBottomWidth: 0 },
   rankCol: { width: 32, alignItems: "center" },
