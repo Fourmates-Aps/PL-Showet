@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web fixtures screens use RN primitives directly.
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconArrowDown, IconArrowUp, IconChevronDown, IconRosetteFilled, IconTargetArrow, IconTrophyFilled } from "@tabler/icons-react-native";
-import { useFixturesActiveSeasonId, useFixturesDashboard, useFixturesLifetimeStats, useFixturesSeasons, useFixturesStats } from "@/api/fixtures";
+import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronLeft, IconChevronRight, IconRosetteFilled, IconTargetArrow, IconTrophyFilled } from "@tabler/icons-react-native";
+import { useFixturesActiveSeasonId, useFixturesDashboard, useFixturesLifetimeStats, useFixturesRounds, useFixturesSeasons, useFixturesStats } from "@/api/fixtures";
 import { useUserProfile, useUserProfileId } from "@/api/profile";
 import { useRoundNumber } from "@/utils/useRoundNumber";
 import { Avatar } from "@/components/Avatar";
@@ -106,19 +106,31 @@ export default function FixturesDashboard() {
   const { data: stats } = useFixturesStats({ userId, seasonId });
   const { data: lifetime } = useFixturesLifetimeStats(userId);
   const { data: dashboard } = useFixturesDashboard(seasonId);
+  const { data: rounds } = useFixturesRounds(seasonId);
+
+  /* Which round the RUNDE view shows. The < > arrows step through the season's
+     rounds; it defaults to the live/most-recent round. The SAMLET view ignores
+     it and always reads the latest cumulative total. */
+  const roundNums = useMemo(() => Array.from(new Set((rounds ?? []).map((r) => r.number))).sort((a, b) => a - b), [rounds]);
+  const [pickedRound, setPickedRound] = useState<number | undefined>();
+  useEffect(() => setPickedRound(undefined), [seasonId]);
+  const latestRound = roundNums[roundNums.length - 1];
+  const shownRound = view === "round" ? (pickedRound ?? roundNumber ?? latestRound) : roundNumber;
+  const shownIdx = shownRound == null ? -1 : roundNums.indexOf(shownRound);
+  const canOlderRound = shownIdx > 0;
+  const canNewerRound = shownIdx >= 0 && shownIdx < roundNums.length - 1;
 
   /* fixtures_stats holds one row per round, newest first (round_number DESC).
-     `current` is the round being shown — the live round for the active season,
-     or the latest played round otherwise. `previous` is the round immediately
-     BEFORE it, which in a newest-first list is the NEXT index up, not the one
-     below. Getting that direction wrong compares against a later round and flips
-     every arrow. */
+     `current` is the round being shown — the picked round in the Runde view, the
+     live/latest one otherwise. `previous` is the round immediately BEFORE it,
+     which in a newest-first list is the NEXT index up, not the one below. Getting
+     that direction wrong compares against a later round and flips every arrow. */
   const { current, previous } = useMemo(() => {
     const rows: FixturesStats[] = stats ?? [];
-    const index = rows.findIndex((s) => s.round_number === roundNumber);
+    const index = rows.findIndex((s) => s.round_number === shownRound);
     const at = index >= 0 ? index : 0;
     return { current: rows[at] ?? null, previous: rows[at + 1] ?? null };
-  }, [stats, roundNumber]);
+  }, [stats, shownRound]);
 
   const num = (v: number | null | undefined) => (v == null ? null : v);
   const show = (v: number | null | undefined, prefix = "") => (v == null ? "—" : `${prefix}${v}`);
@@ -165,13 +177,16 @@ export default function FixturesDashboard() {
       : "—";
 
   /* Points per round across the season showing, not lifetime — it is the number
-     that says whether you are playing well *now*. Counts only rounds that have
-     been scored, so an unplayed round cannot drag the average down. */
+     that says whether you are playing well *now*. Reads the latest cumulative
+     total (stats are newest-first) over the rounds that have been scored, so the
+     figure is a season stat and does not shift when the round picker moves. */
   const perRound = useMemo(() => {
-    const played = (stats ?? []).filter((s) => s.points != null);
-    if (!played.length || current?.total_points == null) return "—";
-    return `${Math.round((current.total_points / played.length) * 10) / 10}`;
-  }, [stats, current]);
+    const rows = stats ?? [];
+    const played = rows.filter((s) => s.points != null);
+    const latestTotal = rows[0]?.total_points;
+    if (!played.length || latestTotal == null) return "—";
+    return `${Math.round((latestTotal / played.length) * 10) / 10}`;
+  }, [stats]);
 
   const fanClubName = dashboard?.fanOf ? getClub(dashboard.fanOf).name : null;
 
@@ -239,6 +254,31 @@ export default function FixturesDashboard() {
           )}
         </View>
       </View>
+
+      {/* ── Round picker (Runde view only) ───────────── */}
+      {view === "round" && (
+        <View style={styles.roundNav}>
+          <Pressable
+            style={[styles.roundNavBtn, !canOlderRound && styles.roundNavBtnOff]}
+            disabled={!canOlderRound}
+            onPress={() => setPickedRound(roundNums[shownIdx - 1])}
+            accessibilityRole="button"
+            accessibilityLabel="Forrige runde"
+          >
+            <IconChevronLeft size={18} color={canOlderRound ? CLOUD : "rgba(250,249,251,0.3)"} />
+          </Pressable>
+          <Text style={styles.roundNavLabel}>Runde {shownRound ?? "—"}</Text>
+          <Pressable
+            style={[styles.roundNavBtn, !canNewerRound && styles.roundNavBtnOff]}
+            disabled={!canNewerRound}
+            onPress={() => setPickedRound(roundNums[shownIdx + 1])}
+            accessibilityRole="button"
+            accessibilityLabel="Næste runde"
+          >
+            <IconChevronRight size={18} color={canNewerRound ? CLOUD : "rgba(250,249,251,0.3)"} />
+          </Pressable>
+        </View>
+      )}
 
       {/* ── Two headline figures ─────────────────────── */}
       <View style={styles.rowTwo}>
@@ -318,6 +358,23 @@ const styles = StyleSheet.create({
   seasonOption: { paddingVertical: 10, paddingHorizontal: 16, _web: { cursor: "pointer" as never } },
   seasonOptionText: { fontFamily: "Inter", fontSize: 13, color: CLOUD },
   seasonOptionTextActive: { fontFamily: "InterSemiBold", color: GOLD },
+
+  roundNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+    gap: 6,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+  },
+  roundNavBtn: { width: 34, height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center", _web: { cursor: "pointer" as never } },
+  roundNavBtnOff: { opacity: 0.4 },
+  roundNavLabel: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, minWidth: 96, textAlign: "center" },
 
   /* Fixed column counts, not auto-fit: "besides each other" is the whole point of
      the layout, so these must not reflow to one-per-row on a narrow phone. The

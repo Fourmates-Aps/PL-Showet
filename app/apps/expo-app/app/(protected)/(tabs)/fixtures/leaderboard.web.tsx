@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens which use RN Text directly.
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import {
   useFixturesOverallLeaderboard,
@@ -65,17 +66,27 @@ export default function FixturesLeaderboardWeb() {
   const { data: seasons } = useFixturesSeasons();
   const seasonId = seasons?.find((s) => s.active)?.id ?? seasons?.[0]?.id;
   const { data: activeRounds } = useFixturesRounds(seasonId, true);
-  const roundNumber = activeRounds?.[0]?.number;
+  const { data: allRounds } = useFixturesRounds(seasonId);
+  // Overall standings read the live round (which has stats); the round board can
+  // be navigated across every round in the season with the < > arrows.
+  const overallRound = activeRounds?.[0]?.number;
+  const roundNums = useMemo(() => Array.from(new Set((allRounds ?? []).map((r) => r.number))).sort((a, b) => a - b), [allRounds]);
+  const [pickedRound, setPickedRound] = useState<number | undefined>();
+  useEffect(() => setPickedRound(undefined), [seasonId]);
+  const shownRound = board === "round" ? (pickedRound ?? overallRound ?? roundNums[roundNums.length - 1]) : overallRound;
+  const shownIdx = shownRound == null ? -1 : roundNums.indexOf(shownRound);
+  const canOlderRound = shownIdx > 0;
+  const canNewerRound = shownIdx >= 0 && shownIdx < roundNums.length - 1;
 
   const { data: stats } = useFixturesStats({ userId: profileId, seasonId });
 
-  const overall = useFixturesOverallLeaderboard({ seasonId, roundNumber });
-  const roundBoard = useFixturesRoundLeaderboard({ seasonId, roundNumber });
+  const overall = useFixturesOverallLeaderboard({ seasonId, roundNumber: overallRound });
+  const roundBoard = useFixturesRoundLeaderboard({ seasonId, roundNumber: shownRound });
   const active = board === "round" ? roundBoard : overall;
 
   const members = useMemo(() => active.data?.pages?.flat() ?? [], [active.data]);
 
-  const selfStat = useMemo(() => stats?.find((s) => s.round_number === roundNumber), [stats, roundNumber]);
+  const selfStat = useMemo(() => stats?.find((s) => s.round_number === shownRound), [stats, shownRound]);
   const selfRank = board === "round" ? selfStat?.rank : selfStat?.overall_rank;
   const selfPoints = board === "round" ? selfStat?.points : selfStat?.total_points;
 
@@ -109,6 +120,31 @@ export default function FixturesLeaderboardWeb() {
               );
             })}
           </View>
+
+          {/* Round picker (round board only) */}
+          {board === "round" && (
+            <View style={styles.roundNav}>
+              <Pressable
+                style={[styles.roundNavBtn, !canOlderRound && styles.roundNavBtnOff]}
+                disabled={!canOlderRound}
+                onPress={() => setPickedRound(roundNums[shownIdx - 1])}
+                accessibilityRole="button"
+                accessibilityLabel="Forrige runde"
+              >
+                <IconChevronLeft size={18} color={canOlderRound ? CLOUD : "rgba(250,249,251,0.3)"} />
+              </Pressable>
+              <Text style={styles.roundNavLabel}>Runde {shownRound ?? "—"}</Text>
+              <Pressable
+                style={[styles.roundNavBtn, !canNewerRound && styles.roundNavBtnOff]}
+                disabled={!canNewerRound}
+                onPress={() => setPickedRound(roundNums[shownIdx + 1])}
+                accessibilityRole="button"
+                accessibilityLabel="Næste runde"
+              >
+                <IconChevronRight size={18} color={canNewerRound ? CLOUD : "rgba(250,249,251,0.3)"} />
+              </Pressable>
+            </View>
+          )}
 
           {/* Table */}
           <View style={styles.table}>
@@ -174,6 +210,23 @@ const styles = StyleSheet.create({
   segmentBtnActive: { backgroundColor: GOLD },
   segmentText: { fontFamily: "InterSemiBold", fontSize: 13, color: GRAY, letterSpacing: 0.3 },
   segmentTextActive: { color: DARK },
+
+  roundNav: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 6,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    marginBottom: 20,
+  },
+  roundNavBtn: { width: 34, height: 34, borderRadius: 999, alignItems: "center", justifyContent: "center", _web: { cursor: "pointer" as any } },
+  roundNavBtnOff: { opacity: 0.4 },
+  roundNavLabel: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, minWidth: 96, textAlign: "center" },
 
   table: {
     backgroundColor: PANEL,
