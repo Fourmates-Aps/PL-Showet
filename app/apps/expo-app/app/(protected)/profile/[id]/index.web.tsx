@@ -405,10 +405,8 @@ const styles = StyleSheet.create({
   emptyHint: { fontFamily: "Inter", fontSize: 13, color: GRAY, textAlign: "center", paddingVertical: 8 },
 
   // ── Matches ───────────────────────────────────────
-  /* No background. The match rows carry their own club colours and read fine on
-     the dark page — the same way they do on the Spil screen. The white card this
-     used to sit on made the profile the only place they appeared on light. */
   matchesCard: {
+    backgroundColor: CLOUD,
     borderRadius: 16,
     overflow: "hidden",
     paddingVertical: 8,

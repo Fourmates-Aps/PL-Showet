@@ -1,6 +1,7 @@
-// Weekly prize-draw scheduling — always Monday 12:00 Europe/Copenhagen, DST-correct.
-// Multiple scheduled prizes form a queue: position 0 draws the upcoming Monday,
-// position 1 the Monday after, and so on.
+// Prize-draw scheduling helpers, all in Europe/Copenhagen and DST-correct.
+// mondayNoonCopenhagen() is the legacy "next free Monday 12:00" default; the
+// admin date/time picker uses the input<->UTC converters below so an admin can
+// schedule a draw for any date and time they like.
 
 const TZ = 'Europe/Copenhagen';
 
@@ -21,7 +22,7 @@ function cphParts(date: Date) {
 }
 
 /** UTC instant for a wall-clock time in Europe/Copenhagen (DST-correct). */
-function wallToUtcISO(y: number, m: number, d: number, h: number, min: number): string {
+export function wallToUtcISO(y: number, m: number, d: number, h: number, min: number): string {
   const guess = Date.UTC(y, m - 1, d, h, min, 0);
   const inv = new Date(new Date(guess).toLocaleString('en-US', { timeZone: TZ }));
   const diff = inv.getTime() - guess; // Copenhagen's offset from UTC at that instant
@@ -37,4 +38,38 @@ export function mondayNoonCopenhagen(weeksAhead = 0): string {
   const date = new Date(Date.UTC(t.y, t.m - 1, t.d));
   date.setUTCDate(date.getUTCDate() + add);
   return wallToUtcISO(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), 12, 0);
+}
+
+/**
+ * An `<input type="datetime-local">` value ("YYYY-MM-DDTHH:mm"), read as a
+ * Europe/Copenhagen wall clock, converted to the UTC ISO stored in
+ * prizes.draw_time. Returns null when the value isn't a complete date+time — the
+ * admin form treats that as "not ready to save yet".
+ */
+export function cphLocalInputToUtcISO(local: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(local ?? '');
+  if (!m) return null;
+  return wallToUtcISO(+m[1], +m[2], +m[3], +m[4], +m[5]);
+}
+
+/** UTC ISO → "YYYY-MM-DDTHH:mm" for an `<input type="datetime-local">`, in Copenhagen. */
+export function utcISOToCphLocalInput(iso: string): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false
+  }).formatToParts(new Date(iso));
+  const get = (t: string) => parts.find((x) => x.type === t)?.value ?? '';
+  // en-CA can render midnight as "24" — normalise so the input accepts it.
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  return `${get('year')}-${get('month')}-${get('day')}T${hour}:${get('minute')}`;
+}
+
+/** Convenience default for a brand-new draw: the next Monday 12:00, as a picker value. */
+export function defaultDrawLocalInput(): string {
+  return utcISOToCphLocalInput(mondayNoonCopenhagen(0));
 }

@@ -3,7 +3,7 @@ import { useEffect, useReducer, useState } from "react";
 import { Image, Pressable as RNPressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { Pressable } from "react-native-gesture-handler";
 import { StyleSheet } from "react-native-unistyles";
-import { IconArrowDown, IconArrowUp, IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
+import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
 import { IconLock } from "@tabler/icons-react-native";
 import { Duration, formatDuration, intervalToDuration } from "date-fns";
 import { da } from "date-fns/locale/da";
@@ -128,8 +128,11 @@ const StatCard = ({
       <Text style={styles.statLabel}>{label}</Text>
       <View style={styles.statValueRow}>
         <Text style={styles.statValue}>{value}</Text>
-        {improved !== undefined &&
-          (improved ? <IconArrowUp size={20} color={GREEN} strokeWidth={3} /> : <IconArrowDown size={20} color={RED} strokeWidth={3} />)}
+        {improved !== undefined && (
+          <Text style={[styles.statDelta, { color: improved ? GREEN : RED }]}>
+            {improved ? "▲" : "▼"} {Math.abs(delta ?? 0)}
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -257,24 +260,10 @@ export default function FixturesGameWeb() {
         {/* Stat cards */}
         {showStats && (
           <View style={styles.statGrid}>
-            <StatCard
-              label="Point total"
-              value={stats.total_points}
-              delta={prevStats ? stats.total_points - prevStats.total_points : undefined}
-            />
-            <StatCard
-              label="Placering"
-              value={`#${stats.overall_rank}`}
-              delta={prevStats ? stats.overall_rank - prevStats.overall_rank : undefined}
-              preferLower
-            />
-            <StatCard label="Rundepoint" value={stats.points ?? 0} delta={prevStats ? (stats.points ?? 0) - (prevStats.points ?? 0) : undefined} />
-            <StatCard
-              label="Rundeplacering"
-              value={stats.rank ? `#${stats.rank}` : "—"}
-              delta={prevStats?.rank && stats.rank ? stats.rank - prevStats.rank : undefined}
-              preferLower
-            />
+            <StatCard label="Point total" value={stats.total_points} delta={stats.total_points - (prevStats?.total_points ?? stats.total_points)} />
+            <StatCard label="Placering" value={`#${stats.overall_rank}`} delta={(prevStats?.overall_rank ?? stats.overall_rank) - stats.overall_rank} preferLower />
+            <StatCard label="Rundepoint" value={stats.points ?? 0} />
+            <StatCard label="Rundeplacering" value={stats.rank ? `#${stats.rank}` : "—"} preferLower />
           </View>
         )}
 
@@ -465,7 +454,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontFamily: "Anton",
     fontSize: 26,
-    color: GOLD,
+    color: CLOUD,
   },
   statDelta: {
     fontFamily: "InterSemiBold",

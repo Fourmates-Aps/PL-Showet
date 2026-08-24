@@ -5,8 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   IconAlertTriangle,
-  IconChevronDown,
-  IconChevronUp,
   IconClockHour3,
   IconDeviceFloppy,
   IconGift,
@@ -25,22 +23,30 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import ImageUploader from '@/components/ui/image-uploader';
 import type { PrizeRow, PrizeStatus } from '@/app/api/prize-draws/prizes/route';
+import { cphLocalInputToUtcISO, defaultDrawLocalInput, utcISOToCphLocalInput } from '@/lib/draw-schedule';
 
-type Draft = { title: string; description: string; image: string };
+// `drawTime` is an <input type="datetime-local"> value ("YYYY-MM-DDTHH:mm"),
+// read as a Europe/Copenhagen wall clock and converted to UTC only on save.
+type Draft = { title: string; description: string; image: string; drawTime: string };
 
 const toDraft = (p: PrizeRow): Draft => ({
   title: p.title ?? '',
   description: p.description ?? '',
-  image: p.image ?? ''
+  image: p.image ?? '',
+  drawTime: p.draw_time ? utcISOToCphLocalInput(p.draw_time) : ''
 });
 
-const emptyDraft = (): Draft => ({ title: '', description: '', image: '' });
+const emptyDraft = (): Draft => ({ title: '', description: '', image: '', drawTime: defaultDrawLocalInput() });
 
 const draftToBody = (d: Draft) => ({
   title: d.title.trim(),
   description: d.description.trim(),
-  image: d.image.trim() || null
+  image: d.image.trim() || null,
+  draw_time: cphLocalInputToUtcISO(d.drawTime)
 });
+
+/** A draft is only saveable with a title and a complete, parseable draw date/time. */
+const isDraftValid = (d: Draft) => d.title.trim().length > 0 && cphLocalInputToUtcISO(d.drawTime) !== null;
 
 const drawTimeLabel = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', {
@@ -120,9 +126,19 @@ function PrizeFields({
             disabled={disabled}
           />
         </div>
-        <div className='flex items-center gap-2 rounded-md border border-dashed px-3 py-2'>
-          <IconClockHour3 className='text-muted-foreground h-4 w-4 shrink-0' />
-          <p className='text-muted-foreground text-xs'>Draws automatically the upcoming Monday at 12:00 (Europe/Copenhagen).</p>
+        <div className='grid gap-1.5'>
+          <Label className='flex items-center gap-1.5'>
+            <IconClockHour3 className='text-muted-foreground h-4 w-4' />
+            Draw date &amp; time <span className='text-destructive'>*</span>
+          </Label>
+          <Input
+            type='datetime-local'
+            value={draft.drawTime}
+            onChange={(e) => setDraft((d) => ({ ...d, drawTime: e.target.value }))}
+            aria-invalid={cphLocalInputToUtcISO(draft.drawTime) === null}
+            disabled={disabled}
+          />
+          <p className='text-muted-foreground text-xs'>Local time (Europe/Copenhagen). The winner is drawn automatically at this moment.</p>
         </div>
       </div>
       <div className='grid gap-1.5'>
@@ -138,15 +154,7 @@ function PrizeFields({
   );
 }
 
-function ExistingCard({
-  prize,
-  position,
-  reorder
-}: {
-  prize: PrizeRow;
-  position?: number;
-  reorder?: { canUp: boolean; canDown: boolean; busy: boolean; onUp: () => void; onDown: () => void };
-}) {
+function ExistingCard({ prize, position }: { prize: PrizeRow; position?: number }) {
   const qc = useQueryClient();
   const [draft, setDraft] = React.useState<Draft>(toDraft(prize));
   const editable = prize.status === 'scheduled';
@@ -157,7 +165,7 @@ function ExistingCard({
   }, [prize.title, prize.description, prize.image, prize.draw_time, prize.status]);
 
   const dirty = JSON.stringify(draft) !== JSON.stringify(toDraft(prize));
-  const valid = draft.title.trim().length > 0;
+  const valid = isDraftValid(draft);
 
   const save = useMutation({
     mutationFn: () => updatePrize(prize.id, draft),
@@ -191,21 +199,9 @@ function ExistingCard({
           <IconClockHour3 className='text-muted-foreground h-4 w-4' />
           {drawTimeLabel(prize.draw_time)}
         </CardTitle>
-        <div className='flex items-center gap-2'>
-          {reorder && (
-            <div className='flex items-center'>
-              <Button size='icon' variant='ghost' className='h-7 w-7' disabled={!reorder.canUp || reorder.busy} onClick={reorder.onUp} aria-label='Move earlier'>
-                <IconChevronUp className='h-4 w-4' />
-              </Button>
-              <Button size='icon' variant='ghost' className='h-7 w-7' disabled={!reorder.canDown || reorder.busy} onClick={reorder.onDown} aria-label='Move later'>
-                <IconChevronDown className='h-4 w-4' />
-              </Button>
-            </div>
-          )}
-          <Badge variant='outline' className={badge.cls}>
-            {badge.label}
-          </Badge>
-        </div>
+        <Badge variant='outline' className={badge.cls}>
+          {badge.label}
+        </Badge>
       </CardHeader>
       <CardContent>
         {editable ? (
@@ -257,7 +253,7 @@ function ExistingCard({
 function NewCard({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const qc = useQueryClient();
   const [draft, setDraft] = React.useState<Draft>(emptyDraft());
-  const valid = draft.title.trim().length > 0;
+  const valid = isDraftValid(draft);
 
   const create = useMutation({
     mutationFn: () => createPrize(draft),
@@ -272,7 +268,7 @@ function NewCard({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
   return (
     <Card className='border-primary/40 border-dashed'>
       <CardHeader className='pb-3'>
-        <CardTitle className='text-base'>New weekly prize</CardTitle>
+        <CardTitle className='text-base'>New prize draw</CardTitle>
       </CardHeader>
       <CardContent>
         <PrizeFields draft={draft} setDraft={setDraft} disabled={create.isPending} />
@@ -293,7 +289,6 @@ function NewCard({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
 
 export function PrizesEditor() {
   const [adding, setAdding] = React.useState(false);
-  const qc = useQueryClient();
 
   const query = useQuery({
     queryKey: ['prize-draws'],
@@ -303,23 +298,6 @@ export function PrizesEditor() {
       if (!res.ok) throw new Error(json?.error || `Failed to load prizes (${res.status})`);
       return (json.data?.prizes ?? []) as PrizeRow[];
     }
-  });
-
-  const reorderMut = useMutation({
-    mutationFn: async (order: string[]) => {
-      const res = await fetch('/api/prize-draws/prizes/reorder', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order })
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Reorder failed (${res.status})`);
-      return json;
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['prize-draws'] });
-    },
-    onError: (e: unknown) => toast.error(e instanceof Error ? e.message : 'Could not reorder')
   });
 
   if (query.isLoading) {
@@ -353,19 +331,11 @@ export function PrizesEditor() {
     .sort((a, b) => a.draw_time.localeCompare(b.draw_time));
   const past = prizes.filter((p) => p.status !== 'scheduled').sort((a, b) => b.draw_time.localeCompare(a.draw_time));
 
-  const move = (index: number, dir: -1 | 1) => {
-    const ids = scheduled.map((p) => p.id);
-    const j = index + dir;
-    if (j < 0 || j >= ids.length) return;
-    [ids[index], ids[j]] = [ids[j], ids[index]];
-    reorderMut.mutate(ids);
-  };
-
   return (
     <div className='flex flex-col gap-4'>
       <div className='flex items-center justify-between'>
         <p className='text-muted-foreground text-sm'>
-          The upcoming prize queue — one is drawn each Monday, top to bottom. Add several and reorder them with the arrows.
+          Upcoming draws, sorted by when they fire. Each one is drawn automatically at its own date &amp; time — schedule as many as you like.
         </p>
         {!adding && (
           <Button size='sm' onClick={() => setAdding(true)}>
@@ -380,23 +350,10 @@ export function PrizesEditor() {
         <Alert>
           <IconGift className='h-4 w-4' />
           <AlertTitle>No upcoming prizes</AlertTitle>
-          <AlertDescription>Schedule a prize — the first draws this coming Monday, the next one the Monday after, and so on.</AlertDescription>
+          <AlertDescription>Schedule a prize and pick the exact date &amp; time it should draw.</AlertDescription>
         </Alert>
       ) : (
-        scheduled.map((p, i) => (
-          <ExistingCard
-            key={p.id}
-            prize={p}
-            position={i}
-            reorder={{
-              canUp: i > 0,
-              canDown: i < scheduled.length - 1,
-              busy: reorderMut.isPending,
-              onUp: () => move(i, -1),
-              onDown: () => move(i, 1)
-            }}
-          />
-        ))
+        scheduled.map((p, i) => <ExistingCard key={p.id} prize={p} position={i} />)
       )}
 
       {past.length > 0 && (

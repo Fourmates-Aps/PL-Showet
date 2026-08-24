@@ -67,17 +67,27 @@ export async function GET() {
 function validate(body: Partial<PrizeRow>) {
   const title = (body.title ?? '').trim();
   if (!title) return { error: 'Title is required' as const };
-  return {
-    fields: {
-      title,
-      description: (body.description ?? '').trim(),
-      image: body.image?.trim() || null
-    }
+
+  // draw_time is optional on the wire: the admin picker sends a UTC ISO string,
+  // but a missing/blank value is allowed so POST can fall back to a default.
+  const fields: { title: string; description: string; image: string | null; draw_time?: string } = {
+    title,
+    description: (body.description ?? '').trim(),
+    image: body.image?.trim() || null
   };
+
+  if (body.draw_time != null && `${body.draw_time}`.trim() !== '') {
+    const when = new Date(body.draw_time);
+    if (Number.isNaN(when.getTime())) return { error: 'Invalid draw date/time' as const };
+    fields.draw_time = when.toISOString();
+  }
+
+  return { fields };
 }
 
-// POST — schedule a new prize. The draw always fires the upcoming Monday 12:00
-// (Europe/Copenhagen); it is computed server-side, never taken from the client.
+// POST — schedule a new prize. The admin picks the draw's date/time (sent as a
+// UTC ISO draw_time). If none is provided we fall back to the next free Monday
+// 12:00 (Europe/Copenhagen) so older callers keep working.
 export async function POST(request: Request) {
   try {
     if (!(await requireAuth())) {
@@ -88,15 +98,19 @@ export async function POST(request: Request) {
     const v = validate(body);
     if (v.error) return NextResponse.json({ error: v.error }, { status: 400 });
 
-    // Queue behind existing scheduled prizes: each takes the next free Monday.
-    const { count } = await supabaseAdmin
-      .from('prizes')
-      .select('id', { head: true, count: 'exact' })
-      .eq('status', 'scheduled');
+    let drawTime = v.fields.draw_time;
+    if (!drawTime) {
+      // No explicit time: queue behind existing scheduled prizes on Mondays.
+      const { count } = await supabaseAdmin
+        .from('prizes')
+        .select('id', { head: true, count: 'exact' })
+        .eq('status', 'scheduled');
+      drawTime = mondayNoonCopenhagen(count ?? 0);
+    }
 
     const { data, error } = await supabaseAdmin
       .from('prizes')
-      .insert({ ...v.fields, draw_time: mondayNoonCopenhagen(count ?? 0), status: 'scheduled' })
+      .insert({ ...v.fields, draw_time: drawTime, status: 'scheduled' })
       .select()
       .single();
 
@@ -108,7 +122,8 @@ export async function POST(request: Request) {
   }
 }
 
-// PUT — edit a prize. Only scheduled prizes can be edited.
+// PUT — edit a prize (title, description, image and draw date/time). Only
+// scheduled prizes can be edited; a draw that has started or completed is locked.
 export async function PUT(request: Request) {
   try {
     if (!(await requireAuth())) {
