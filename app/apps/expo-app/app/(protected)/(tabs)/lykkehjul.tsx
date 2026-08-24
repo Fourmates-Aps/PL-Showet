@@ -10,6 +10,8 @@ import { Text } from "@/components/text/Text";
 import { useUserProfile } from "@/api/profile";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useCurrentDraw, useDrawHistory, type HistoryEntry } from "@/api/draws";
+import { ClubBox } from "@/components/ClubBox";
+import { clubs, type ClubName } from "@/types/club";
 
 const DARK = "#0E0A16";
 const GOLD = "#D0AE55";
@@ -128,6 +130,10 @@ export default function LykkehjulScreen() {
 
   const prize = current?.prize ?? null;
   const winner = current?.result?.winner_name ?? null;
+  const winnerClub = current?.result?.winner_fan_of ?? null;
+  // clubs[code] directly, not getClub(): getClub() falls back to a real crest
+  // (Wolves) for unknown codes, which would show the wrong badge.
+  const winnerCrest = winnerClub ? clubs[winnerClub as ClubName]?.logo : undefined;
 
   const [tick, setTick] = useState(Date.now());
   useEffect(() => {
@@ -223,8 +229,16 @@ export default function LykkehjulScreen() {
 
             {phase === "result" && (
               <View style={styles.stateBlock}>
+                {/* The winner's club crest when they have one, else the coloured
+                    club box, else the trophy for members who support no club. */}
                 <View style={styles.resultIcon}>
-                  <IconTrophyFilled size={34} color={GOLD} />
+                  {winnerCrest ? (
+                    <Image source={winnerCrest} style={styles.resultCrest} resizeMode="contain" />
+                  ) : winnerClub ? (
+                    <ClubBox code={winnerClub as ClubName} size={46} />
+                  ) : (
+                    <IconTrophyFilled size={34} color={GOLD} />
+                  )}
                 </View>
                 <Text variant="body" style={styles.eyebrow}>
                   UGENS VINDER
@@ -271,7 +285,8 @@ const styles = StyleSheet.create({
   entered: { color: GREEN, fontWeight: "700" },
   logoHub: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
   logoImg: { width: 44, height: 44 },
-  resultIcon: { width: 68, height: 68, borderRadius: 20, backgroundColor: "rgba(208,174,85,0.14)", alignItems: "center", justifyContent: "center" },
+  resultIcon: { width: 68, height: 68, borderRadius: 20, backgroundColor: "rgba(208,174,85,0.14)", alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  resultCrest: { width: 46, height: 46 },
   hof: { marginTop: 30 },
   hofTitle: { color: GOLD, letterSpacing: 1.5, fontWeight: "700", marginBottom: 12 },
   hofList: { gap: 10 },

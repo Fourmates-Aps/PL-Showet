@@ -19,6 +19,8 @@ import { IconClockHour3, IconLock, IconPlayerPlayFilled, IconTrophyFilled } from
 import { useUserProfile } from "@/api/profile";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useCurrentDraw, useDrawHistory, type HistoryEntry, type Prize } from "@/api/draws";
+import { ClubBox } from "@/components/ClubBox";
+import { clubs, type ClubName } from "@/types/club";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -43,6 +45,7 @@ const DEMO_PRIZE: Prize = {
   status: "drawing",
 };
 const DEMO_WINNER = "Jonas Berg";
+const DEMO_CLUB = "LIV";
 const DEMO_SPIN_MS = 6600;
 
 // Draw beat timings (ms).
@@ -147,8 +150,10 @@ const Hemisphere = ({ w, r, kind }: { w: number; r: number; kind: "dome" | "cup"
   </Svg>
 );
 
-/** Glass bowl holding the remaining balls; rocks while mixing. */
-const Bowl = ({ size, rock }: { size: number; rock: SharedValue<number> }) => {
+/** Glass bowl holding the remaining balls; rocks while mixing. During the mix
+ *  beat the settled pile is hidden and the jittering MixingBalls take over on
+ *  top, so the balls read as tumbling rather than sitting still. */
+const Bowl = ({ size, rock, showBalls = true }: { size: number; rock: SharedValue<number>; showBalls?: boolean }) => {
   const S = size;
   const bw = S * 0.64;
   const bh = S * 0.34;
@@ -178,12 +183,87 @@ const Bowl = ({ size, rock }: { size: number; rock: SharedValue<number> }) => {
       <Svg width={S} height={bh + 12}>
         {ballDefs("bowlball")}
         <Path d={`M ${cx - bw / 2} 6 A ${bw / 2} ${bh} 0 0 0 ${cx + bw / 2} 6`} fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" strokeWidth={2} />
-        {balls.map((b, i) => (
-          <Circle key={i} cx={b.x} cy={b.y} r={br} fill="url(#bowlball)" stroke="rgba(0,0,0,0.28)" strokeWidth={0.75} />
-        ))}
+        {showBalls &&
+          balls.map((b, i) => (
+            <Circle key={i} cx={b.x} cy={b.y} r={br} fill="url(#bowlball)" stroke="rgba(0,0,0,0.28)" strokeWidth={0.75} />
+          ))}
         <Ellipse cx={cx} cy={6} rx={bw / 2} ry={S * 0.028} fill="none" stroke="rgba(255,255,255,0.32)" strokeWidth={2} />
       </Svg>
     </Animated.View>
+  );
+};
+
+/** One gold ball that tumbles inside the bowl while `mix` is high, then settles
+ *  (and fades) to 0 as the draw begins. Each ball has its own phase + speed so
+ *  the cluster jostles chaotically rather than in lockstep. */
+const MixBall = ({ base, r, mix, seed }: { base: { x: number; y: number }; r: number; mix: SharedValue<number>; seed: number }) => {
+  const t = useSharedValue(0);
+  useEffect(() => {
+    t.value = withRepeat(withTiming(1, { duration: 520 + (seed % 5) * 80, easing: Easing.linear }), -1, false);
+  }, [t]);
+  const st = useAnimatedStyle(() => {
+    const a = mix.value;
+    const ph = seed * 1.7;
+    const jx = Math.sin(t.value * 6.283 + ph) * r * 1.5 * a;
+    // Bias the vertical jitter upward so balls look like they bounce off the base.
+    const bounce = Math.abs(Math.sin(t.value * 6.283 * 1.3 + ph));
+    const jy = (Math.cos(t.value * 6.283 * 1.35 + ph) * r * 0.9 - bounce * r * 1.6) * a;
+    return { opacity: a, transform: [{ translateX: jx }, { translateY: jy }] };
+  });
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        {
+          position: "absolute",
+          left: base.x - r,
+          top: base.y - r,
+          width: r * 2,
+          height: r * 2,
+          borderRadius: r,
+          backgroundColor: GOLD,
+          borderWidth: 1,
+          borderColor: "rgba(0,0,0,0.25)",
+        },
+        styles.mixBallBg,
+        st,
+      ]}
+    />
+  );
+};
+
+/** The tumbling cluster overlaid on the bowl during the mix beat. */
+const MixingBalls = ({ size, mix }: { size: number; mix: SharedValue<number> }) => {
+  const reduced = useReducedMotion();
+  const S = size;
+  const r = S * 0.05;
+  const balls = useMemo(() => {
+    const rows = [
+      { y: 0.2, n: 4 },
+      { y: 0.5, n: 5 },
+      { y: 0.78, n: 3 },
+    ];
+    const cx = S / 2;
+    const spanW = S * 0.5;
+    const top = S * 0.66;
+    const band = S * 0.24;
+    const out: { x: number; y: number }[] = [];
+    for (const row of rows) {
+      const span = spanW * (row.n / 5);
+      for (let i = 0; i < row.n; i++) {
+        const x = cx - span / 2 + (row.n === 1 ? span / 2 : (span / (row.n - 1)) * i);
+        out.push({ x, y: top + row.y * band });
+      }
+    }
+    return out;
+  }, [S]);
+  if (reduced) return null;
+  return (
+    <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: S, height: S }}>
+      {balls.map((b, i) => (
+        <MixBall key={i} base={b} r={r} mix={mix} seed={i} />
+      ))}
+    </View>
   );
 };
 
@@ -267,6 +347,8 @@ const BallDrawing = ({ size }: { size: number }) => {
   const open = useSharedValue(0);
   const glow = useSharedValue(0.15);
   const wob = useSharedValue(0);
+  const mix = useSharedValue(reduced ? 0 : 1);
+  const flash = useSharedValue(0);
   const [stage, setStage] = useState<"mix" | "lift" | "open">(reduced ? "open" : "mix");
 
   useEffect(() => {
@@ -274,10 +356,15 @@ const BallDrawing = ({ size }: { size: number }) => {
       lift.value = 1;
       open.value = 1;
       glow.value = 0.6;
+      mix.value = 0;
       return;
     }
-    // Mix: bowl rocks for the first beat.
-    rock.value = withSequence(withRepeat(withTiming(1, { duration: 120, easing: Easing.inOut(Easing.quad) }), 9, true), withTiming(0, { duration: 160 }));
+    // Mix: bowl rocks harder while the balls tumble inside it.
+    rock.value = withSequence(withRepeat(withTiming(1, { duration: 100, easing: Easing.inOut(Easing.quad) }), 11, true), withTiming(0, { duration: 160 }));
+    // The tumbling balls settle out just before one is drawn.
+    mix.value = withDelay(T_LIFT - 160, withTiming(0, { duration: 460, easing: Easing.out(Easing.quad) }));
+    // A bright flash marks the instant a ball is picked.
+    flash.value = withDelay(T_LIFT, withSequence(withTiming(1, { duration: 130, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 560, easing: Easing.out(Easing.quad) })));
     // Lift: ball rises with a settle-wobble.
     lift.value = withDelay(T_LIFT, withTiming(1, { duration: 1400, easing: Easing.out(Easing.cubic) }));
     wob.value = withDelay(T_LIFT + 300, withSequence(withTiming(1, { duration: 180 }), withTiming(-0.7, { duration: 240 }), withTiming(0, { duration: 320 })));
@@ -290,11 +377,12 @@ const BallDrawing = ({ size }: { size: number }) => {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [reduced, rock, lift, open, glow, wob]);
+  }, [reduced, rock, lift, open, glow, wob, mix, flash]);
 
   const assemblyStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: (1 - lift.value) * S * 0.32 }, { rotate: `${wob.value * 7}deg` }],
   }));
+  const flashStyle = useAnimatedStyle(() => ({ opacity: flash.value, transform: [{ scale: 0.6 + flash.value * 0.8 }] }));
   const glowStyle = useAnimatedStyle(() => ({ opacity: glow.value, transform: [{ translateY: (1 - lift.value) * S * 0.32 }, { scale: 0.9 + glow.value * 0.25 }] }));
   const raysProgress = open;
   const topStyle = useAnimatedStyle(() => ({ opacity: 1 - open.value * 0.05, transform: [{ rotate: `${-open.value * 128}deg` }, { translateY: -open.value * rBall * 0.35 }] }));
@@ -312,10 +400,28 @@ const BallDrawing = ({ size }: { size: number }) => {
             glowStyle,
           ]}
         />
-        {/* Bowl + remaining balls */}
+        {/* Bowl + remaining balls (the settled pile hides while the mix tumbles) */}
         <View style={{ position: "absolute", left: 0, bottom: 0, width: S, alignItems: "center" }}>
-          <Bowl size={S} rock={rock} />
+          <Bowl size={S} rock={rock} showBalls={stage !== "mix"} />
         </View>
+        {/* Balls tumbling through the mix */}
+        <MixingBalls size={S} mix={mix} />
+        {/* Pick flash — the moment one ball is drawn */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: "absolute",
+              left: S / 2 - S * 0.28,
+              top: S * 0.28 - S * 0.28,
+              width: S * 0.56,
+              height: S * 0.56,
+              borderRadius: 999,
+            },
+            styles.pickFlashBg,
+            flashStyle,
+          ]}
+        />
         {/* The drawn ball */}
         <Animated.View style={[{ position: "absolute", left: S / 2 - rBall, top: S * 0.28 - rBall, width: ballD, height: ballD, alignItems: "center" }, assemblyStyle]}>
           {/* bottom half */}
@@ -340,7 +446,7 @@ const BallDrawing = ({ size }: { size: number }) => {
         {stage === "open" && Array.from({ length: 7 }).map((_, i) => <Sparkle key={i} index={i} size={S} />)}
       </View>
 
-      <Text style={styles.stepTitle}>{stage === "mix" ? "KUGLEN TRÆKKES" : stage === "lift" ? "KUGLEN TRÆKKES" : "BOLDEN ÅBNES"}</Text>
+      <Text style={styles.stepTitle}>{stage === "mix" ? "KUGLERNE BLANDES" : stage === "lift" ? "KUGLEN TRÆKKES" : "BOLDEN ÅBNES"}</Text>
       <View style={styles.stepRow}>
         <ActivityIndicator size="small" color={GOLD} />
         <Text style={styles.stepText}>{stage === "mix" ? "Blander deltagere…" : stage === "lift" ? "Trækker bold…" : "Åbner bolden…"}</Text>
@@ -349,8 +455,21 @@ const BallDrawing = ({ size }: { size: number }) => {
   );
 };
 
+/**
+ * The mark on the winner card: the winner's favourite-club crest when we ship
+ * one, else the coloured club box (Coventry/Hull and admin-added clubs have no
+ * crest), else the PL logo when they support no club. `clubs[code]` is checked
+ * directly rather than getClub() because getClub() falls back to a real crest
+ * (Wolves) for unknown codes, which would show the wrong badge. */
+const WinnerCrest = ({ club, size }: { club?: string | null; size: number }) => {
+  const crest = club ? clubs[club as ClubName]?.logo : undefined;
+  if (crest) return <Image source={crest} style={{ width: size, height: size }} resizeMode="contain" />;
+  if (club) return <ClubBox code={club as ClubName} size={size} />;
+  return <Image source={{ uri: "/images/pllogo.png" }} style={{ width: size, height: size }} resizeMode="contain" />;
+};
+
 // ── State 3: winner card stands up in the bowl ────────────
-const WinnerReveal = ({ size, winner }: { size: number; winner: string }) => {
+const WinnerReveal = ({ size, winner, club }: { size: number; winner: string; club?: string | null }) => {
   const reduced = useReducedMotion();
   const S = size;
   const cardW = S * 0.44;
@@ -359,14 +478,20 @@ const WinnerReveal = ({ size, winner }: { size: number; winner: string }) => {
   const ring = useSharedValue(0);
   const float = useSharedValue(0);
   const name = useSharedValue(reduced ? 1 : 0);
+  const cheer = useSharedValue(reduced ? 1 : 0);
+  const burst = useSharedValue(0);
 
   useEffect(() => {
     if (reduced) return;
+    // A gold flash bursts the instant the card stands up.
+    burst.value = withSequence(withTiming(1, { duration: 170, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 640, easing: Easing.out(Easing.quad) }));
     reveal.value = withTiming(1, { duration: 780, easing: Easing.out(Easing.back(1.5)) });
     ring.value = withDelay(120, withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }));
     name.value = withDelay(520, withTiming(1, { duration: 420, easing: Easing.out(Easing.back(2)) }));
+    // "TILLYKKE!" springs in over the top of the celebration.
+    cheer.value = withDelay(340, withTiming(1, { duration: 540, easing: Easing.out(Easing.back(2.2)) }));
     float.value = withDelay(900, withRepeat(withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.quad) }), -1, true));
-  }, [reveal, ring, name, float, reduced]);
+  }, [reveal, ring, name, float, cheer, burst, reduced]);
 
   const cardStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, reveal.value * 1.6),
@@ -374,27 +499,52 @@ const WinnerReveal = ({ size, winner }: { size: number; winner: string }) => {
   }));
   const ringStyle = useAnimatedStyle(() => ({ opacity: (1 - ring.value) * 0.7, transform: [{ scale: 0.3 + ring.value * 1.5 }] }));
   const nameStyle = useAnimatedStyle(() => ({ opacity: name.value, transform: [{ scale: 0.8 + name.value * 0.2 }] }));
+  const cheerStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, cheer.value * 1.4), transform: [{ scale: 0.55 + cheer.value * 0.45 }, { translateY: (1 - cheer.value) * 12 }] }));
+  const burstStyle = useAnimatedStyle(() => ({ opacity: burst.value * 0.85, transform: [{ scale: 0.4 + burst.value * 0.9 }] }));
 
   return (
     <>
       <View style={{ width: S, height: S }}>
+        {/* Gold burst behind everything at the reveal instant */}
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            {
+              position: "absolute",
+              left: S * 0.06,
+              top: S * 0.1,
+              width: S * 0.88,
+              height: S * 0.88,
+              borderRadius: 999,
+            },
+            styles.revealBurstBg,
+            burstStyle,
+          ]}
+        />
         <ConfettiBurst />
         {/* shockwave ring */}
         <Animated.View pointerEvents="none" style={[{ position: "absolute", left: S / 2 - S * 0.22, top: S * 0.3, width: S * 0.44, height: S * 0.44, borderRadius: 999, borderWidth: 2, borderColor: GOLD }, ringStyle]} />
+        {/* TILLYKKE! banner springs in above the card */}
+        <Animated.View pointerEvents="none" style={[{ position: "absolute", top: S * 0.015, left: 0, width: S, alignItems: "center" }, cheerStyle]}>
+          <Text style={styles.tillykke}>TILLYKKE!</Text>
+        </Animated.View>
         {/* bowl half */}
         <View style={{ position: "absolute", bottom: S * 0.06, width: S, alignItems: "center" }}>
           <Hemisphere w={S * 0.52} r={S * 0.26} kind="cup" />
         </View>
-        {/* standing winner card */}
+        {/* standing winner card — content vertically centred so the crest, name
+            and label sit as one balanced stack rather than hugging the top. */}
         <Animated.View
           style={[
-            { position: "absolute", left: S / 2 - cardW / 2, bottom: S * 0.14, width: cardW, height: cardH, borderRadius: 14, backgroundColor: CREAM, borderWidth: 2, borderColor: GOLD, alignItems: "center", paddingTop: cardH * 0.13, gap: 10, boxShadow: "0 14px 44px rgba(0,0,0,0.55), 0 0 36px rgba(242,201,76,0.55)" },
+            { position: "absolute", left: S / 2 - cardW / 2, bottom: S * 0.14, width: cardW, height: cardH, borderRadius: 14, backgroundColor: CREAM, borderWidth: 2, borderColor: GOLD, alignItems: "center", justifyContent: "center", paddingHorizontal: cardW * 0.1, gap: 9, boxShadow: "0 14px 44px rgba(0,0,0,0.55), 0 0 36px rgba(242,201,76,0.55)" },
             cardStyle,
           ]}
         >
-          <Image source={{ uri: "/images/pllogo.png" }} style={{ width: cardW * 0.34, height: cardW * 0.34 }} resizeMode="contain" />
-          <Animated.View style={nameStyle}>
-            <Text style={styles.winName}>{maskName(winner)}</Text>
+          <WinnerCrest club={club} size={cardW * 0.38} />
+          <Animated.View style={[nameStyle, { maxWidth: "100%" }]}>
+            <Text style={styles.winName} numberOfLines={1}>
+              {maskName(winner)}
+            </Text>
           </Animated.View>
           <Text style={styles.winSub}>MEDLEM AF PL KLUBBEN</Text>
           <Shimmer w={cardW} h={cardH} radius={14} delay={700} />
@@ -438,7 +588,7 @@ const ConfettiBurst = () => {
   if (reduced) return null;
   return (
     <View pointerEvents="none" style={styles.confetti}>
-      {Array.from({ length: 24 }).map((_, i) => (
+      {Array.from({ length: 32 }).map((_, i) => (
         <ConfettiPiece key={i} index={i} />
       ))}
     </View>
@@ -586,7 +736,7 @@ export default function LykkehjulPage() {
               {/* State 3 — winner */}
               {phase === "result" && (
                 <FadeIn style={styles.stateBlock}>
-                  <WinnerReveal key={`win-${demoRun}`} size={drawSize} winner={effWinner ?? ""} />
+                  <WinnerReveal key={`win-${demoRun}`} size={drawSize} winner={effWinner ?? ""} club={demo ? DEMO_CLUB : (current?.result?.winner_fan_of ?? null)} />
                   {demo && (
                     <Pressable style={styles.replayBtn} onPress={() => setDemoRun((n) => n + 1)}>
                       <IconPlayerPlayFilled size={15} color={DARK} />
@@ -641,6 +791,7 @@ const styles = StyleSheet.create({
   enteredPill: { backgroundColor: "rgba(74,222,128,0.12)", borderWidth: 1, borderColor: "rgba(74,222,128,0.3)", borderRadius: 999, paddingVertical: 9, paddingHorizontal: 18 },
   enteredText: { fontFamily: "InterSemiBold", fontSize: 13, color: GREEN },
 
+  tillykke: { fontFamily: "Anton", fontSize: 34, letterSpacing: 1.5, color: GOLD, textAlign: "center", _web: { textShadow: "0 2px 22px rgba(242,201,76,0.65)" as any } },
   stepTitle: { fontFamily: "Anton", fontSize: 19, letterSpacing: 1, color: CLOUD, textAlign: "center" },
   stepRow: { flexDirection: "row", alignItems: "center", gap: 9 },
   stepText: { fontFamily: "InterSemiBold", fontSize: 13.5, color: GRAY },
@@ -648,6 +799,12 @@ const styles = StyleSheet.create({
 
   winName: { fontFamily: "Anton", fontSize: 25, color: DARK, textAlign: "center", letterSpacing: 0.5, paddingHorizontal: 8 },
   winSub: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.2, color: GOLD_DK },
+
+  // Web-only radial gradients (kept here because `_web` is typed on StyleSheet
+  // styles but not on inline Animated.View styles).
+  mixBallBg: { _web: { background: `radial-gradient(circle at 35% 30%, ${GOLD_LT}, ${GOLD} 55%, ${GOLD_DK})` as any } },
+  pickFlashBg: { _web: { background: `radial-gradient(circle, ${GOLD_LT} 0%, rgba(242,201,76,0.55) 32%, rgba(242,201,76,0) 70%)` as any } },
+  revealBurstBg: { _web: { background: `radial-gradient(circle, ${GOLD_LT} 0%, rgba(242,201,76,0.35) 34%, rgba(242,201,76,0) 68%)` as any } },
 
   confetti: { position: "absolute", top: 6, left: "50%", width: 0, height: 0, zIndex: 30 },
 

@@ -22,6 +22,9 @@ export interface DrawResult {
   prize_id: string;
   winner_user_id: string | null;
   winner_name: string | null;
+  /** The winner's favourite-club code (public profile field), for the crest on
+   *  the reveal card. Null when they support no club or it can't be read. */
+  winner_fan_of: string | null;
   executed_at: string;
 }
 
@@ -77,7 +80,18 @@ export const useCurrentDraw = () =>
             .select("prize_id, winner_user_id, winner_name, executed_at")
             .eq("prize_id", prize.id)
             .maybeSingle();
-          result = (data as DrawResult) ?? null;
+          result = data ? ({ ...(data as DrawResult), winner_fan_of: null }) : null;
+
+          // The winner's club isn't in the PII-free view; read the public
+          // fan_of field from their profile so the reveal card can show a crest.
+          if (result?.winner_user_id) {
+            const { data: prof } = await supabase
+              .from("profiles")
+              .select("fan_of")
+              .eq("id", result.winner_user_id)
+              .maybeSingle();
+            result = { ...result, winner_fan_of: (prof?.fan_of as string | null) ?? null };
+          }
         }
         return { prize, result };
       } catch {
