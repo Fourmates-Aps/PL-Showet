@@ -405,8 +405,13 @@ const styles = StyleSheet.create({
   emptyHint: { fontFamily: "Inter", fontSize: 13, color: GRAY, textAlign: "center", paddingVertical: 8 },
 
   // ── Matches ───────────────────────────────────────
+  /* Dark to match the rest of the platform. The shared Fixture rows are built for
+     the app's dark theme — their "Stats" toggle uses foreground.primary (light),
+     which was near-invisible on the old white card. */
   matchesCard: {
-    backgroundColor: CLOUD,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
     borderRadius: 16,
     overflow: "hidden",
     paddingVertical: 8,

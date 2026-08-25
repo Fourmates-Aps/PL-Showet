@@ -98,16 +98,24 @@ export default function FixturesDashboard() {
   const canNewerRound = shownIdx >= 0 && shownIdx < roundNums.length - 1;
 
   /* fixtures_stats holds one row per round, newest first (round_number DESC).
-     `current` is the round being shown — the picked round in the Runde view, the
-     live/latest one otherwise. `previous` is the round immediately BEFORE it,
-     which in a newest-first list is the NEXT index up, not the one below. Getting
-     that direction wrong compares against a later round and flips every arrow. */
+     `previous` is the round immediately BEFORE `current`, which in a newest-first
+     list is the NEXT index up, not the one below — getting that wrong compares
+     against a later round and flips every arrow.
+
+     RUNDE reads the picked round EXACTLY: a round nobody has played yet has no
+     row, so it must read empty ("—"), never fall back to another round — that
+     fallback is what made a switched round keep the previous round's numbers.
+     SAMLET keeps the fallback to the latest row so the running total never
+     blanks on an unplayed live round. */
   const { current, previous } = useMemo(() => {
     const rows: FixturesStats[] = stats ?? [];
     const index = rows.findIndex((s) => s.round_number === shownRound);
+    if (view === "round") {
+      return { current: index >= 0 ? rows[index] : null, previous: index >= 0 ? (rows[index + 1] ?? null) : null };
+    }
     const at = index >= 0 ? index : 0;
     return { current: rows[at] ?? null, previous: rows[at + 1] ?? null };
-  }, [stats, shownRound]);
+  }, [stats, shownRound, view]);
 
   const num = (v: number | null | undefined) => (v == null ? null : v);
   const show = (v: number | null | undefined, prefix = "") => (v == null ? "—" : `${prefix}${v}`);
