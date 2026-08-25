@@ -29,12 +29,21 @@ const MEDALS: Record<number, string> = { 1: "#F2C94C", 2: "#C4CBD4", 3: "#CD8B54
 type Board = "overall" | "round";
 
 const Row = ({ item, isSelf, sticky }: { item: FixturesLeagueMember & { isPlaceholder?: boolean }; isSelf?: boolean; sticky?: boolean }) => {
-  const { profile, points, rank } = item;
+  const { profile, points, rank, user_id } = item;
   const club = profile?.fan_of ? getClub(profile.fan_of) : null;
   const medal = rank ? MEDALS[rank] : undefined;
+  const openProfile = () => {
+    if (user_id) router.push({ pathname: "/profile/[id]", params: { id: user_id } });
+  };
 
   return (
-    <View style={[styles.row, isSelf && styles.rowSelf, sticky && styles.rowSticky]}>
+    <Pressable
+      style={[styles.row, user_id && styles.rowClickable, isSelf && styles.rowSelf, sticky && styles.rowSticky]}
+      onPress={openProfile}
+      disabled={!user_id}
+      accessibilityRole="button"
+      accessibilityLabel={profile?.public_name ? `Se ${profile.public_name}s profil` : "Se profil"}
+    >
       <View style={styles.rankCol}>
         <Text style={[styles.rank, medal ? { color: medal } : null]}>{rank ?? "—"}</Text>
       </View>
@@ -51,7 +60,7 @@ const Row = ({ item, isSelf, sticky }: { item: FixturesLeagueMember & { isPlaceh
         )}
       </View>
       <Text style={styles.points}>{points ?? 0}</Text>
-    </View>
+    </Pressable>
   );
 };
 
@@ -257,6 +266,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.04)",
+  },
+  rowClickable: {
+    _web: {
+      cursor: "pointer" as any,
+      transitionProperty: "background-color" as any,
+      transitionDuration: "150ms" as any,
+    },
   },
   rowSelf: { backgroundColor: "rgba(242,201,76,0.08)" },
   rowSticky: { borderBottomWidth: 0 },

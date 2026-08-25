@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web fixtures screens use RN primitives directly.
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronLeft, IconChevronRight, IconRosetteFilled, IconTargetArrow, IconTrophyFilled } from "@tabler/icons-react-native";
+import { IconArrowDown, IconArrowUp, IconChevronDown, IconChevronLeft, IconChevronRight, IconTargetArrow } from "@tabler/icons-react-native";
 import { useFixturesActiveSeasonId, useFixturesDashboard, useFixturesLifetimeStats, useFixturesRounds, useFixturesSeasons, useFixturesStats } from "@/api/fixtures";
 import { useUserProfile, useUserProfileId } from "@/api/profile";
 import { useRoundNumber } from "@/utils/useRoundNumber";
@@ -61,29 +61,6 @@ const Stat = ({
           ))}
       </View>
       <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
-};
-
-/**
- * A trophy the user has actually won, as a gold badge with the count beside it.
- *
- * Greyed out at zero rather than hidden: an empty cabinet still tells you the
- * trophies exist and what they are for, which is the point of showing it to
- * someone who has not won one yet.
- */
-const Trophy = ({ count, label, icon }: { count: number; label: string; icon: (color: string) => React.ReactNode }) => {
-  const won = count > 0;
-
-  return (
-    <View style={styles.trophy}>
-      <View style={styles.trophyTop}>
-        <Text style={[styles.trophyCount, !won && styles.trophyCountEmpty]}>{count}X</Text>
-        {/* Won: dark icon on a gold badge. Not won: a light icon on a dim one —
-            a dark icon on the dim badge would be all but invisible. */}
-        <View style={[styles.trophyBadge, !won && styles.trophyBadgeEmpty]}>{icon(won ? PANEL : "rgba(250,249,251,0.45)")}</View>
-      </View>
-      <Text style={styles.trophyLabel}>{label}</Text>
     </View>
   );
 };
@@ -293,20 +270,9 @@ export default function FixturesDashboard() {
         <Stat value={perRound} label={"POINT\nPR. RUNDE"} />
       </View>
 
-      {/* ── Trophies ─────────────────────────────────── */}
+      {/* ── Trophies (not shipped yet) ───────────────── */}
       <Text style={styles.trophyHeading}>TROFÆER</Text>
-      <View style={styles.trophies}>
-        <Trophy
-          count={dashboard?.leagueRoundWins ?? 0}
-          label={"VINDER AF\nVENNELIGA-RUNDE"}
-          icon={(color) => <IconRosetteFilled size={30} color={color} />}
-        />
-        <Trophy
-          count={dashboard?.overallRoundWins ?? 0}
-          label={"VINDER AF\nSAMLET FIXTURES-RUNDE"}
-          icon={(color) => <IconTrophyFilled size={28} color={color} />}
-        />
-      </View>
+      <Text style={styles.comingSoon}>Kommer snart</Text>
     </View>
   );
 }
@@ -407,14 +373,5 @@ const styles = StyleSheet.create({
   statLabel: { fontFamily: "Inter", fontSize: 11.5, letterSpacing: 0.9, color: CLOUD, textAlign: "center", lineHeight: 16 },
 
   trophyHeading: { fontFamily: "Anton", fontSize: 30, color: CLOUD, textAlign: "center", marginTop: 20, letterSpacing: 0.5 },
-  /* Narrow enough that the pair still sits side by side on a phone, which is
-     how it was drawn — wrapping them into a column loses the comparison. */
-  trophies: { flexDirection: "row", justifyContent: "center", gap: 18 },
-  trophy: { alignItems: "center", gap: 10, flexShrink: 1, maxWidth: 170 },
-  trophyTop: { flexDirection: "row", alignItems: "center", gap: 6 },
-  trophyCount: { fontFamily: "Anton", fontSize: 30, color: CLOUD },
-  trophyCountEmpty: { color: "rgba(250,249,251,0.35)" },
-  trophyBadge: { width: 62, height: 62, borderRadius: 999, backgroundColor: GOLD, alignItems: "center", justifyContent: "center" },
-  trophyBadgeEmpty: { backgroundColor: "rgba(250,249,251,0.14)" },
-  trophyLabel: { fontFamily: "Inter", fontSize: 11.5, letterSpacing: 0.8, color: CLOUD, textAlign: "center", lineHeight: 16 },
+  comingSoon: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", marginTop: -4 },
 });

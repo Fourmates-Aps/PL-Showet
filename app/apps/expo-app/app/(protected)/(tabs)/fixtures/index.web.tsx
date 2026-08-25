@@ -40,19 +40,12 @@ const BORDER = "rgba(255,255,255,0.08)";
 const GREEN = "#4ADE80";
 const RED = "#F87171";
 
-// Same round-stat resolution as the native StatsOverview: fall back to the next
-// round for the live round-0 (which has no stats row yet), zeroing its rank.
-const getStats = (roundIndex: number, rounds?: FixturesRound[], stats?: FixturesStats[]): FixturesStats | null => {
-  if (!rounds || !stats) return null;
-  const round = rounds[roundIndex];
-  if (!round) return null;
-  const data = stats.find((s) => s.round_number === round.number && s.season_id === round.season_id);
-  if (!data && roundIndex === 0) {
-    const fallback = getStats(roundIndex + 1, rounds, stats);
-    if (!fallback) return null;
-    return { ...fallback, rank: 0 };
-  }
-  return data ?? null;
+// The most recent stat row up to and including `roundNumber` — the running
+// season standing *as of* that round. Used for the Point total / Placering
+// cards so they never blank on a round nobody has played yet.
+const latestStatUpTo = (roundNumber: number, seasonId?: string, stats?: FixturesStats[]): FixturesStats | null => {
+  const rows = (stats ?? []).filter((s) => s.season_id === seasonId && s.round_number <= roundNumber);
+  return rows.length ? rows.reduce((a, b) => (b.round_number > a.round_number ? b : a)) : null;
 };
 
 // Dark-themed deadline / lock card — mirrors the native Countdown component's
@@ -176,8 +169,12 @@ export default function FixturesGameWeb() {
   const { mutateAsync: updateSubmissions } = useUpdateFixturesSubmissions();
   const { data: allStats } = useFixturesStats({ userId, seasonId });
 
-  const stats = getStats(roundIndex, rounds, allStats);
-  const prevStats = getStats(roundIndex + 1, rounds, allStats);
+  /* Per-round: the exact row for the round being shown (no cross-round fallback),
+     so an unplayed round reads 0 / — for its round point + placering. The two
+     total cards instead read the running standing as of the round. */
+  const roundStat = round && allStats ? allStats.find((s) => s.round_number === round.number && s.season_id === round.season_id) ?? null : null;
+  const totalStat = round ? latestStatUpTo(round.number, round.season_id, allStats) : null;
+  const prevTotalStat = round ? latestStatUpTo(round.number - 1, round.season_id, allStats) : null;
   const isLiveRound = roundIndex === 0;
 
   const [confirmVisible, setConfirmVisible] = useState(false);
@@ -209,7 +206,7 @@ export default function FixturesGameWeb() {
     );
   }
 
-  const showStats = shouldDisplayFixturesStatOverview && stats && stats.total_points && stats.overall_rank;
+  const showStats = shouldDisplayFixturesStatOverview && totalStat && totalStat.total_points && totalStat.overall_rank;
   const roundPrefix = season && !season.active ? `${season.name} · ` : "";
 
   return (
@@ -260,10 +257,10 @@ export default function FixturesGameWeb() {
         {/* Stat cards */}
         {showStats && (
           <View style={styles.statGrid}>
-            <StatCard label="Point total" value={stats.total_points} delta={stats.total_points - (prevStats?.total_points ?? stats.total_points)} />
-            <StatCard label="Placering" value={`#${stats.overall_rank}`} delta={(prevStats?.overall_rank ?? stats.overall_rank) - stats.overall_rank} preferLower />
-            <StatCard label="Rundepoint" value={stats.points ?? 0} />
-            <StatCard label="Rundeplacering" value={stats.rank ? `#${stats.rank}` : "—"} preferLower />
+            <StatCard label="Point total" value={totalStat.total_points} delta={totalStat.total_points - (prevTotalStat?.total_points ?? totalStat.total_points)} />
+            <StatCard label="Placering" value={`#${totalStat.overall_rank}`} delta={(prevTotalStat?.overall_rank ?? totalStat.overall_rank) - totalStat.overall_rank} preferLower />
+            <StatCard label="Rundepoint" value={roundStat?.points ?? 0} />
+            <StatCard label="Rundeplacering" value={roundStat?.rank ? `#${roundStat.rank}` : "—"} preferLower />
           </View>
         )}
 
@@ -454,7 +451,7 @@ const styles = StyleSheet.create({
   statValue: {
     fontFamily: "Anton",
     fontSize: 26,
-    color: CLOUD,
+    color: GOLD,
   },
   statDelta: {
     fontFamily: "InterSemiBold",
