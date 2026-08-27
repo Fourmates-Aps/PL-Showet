@@ -15,10 +15,10 @@ import Animated, {
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
-import { IconClockHour3, IconLock, IconPlayerPlayFilled, IconTrophyFilled } from "@tabler/icons-react-native";
+import { IconClockHour3, IconGift, IconLock, IconPlayerPlayFilled, IconTrophyFilled } from "@tabler/icons-react-native";
 import { useUserProfile } from "@/api/profile";
 import { useIsMember } from "@/utils/useUserProfile";
-import { useCurrentDraw, useDrawHistory, type HistoryEntry, type Prize } from "@/api/draws";
+import { useCurrentDraw, useDrawHistory, useUpcomingDraws, type HistoryEntry, type Prize } from "@/api/draws";
 import { ClubBox } from "@/components/ClubBox";
 import { clubs, type ClubName } from "@/types/club";
 
@@ -596,6 +596,43 @@ const ConfettiBurst = () => {
 };
 
 // ── Hall of Fame ──────────────────────────────────────────
+// ── Upcoming draws (everything still scheduled, soonest first) ────
+const UpcomingDraws = ({ prizes }: { prizes: Prize[] }) => {
+  if (prizes.length === 0) return null;
+  return (
+    <View style={styles.hof}>
+      <Text style={styles.hofTitle}>KOMMENDE LODTRÆKNINGER</Text>
+      <View style={styles.hofList}>
+        {prizes.map((p) => (
+          <View key={p.id} style={styles.hofRow}>
+            {p.image ? (
+              <Image source={{ uri: p.image }} style={styles.upcomingThumb} resizeMode="cover" />
+            ) : (
+              <View style={styles.hofMedal}>
+                <IconGift size={16} color={GOLD} />
+              </View>
+            )}
+            <View style={styles.hofText}>
+              <Text style={styles.hofName} numberOfLines={1}>
+                {p.title}
+              </Text>
+              {!!p.description && (
+                <Text style={styles.hofPrize} numberOfLines={1}>
+                  {p.description}
+                </Text>
+              )}
+            </View>
+            <View style={styles.upcomingDate}>
+              <IconClockHour3 size={13} color={GOLD} />
+              <Text style={styles.hofDate}>{drawTimeLabel(p.draw_time)}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+};
+
 const HallOfFame = ({ entries }: { entries: HistoryEntry[] }) => {
   if (entries.length === 0) return null;
   return (
@@ -631,9 +668,12 @@ export default function LykkehjulPage() {
 
   const { data: current, isLoading } = useCurrentDraw();
   const { data: history = [] } = useDrawHistory();
+  const { data: upcoming = [] } = useUpcomingDraws();
 
   const prize = current?.prize ?? null;
   const winner = current?.result?.winner_name ?? null;
+  // The list shows every scheduled draw except the one already featured above.
+  const upcomingList = useMemo(() => upcoming.filter((p) => p.id !== prize?.id), [upcoming, prize?.id]);
 
   const [tick, setTick] = useState(Date.now());
   useEffect(() => {
@@ -749,6 +789,8 @@ export default function LykkehjulPage() {
           </View>
         )}
 
+        <UpcomingDraws prizes={upcomingList} />
+
         <HallOfFame entries={history} />
       </View>
     </ScrollView>
@@ -823,6 +865,8 @@ const styles = StyleSheet.create({
   hofList: { gap: 10 },
   hofRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: PANEL, borderRadius: 14, borderWidth: 1, borderColor: BORDER, paddingVertical: 12, paddingHorizontal: 16 },
   hofMedal: { width: 34, height: 34, borderRadius: 9, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
+  upcomingThumb: { width: 40, height: 40, borderRadius: 9, backgroundColor: DARK },
+  upcomingDate: { flexDirection: "row", alignItems: "center", gap: 5 },
   hofText: { flex: 1, minWidth: 0 },
   hofName: { fontFamily: "Anton", fontSize: 15, color: CLOUD },
   hofPrize: { fontFamily: "Inter", fontSize: 12.5, color: GRAY },

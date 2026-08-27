@@ -41,6 +41,28 @@ export interface CurrentDraw {
   result: DrawResult | null;
 }
 
+/** Every scheduled (not-yet-drawn) prize, soonest first — for the "upcoming
+ *  draws" list. Includes the one useCurrentDraw features; the screen filters
+ *  that out so the list shows only the ones beyond the featured draw. */
+export const useUpcomingDraws = () =>
+  useQuery({
+    queryKey: ["draws", "upcoming"],
+    staleTime: 30_000,
+    queryFn: async (): Promise<Prize[]> => {
+      try {
+        const { data, error } = await supabase
+          .from("prizes")
+          .select("id, title, description, image, draw_time, status")
+          .eq("status", "scheduled")
+          .order("draw_time", { ascending: true });
+        if (error || !data) return [];
+        return data as Prize[];
+      } catch {
+        return [];
+      }
+    },
+  });
+
 /** The single draw the app should focus on: an in-progress one, else the next
  *  upcoming one, else the most recent completed one (for the reveal). */
 export const useCurrentDraw = () =>
