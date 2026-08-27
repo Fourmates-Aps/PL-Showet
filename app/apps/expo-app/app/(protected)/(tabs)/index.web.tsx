@@ -47,7 +47,7 @@ const MEMBER_SHORTCUTS: Shortcut[] = [
 
 const GUEST_SHORTCUTS: Shortcut[] = [
   { key: "rabat", Icon: IconLock, title: "Rabatkoder", sub: "Bliv medlem for at få adgang til eksklusive rabatter", href: "/member" },
-  { key: "lykke", Icon: IconLock, title: "Ugentlig lodtrækninger", sub: "Bliv medlem og kom med i de ugentlige lodtrækninger om fede præmier", href: "/member" },
+  { key: "lykke", Icon: IconLock, title: "Ugentlig lodtrækninger", sub: "Bliv medlem og kom med i de ugentlige lodtrækninger om fede præmier", href: "/lykkehjul" },
 ];
 
 const ActionCards = ({ isMember }: { isMember: boolean }) => (

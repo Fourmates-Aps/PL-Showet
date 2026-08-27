@@ -596,12 +596,21 @@ const ConfettiBurst = () => {
 };
 
 // ── Hall of Fame ──────────────────────────────────────────
+// A gold lock badge pinned to a prize card, shown to non-members so it reads as
+// members-only at a glance.
+const LockBadge = () => (
+  <View style={styles.lockBadge}>
+    <IconLock size={16} color={DARK} strokeWidth={2.5} />
+  </View>
+);
+
 // ── Upcoming draws — each rendered as the same big prize card as the featured
 //    draw (image → title → description → date chip → countdown), stacked. ──
 const UpcomingDrawCard = ({ prize }: { prize: Prize }) => {
   const isMember = useIsMember();
   return (
     <View style={styles.drawCard}>
+      {!isMember && <LockBadge />}
       {prize.image ? (
         <Image source={{ uri: prize.image }} style={styles.prizeImage} resizeMode="cover" />
       ) : (
@@ -621,10 +630,12 @@ const UpcomingDrawCard = ({ prize }: { prize: Prize }) => {
             </View>
           </View>
           <Countdown target={new Date(prize.draw_time).getTime()} />
-          {isMember && (
+          {isMember ? (
             <View style={styles.enteredPill}>
               <Text style={styles.enteredText}>✓ Du er automatisk med i trækningen</Text>
             </View>
+          ) : (
+            <MemberCta />
           )}
         </View>
       </View>
@@ -670,6 +681,15 @@ const HallOfFame = ({ entries }: { entries: HistoryEntry[] }) => {
     </View>
   );
 };
+
+// Free users get this in place of the member "auto-entered" pill — they can see
+// every draw, but the way in is to join.
+const MemberCta = () => (
+  <Pressable style={styles.cta} onPress={() => router.push("/member" as any)} accessibilityRole="button">
+    <IconLock size={15} color={DARK} strokeWidth={2.5} />
+    <Text style={styles.ctaText}>Bliv medlem &amp; vind</Text>
+  </Pressable>
+);
 
 export default function LykkehjulPage() {
   const { width } = useWindowDimensions();
@@ -740,23 +760,13 @@ export default function LykkehjulPage() {
         <Text style={styles.h1}>Ugentlige lodtrækninger</Text>
         <Text style={styles.subtitle}>Her kan du se de ugentlige lodtrækninger, hvornår de trækkes, hvad der er på højkant & holde øje med om du vinder</Text>
 
-        {!demo && !isMember ? (
-          <View style={styles.lockedCard}>
-            <View style={styles.lockedIcon}>
-              <IconLock size={24} color={GOLD} />
-            </View>
-            <Text style={styles.lockedTitle}>Kun for medlemmer</Text>
-            <Text style={styles.lockedText}>Bliv medlem af PL Showet, så er du automatisk med i den ugentlige lodtrækning om fede præmier.</Text>
-            <Pressable style={styles.cta} onPress={() => router.push("/member" as any)}>
-              <Text style={styles.ctaText}>Bliv medlem</Text>
-            </Pressable>
-          </View>
-        ) : !demo && phase === "none" ? (
+        {!demo && phase === "none" ? (
           <View style={styles.emptyState}>
             <Text style={styles.emptyText}>Der er ingen aktiv lodtrækning lige nu — hold øje, en ny er på vej!</Text>
           </View>
         ) : (
           <View style={styles.drawCard}>
+            {!demo && !isMember && <LockBadge />}
             {effPrize?.image && <Image source={{ uri: effPrize.image }} style={styles.prizeImage} resizeMode="cover" />}
             <View style={styles.prizeBody}>
               <Text style={styles.prizeEyebrow}>UGENS PRÆMIE</Text>
@@ -773,9 +783,13 @@ export default function LykkehjulPage() {
                     </View>
                   </View>
                   <Countdown target={new Date(effPrize.draw_time).getTime()} />
-                  <View style={styles.enteredPill}>
-                    <Text style={styles.enteredText}>✓ Du er automatisk med i trækningen</Text>
-                  </View>
+                  {isMember ? (
+                    <View style={styles.enteredPill}>
+                      <Text style={styles.enteredText}>✓ Du er automatisk med i trækningen</Text>
+                    </View>
+                  ) : (
+                    <MemberCta />
+                  )}
                 </FadeIn>
               )}
 
@@ -790,6 +804,7 @@ export default function LykkehjulPage() {
               {phase === "result" && (
                 <FadeIn style={styles.stateBlock}>
                   <WinnerReveal key={`win-${demoRun}`} size={drawSize} winner={effWinner ?? ""} club={demo ? DEMO_CLUB : (current?.result?.winner_fan_of ?? null)} />
+                  {!demo && !isMember && <MemberCta />}
                   {demo && (
                     <Pressable style={styles.replayBtn} onPress={() => setDemoRun((n) => n + 1)}>
                       <IconPlayerPlayFilled size={15} color={DARK} />
@@ -866,11 +881,20 @@ const styles = StyleSheet.create({
   replayBtn: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 8, backgroundColor: GOLD, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 20, _web: { cursor: "pointer" as any, transitionProperty: "transform, box-shadow" as any, transitionDuration: "150ms" as any } },
   replayText: { fontFamily: "Anton", fontSize: 14, color: DARK, letterSpacing: 0.5 },
 
-  lockedCard: { backgroundColor: PANEL, borderRadius: 18, borderWidth: 1, borderColor: BORDER, padding: 32, alignItems: "center", gap: 12 },
-  lockedIcon: { width: 56, height: 56, borderRadius: 14, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
-  lockedTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD },
-  lockedText: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 21, maxWidth: 380 },
-  cta: { marginTop: 8, backgroundColor: GOLD, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 30, _web: { cursor: "pointer" as any, transitionProperty: "transform, box-shadow" as any, transitionDuration: "150ms" as any } },
+  cta: { marginTop: 8, flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: GOLD, borderRadius: 12, paddingVertical: 13, paddingHorizontal: 26, _web: { cursor: "pointer" as any, transitionProperty: "transform, box-shadow" as any, transitionDuration: "150ms" as any } },
+  lockBadge: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    zIndex: 2,
+    width: 36,
+    height: 36,
+    borderRadius: 999,
+    backgroundColor: GOLD,
+    alignItems: "center",
+    justifyContent: "center",
+    _web: { boxShadow: "0 4px 14px rgba(0,0,0,0.45)" as any },
+  },
   ctaText: { fontFamily: "Anton", fontSize: 15, letterSpacing: 0.5, color: DARK },
 
   hof: { marginTop: 34 },
