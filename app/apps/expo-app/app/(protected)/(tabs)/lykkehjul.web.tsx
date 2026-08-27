@@ -596,37 +596,50 @@ const ConfettiBurst = () => {
 };
 
 // ── Hall of Fame ──────────────────────────────────────────
-// ── Upcoming draws (everything still scheduled, soonest first) ────
+// ── Upcoming draws — each rendered as the same big prize card as the featured
+//    draw (image → title → description → date chip → countdown), stacked. ──
+const UpcomingDrawCard = ({ prize }: { prize: Prize }) => {
+  const isMember = useIsMember();
+  return (
+    <View style={styles.drawCard}>
+      {prize.image ? (
+        <Image source={{ uri: prize.image }} style={styles.prizeImage} resizeMode="cover" />
+      ) : (
+        <View style={styles.upcomingImageFallback}>
+          <IconGift size={40} color={GOLD} />
+        </View>
+      )}
+      <View style={styles.prizeBody}>
+        <Text style={styles.prizeEyebrow}>KOMMENDE PRÆMIE</Text>
+        <Text style={styles.prizeTitle}>{prize.title}</Text>
+        {!!prize.description && <Text style={styles.prizeDesc}>{prize.description}</Text>}
+        <View style={styles.stateBlock}>
+          <View style={styles.metaRow}>
+            <View style={styles.metaChip}>
+              <IconClockHour3 size={15} color={GOLD} />
+              <Text style={styles.metaText}>{drawTimeLabel(prize.draw_time)}</Text>
+            </View>
+          </View>
+          <Countdown target={new Date(prize.draw_time).getTime()} />
+          {isMember && (
+            <View style={styles.enteredPill}>
+              <Text style={styles.enteredText}>✓ Du er automatisk med i trækningen</Text>
+            </View>
+          )}
+        </View>
+      </View>
+    </View>
+  );
+};
+
 const UpcomingDraws = ({ prizes }: { prizes: Prize[] }) => {
   if (prizes.length === 0) return null;
   return (
-    <View style={styles.hof}>
+    <View style={styles.upcomingSection}>
       <Text style={styles.hofTitle}>KOMMENDE LODTRÆKNINGER</Text>
-      <View style={styles.hofList}>
+      <View style={styles.upcomingList}>
         {prizes.map((p) => (
-          <View key={p.id} style={styles.hofRow}>
-            {p.image ? (
-              <Image source={{ uri: p.image }} style={styles.upcomingThumb} resizeMode="cover" />
-            ) : (
-              <View style={styles.hofMedal}>
-                <IconGift size={16} color={GOLD} />
-              </View>
-            )}
-            <View style={styles.hofText}>
-              <Text style={styles.hofName} numberOfLines={1}>
-                {p.title}
-              </Text>
-              {!!p.description && (
-                <Text style={styles.hofPrize} numberOfLines={1}>
-                  {p.description}
-                </Text>
-              )}
-            </View>
-            <View style={styles.upcomingDate}>
-              <IconClockHour3 size={13} color={GOLD} />
-              <Text style={styles.hofDate}>{drawTimeLabel(p.draw_time)}</Text>
-            </View>
-          </View>
+          <UpcomingDrawCard key={p.id} prize={p} />
         ))}
       </View>
     </View>
@@ -865,8 +878,9 @@ const styles = StyleSheet.create({
   hofList: { gap: 10 },
   hofRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: PANEL, borderRadius: 14, borderWidth: 1, borderColor: BORDER, paddingVertical: 12, paddingHorizontal: 16 },
   hofMedal: { width: 34, height: 34, borderRadius: 9, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
-  upcomingThumb: { width: 40, height: 40, borderRadius: 9, backgroundColor: DARK },
-  upcomingDate: { flexDirection: "row", alignItems: "center", gap: 5 },
+  upcomingSection: { marginTop: 34 },
+  upcomingList: { gap: 20 },
+  upcomingImageFallback: { width: "100%", height: 190, backgroundColor: "rgba(242,201,76,0.06)", alignItems: "center", justifyContent: "center" },
   hofText: { flex: 1, minWidth: 0 },
   hofName: { fontFamily: "Anton", fontSize: 15, color: CLOUD },
   hofPrize: { fontFamily: "Inter", fontSize: 12.5, color: GRAY },
