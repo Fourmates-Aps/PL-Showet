@@ -30,6 +30,7 @@ export interface DrawResult {
 
 export interface HistoryEntry {
   prize_id: string;
+  winner_user_id: string | null;
   winner_name: string | null;
   executed_at: string;
   title: string;
@@ -147,7 +148,7 @@ export const useDrawHistory = () =>
       try {
         const { data, error } = await supabase
           .from("draw_results_public")
-          .select("prize_id, winner_name, executed_at, prize_title, prize_image")
+          .select("prize_id, winner_user_id, winner_name, executed_at, prize_title, prize_image")
           .not("winner_user_id", "is", null)
           .order("executed_at", { ascending: false })
           .limit(50);
@@ -155,6 +156,7 @@ export const useDrawHistory = () =>
         if (error || !data) return [];
         return data.map((row: any) => ({
           prize_id: row.prize_id,
+          winner_user_id: row.winner_user_id,
           winner_name: row.winner_name,
           executed_at: row.executed_at,
           title: row.prize_title ?? "Præmie",

@@ -15,8 +15,8 @@ import Animated, {
 import Svg, { Circle, Defs, Ellipse, G, Path, RadialGradient, Stop } from "react-native-svg";
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet } from "react-native-unistyles";
-import { IconClockHour3, IconGift, IconLock, IconPlayerPlayFilled, IconTrophyFilled } from "@tabler/icons-react-native";
-import { useUserProfile } from "@/api/profile";
+import { IconClockHour3, IconGift, IconLock, IconPlayerPlayFilled, IconTrophyFilled, IconUser, IconX } from "@tabler/icons-react-native";
+import { useProfile, useUserProfile } from "@/api/profile";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useCurrentDraw, useDrawHistory, useUpcomingDraws, type HistoryEntry, type Prize } from "@/api/draws";
 import { ClubBox } from "@/components/ClubBox";
@@ -657,27 +657,128 @@ const UpcomingDraws = ({ prizes }: { prizes: Prize[] }) => {
   );
 };
 
+// Full-screen overlay that re-plays a past draw: the bowl mix → ball draw → the
+// winner reveal, ending on the winner's card (their club crest fetched live).
+// The winner is clickable through to their public profile.
+const ReplayOverlay = ({ entry, onClose }: { entry: HistoryEntry; onClose: () => void }) => {
+  const { width, height } = useWindowDimensions();
+  const size = Math.min(320, width - 96, height - 320);
+  const [phase, setPhase] = useState<"drawing" | "result">("drawing");
+  const [run, setRun] = useState(0);
+  // The winner's favourite club drives the crest on the reveal card.
+  const { data: winnerProfile } = useProfile(entry.winner_user_id);
+
+  useEffect(() => {
+    setPhase("drawing");
+    const id = setTimeout(() => setPhase("result"), DEMO_SPIN_MS);
+    return () => clearTimeout(id);
+  }, [run]);
+
+  const openProfile = () => {
+    if (entry.winner_user_id) {
+      onClose();
+      router.push({ pathname: "/profile/[id]", params: { id: entry.winner_user_id } });
+    }
+  };
+
+  return (
+    <View style={styles.overlay}>
+      <Pressable style={styles.overlayBackdrop} onPress={onClose} accessibilityLabel="Luk" />
+      <View style={styles.overlayCard}>
+        <Pressable style={styles.overlayClose} onPress={onClose} accessibilityRole="button" accessibilityLabel="Luk">
+          <IconX size={18} color={CLOUD} />
+        </Pressable>
+
+        <Text style={styles.prizeEyebrow}>GENAFSPIL · {historyDate(entry.executed_at).toUpperCase()}</Text>
+        <Text style={styles.overlayTitle} numberOfLines={2}>
+          {entry.title}
+        </Text>
+
+        <View style={styles.overlayStage}>
+          {phase === "drawing" ? (
+            <FadeIn style={styles.stateBlock}>
+              <BallDrawing key={`replay-draw-${run}`} size={size} />
+            </FadeIn>
+          ) : (
+            <FadeIn style={styles.stateBlock}>
+              <WinnerReveal key={`replay-win-${run}`} size={size} winner={entry.winner_name ?? ""} club={winnerProfile?.fan_of ?? null} />
+            </FadeIn>
+          )}
+        </View>
+
+        {phase === "result" && (
+          <View style={styles.overlayActions}>
+            {!!entry.winner_user_id && (
+              <Pressable style={styles.overlayProfileBtn} onPress={openProfile} accessibilityRole="button">
+                <IconUser size={15} color={DARK} strokeWidth={2.5} />
+                <Text style={styles.overlayProfileText}>Se {maskName(entry.winner_name)}s profil</Text>
+              </Pressable>
+            )}
+            <Pressable style={styles.replayBtn} onPress={() => setRun((n) => n + 1)} accessibilityRole="button">
+              <IconPlayerPlayFilled size={15} color={DARK} />
+              <Text style={styles.replayText}>Afspil igen</Text>
+            </Pressable>
+          </View>
+        )}
+      </View>
+    </View>
+  );
+};
+
+// One past-winner row. Tapping it re-plays that draw's winning animation, with a
+// press-scale micro-interaction so it reads as interactive.
+const HofRow = ({ entry, onReplay }: { entry: HistoryEntry; onReplay: (e: HistoryEntry) => void }) => {
+  const reduced = useReducedMotion();
+  const press = useSharedValue(0);
+  const clickable = !!entry.winner_user_id;
+
+  const animStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: reduced ? 1 : 1 - press.value * 0.02 }],
+  }));
+
+  return (
+    <Animated.View style={animStyle}>
+      <Pressable
+        style={[styles.hofRow, clickable && styles.hofRowClickable]}
+        onPress={() => clickable && onReplay(entry)}
+        disabled={!clickable}
+        onPressIn={() => (press.value = withTiming(1, { duration: 90 }))}
+        onPressOut={() => (press.value = withTiming(0, { duration: 140 }))}
+        accessibilityRole="button"
+        accessibilityLabel={entry.winner_name ? `Genafspil trækningen — ${maskName(entry.winner_name)} vandt` : "Vinder"}
+      >
+        <View style={styles.hofMedal}>
+          <IconTrophyFilled size={16} color={GOLD} />
+        </View>
+        <View style={styles.hofText}>
+          <Text style={styles.hofName}>{maskName(entry.winner_name)}</Text>
+          <Text style={styles.hofPrize} numberOfLines={1}>
+            {entry.title}
+          </Text>
+        </View>
+        <Text style={styles.hofDate}>{historyDate(entry.executed_at)}</Text>
+        {clickable && (
+          <View style={styles.hofReplayHint}>
+            <IconPlayerPlayFilled size={13} color={GOLD} />
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
+  );
+};
+
 const HallOfFame = ({ entries }: { entries: HistoryEntry[] }) => {
+  const [replay, setReplay] = useState<HistoryEntry | null>(null);
   if (entries.length === 0) return null;
   return (
     <View style={styles.hof}>
       <Text style={styles.hofTitle}>TIDLIGERE VINDERE</Text>
       <View style={styles.hofList}>
         {entries.map((e, i) => (
-          <View key={`${e.prize_id}-${i}`} style={styles.hofRow}>
-            <View style={styles.hofMedal}>
-              <IconTrophyFilled size={16} color={GOLD} />
-            </View>
-            <View style={styles.hofText}>
-              <Text style={styles.hofName}>{maskName(e.winner_name)}</Text>
-              <Text style={styles.hofPrize} numberOfLines={1}>
-                {e.title}
-              </Text>
-            </View>
-            <Text style={styles.hofDate}>{historyDate(e.executed_at)}</Text>
-          </View>
+          <HofRow key={`${e.prize_id}-${i}`} entry={e} onReplay={setReplay} />
         ))}
       </View>
+      {replay && <ReplayOverlay entry={replay} onClose={() => setReplay(null)} />}
     </View>
   );
 };
@@ -901,6 +1002,66 @@ const styles = StyleSheet.create({
   hofTitle: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 1.5, color: GOLD, marginBottom: 14 },
   hofList: { gap: 10 },
   hofRow: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: PANEL, borderRadius: 14, borderWidth: 1, borderColor: BORDER, paddingVertical: 12, paddingHorizontal: 16 },
+  hofRowClickable: {
+    _web: {
+      cursor: "pointer" as any,
+      transitionProperty: "border-color, background-color" as any,
+      transitionDuration: "150ms" as any,
+    },
+  },
+  hofReplayHint: { width: 30, height: 30, borderRadius: 999, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
+
+  // ── Replay overlay ────────────────────────────────
+  overlay: {
+    _web: { position: "fixed" as any, inset: 0 as any },
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 20,
+    zIndex: 100,
+  },
+  overlayBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: "rgba(5,3,10,0.82)", _web: { cursor: "pointer" as any, backdropFilter: "blur(4px)" as any } },
+  overlayCard: {
+    width: "100%",
+    maxWidth: 460,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 22,
+    paddingVertical: 26,
+    paddingHorizontal: 22,
+    alignItems: "center",
+    gap: 6,
+    _web: { boxShadow: "0 24px 70px rgba(0,0,0,0.6)" as any },
+  },
+  overlayClose: {
+    position: "absolute",
+    top: 14,
+    right: 14,
+    zIndex: 2,
+    width: 34,
+    height: 34,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: BORDER,
+    alignItems: "center",
+    justifyContent: "center",
+    _web: { cursor: "pointer" as any },
+  },
+  overlayTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD, textAlign: "center", marginBottom: 4, maxWidth: 340 },
+  overlayStage: { alignItems: "center", justifyContent: "center", minHeight: 300, width: "100%" },
+  overlayActions: { flexDirection: "row", flexWrap: "wrap", gap: 10, justifyContent: "center", marginTop: 6 },
+  overlayProfileBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: GOLD,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    _web: { cursor: "pointer" as any },
+  },
+  overlayProfileText: { fontFamily: "Anton", fontSize: 14, color: DARK, letterSpacing: 0.3 },
   hofMedal: { width: 34, height: 34, borderRadius: 9, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
   upcomingSection: { marginTop: 34 },
   upcomingList: { gap: 20 },
