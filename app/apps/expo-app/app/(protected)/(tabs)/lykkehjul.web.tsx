@@ -20,7 +20,8 @@ import { useProfile, useUserProfile } from "@/api/profile";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useCurrentDraw, useDrawHistory, useUpcomingDraws, type HistoryEntry, type Prize } from "@/api/draws";
 import { ClubBox } from "@/components/ClubBox";
-import { clubs, type ClubName } from "@/types/club";
+import { getClub } from "@/utils/getClub";
+import { type ClubName } from "@/types/club";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -456,14 +457,11 @@ const BallDrawing = ({ size }: { size: number }) => {
 };
 
 /**
- * The mark on the winner card: the winner's favourite-club crest when we ship
- * one, else the coloured club box (Coventry/Hull and admin-added clubs have no
- * crest), else the PL logo when they support no club. `clubs[code]` is checked
- * directly rather than getClub() because getClub() falls back to a real crest
- * (Wolves) for unknown codes, which would show the wrong badge. */
-const WinnerCrest = ({ club, size }: { club?: string | null; size: number }) => {
-  const crest = club ? clubs[club as ClubName]?.logo : undefined;
-  if (crest) return <Image source={crest} style={{ width: size, height: size }} resizeMode="contain" />;
+ * The mark on the winner card: the winner's favourite club shown in its brand
+ * colours (gradient + three-letter code), exactly like the favourite-team picker
+ * in settings/select-club — never the crest artwork. Falls back to the PL logo
+ * only when the winner supports no club. */
+const WinnerClubMark = ({ club, size }: { club?: string | null; size: number }) => {
   if (club) return <ClubBox code={club as ClubName} size={size} />;
   return <Image source={{ uri: "/images/pllogo.png" }} style={{ width: size, height: size }} resizeMode="contain" />;
 };
@@ -472,11 +470,13 @@ const WinnerCrest = ({ club, size }: { club?: string | null; size: number }) => 
 const WinnerReveal = ({ size, winner, club }: { size: number; winner: string; club?: string | null }) => {
   const reduced = useReducedMotion();
   const S = size;
-  const cardW = S * 0.44;
-  const cardH = S * 0.6;
+  const cardW = S * 0.58;
+  const cardH = S * 0.78;
+  const clubName = club ? getClub(club).name : null;
   const reveal = useSharedValue(reduced ? 1 : 0);
   const ring = useSharedValue(0);
   const float = useSharedValue(0);
+  const box = useSharedValue(reduced ? 1 : 0);
   const name = useSharedValue(reduced ? 1 : 0);
   const cheer = useSharedValue(reduced ? 1 : 0);
   const burst = useSharedValue(0);
@@ -487,18 +487,21 @@ const WinnerReveal = ({ size, winner, club }: { size: number; winner: string; cl
     burst.value = withSequence(withTiming(1, { duration: 170, easing: Easing.out(Easing.quad) }), withTiming(0, { duration: 640, easing: Easing.out(Easing.quad) }));
     reveal.value = withTiming(1, { duration: 780, easing: Easing.out(Easing.back(1.5)) });
     ring.value = withDelay(120, withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) }));
-    name.value = withDelay(520, withTiming(1, { duration: 420, easing: Easing.out(Easing.back(2)) }));
+    // Sequence: the club box pops in FIRST, then the winner's name springs in.
+    box.value = withDelay(360, withTiming(1, { duration: 460, easing: Easing.out(Easing.back(2.4)) }));
+    name.value = withDelay(880, withTiming(1, { duration: 460, easing: Easing.out(Easing.back(2)) }));
     // "TILLYKKE!" springs in over the top of the celebration.
     cheer.value = withDelay(340, withTiming(1, { duration: 540, easing: Easing.out(Easing.back(2.2)) }));
-    float.value = withDelay(900, withRepeat(withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.quad) }), -1, true));
-  }, [reveal, ring, name, float, cheer, burst, reduced]);
+    float.value = withDelay(1100, withRepeat(withTiming(1, { duration: 2400, easing: Easing.inOut(Easing.quad) }), -1, true));
+  }, [reveal, ring, box, name, float, cheer, burst, reduced]);
 
   const cardStyle = useAnimatedStyle(() => ({
     opacity: Math.min(1, reveal.value * 1.6),
     transform: [{ translateY: (1 - reveal.value) * S * 0.22 - float.value * 5 }, { scale: 0.82 + reveal.value * 0.18 }],
   }));
   const ringStyle = useAnimatedStyle(() => ({ opacity: (1 - ring.value) * 0.7, transform: [{ scale: 0.3 + ring.value * 1.5 }] }));
-  const nameStyle = useAnimatedStyle(() => ({ opacity: name.value, transform: [{ scale: 0.8 + name.value * 0.2 }] }));
+  const boxStyle = useAnimatedStyle(() => ({ opacity: box.value, transform: [{ scale: 0.5 + box.value * 0.5 }] }));
+  const nameStyle = useAnimatedStyle(() => ({ opacity: name.value, transform: [{ translateY: (1 - name.value) * 10 }, { scale: 0.85 + name.value * 0.15 }] }));
   const cheerStyle = useAnimatedStyle(() => ({ opacity: Math.min(1, cheer.value * 1.4), transform: [{ scale: 0.55 + cheer.value * 0.45 }, { translateY: (1 - cheer.value) * 12 }] }));
   const burstStyle = useAnimatedStyle(() => ({ opacity: burst.value * 0.85, transform: [{ scale: 0.4 + burst.value * 0.9 }] }));
 
@@ -532,29 +535,37 @@ const WinnerReveal = ({ size, winner, club }: { size: number; winner: string; cl
         <View style={{ position: "absolute", bottom: S * 0.06, width: S, alignItems: "center" }}>
           <Hemisphere w={S * 0.52} r={S * 0.26} kind="cup" />
         </View>
-        {/* standing winner card — content vertically centred so the crest, name
-            and label sit as one balanced stack rather than hugging the top. */}
+        {/* standing winner card — a larger card, content as one balanced stack.
+            The club box pops in first, then the winner's name springs in. */}
         <Animated.View
           style={[
-            { position: "absolute", left: S / 2 - cardW / 2, bottom: S * 0.14, width: cardW, height: cardH, borderRadius: 14, backgroundColor: CREAM, borderWidth: 2, borderColor: GOLD, alignItems: "center", justifyContent: "center", paddingHorizontal: cardW * 0.1, gap: 9, boxShadow: "0 14px 44px rgba(0,0,0,0.55), 0 0 36px rgba(242,201,76,0.55)" },
+            { position: "absolute", left: S / 2 - cardW / 2, bottom: S * 0.12, width: cardW, height: cardH, borderRadius: 18, backgroundColor: CREAM, borderWidth: 2, borderColor: GOLD, alignItems: "center", justifyContent: "center", paddingHorizontal: cardW * 0.1, paddingVertical: cardH * 0.09, gap: 12, boxShadow: "0 16px 50px rgba(0,0,0,0.55), 0 0 40px rgba(242,201,76,0.55)" },
             cardStyle,
           ]}
         >
-          <WinnerCrest club={club} size={cardW * 0.38} />
-          <Animated.View style={[nameStyle, { maxWidth: "100%" }]}>
+          {/* Team box first — brand colours + code, like settings/select-club */}
+          <Animated.View style={[boxStyle, { alignItems: "center", gap: 7 }]}>
+            <WinnerClubMark club={club} size={cardW * 0.4} />
+            {!!clubName && (
+              <Text style={styles.winClubName} numberOfLines={1}>
+                {clubName}
+              </Text>
+            )}
+          </Animated.View>
+          {/* Winner name second */}
+          <Animated.View style={[nameStyle, { maxWidth: "100%", alignItems: "center" }]}>
             <Text style={styles.winName} numberOfLines={1}>
               {maskName(winner)}
             </Text>
+            <Text style={styles.winSub}>MEDLEM AF PL KLUBBEN</Text>
           </Animated.View>
-          <Text style={styles.winSub}>MEDLEM AF PL KLUBBEN</Text>
-          <Shimmer w={cardW} h={cardH} radius={14} delay={700} />
+          <Shimmer w={cardW} h={cardH} radius={18} delay={700} />
         </Animated.View>
         {Array.from({ length: 7 }).map((_, i) => (
           <Sparkle key={i} index={i} size={S} />
         ))}
       </View>
       <Text style={styles.stepTitle}>VINDEREN ER…</Text>
-      <Text style={styles.resultSub}>Stort tillykke! 🎉 Vinderen kontaktes direkte via email.</Text>
     </>
   );
 };
@@ -966,10 +977,10 @@ const styles = StyleSheet.create({
   stepTitle: { fontFamily: "Anton", fontSize: 19, letterSpacing: 1, color: CLOUD, textAlign: "center" },
   stepRow: { flexDirection: "row", alignItems: "center", gap: 9 },
   stepText: { fontFamily: "InterSemiBold", fontSize: 13.5, color: GRAY },
-  resultSub: { fontFamily: "Inter", fontSize: 13.5, color: GRAY, textAlign: "center", maxWidth: 320 },
 
-  winName: { fontFamily: "Anton", fontSize: 25, color: DARK, textAlign: "center", letterSpacing: 0.5, paddingHorizontal: 8 },
-  winSub: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.2, color: GOLD_DK },
+  winClubName: { fontFamily: "Anton", fontSize: 15, color: DARK, letterSpacing: 0.4, textTransform: "uppercase", opacity: 0.7 },
+  winName: { fontFamily: "Anton", fontSize: 30, color: DARK, textAlign: "center", letterSpacing: 0.5, paddingHorizontal: 8 },
+  winSub: { fontFamily: "InterSemiBold", fontSize: 10.5, letterSpacing: 1.3, color: GOLD_DK, marginTop: 4, textAlign: "center" },
 
   // Web-only radial gradients (kept here because `_web` is typed on StyleSheet
   // styles but not on inline Animated.View styles).

@@ -258,7 +258,7 @@ export default function FixturesGameWeb() {
         {showStats && (
           <View style={styles.statGrid}>
             <StatCard label="Point total" value={totalStat.total_points} delta={totalStat.total_points - (prevTotalStat?.total_points ?? totalStat.total_points)} />
-            <StatCard label="Placering" value={`#${totalStat.overall_rank}`} delta={(prevTotalStat?.overall_rank ?? totalStat.overall_rank) - totalStat.overall_rank} preferLower />
+            <StatCard label="Placering" value={`#${totalStat.overall_rank}`} delta={totalStat.overall_rank - (prevTotalStat?.overall_rank ?? totalStat.overall_rank)} preferLower />
             <StatCard label="Rundepoint" value={roundStat?.points ?? 0} />
             <StatCard label="Rundeplacering" value={roundStat?.rank ? `#${roundStat.rank}` : "—"} preferLower />
           </View>
