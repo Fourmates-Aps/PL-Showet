@@ -31,6 +31,8 @@ const GOLD_DK = "#B8860B";
 const GRAY = "#9CA3AF";
 const CLOUD = "#FAF9FB";
 const CREAM = "#FAF7EE";
+// The winner card — black with a gold frame, matching the platform's dark theme.
+const CARD = "#100A18";
 const BORDER = "rgba(255,255,255,0.08)";
 const GREEN = "#4ADE80";
 
@@ -432,7 +434,7 @@ const BallDrawing = ({ size }: { size: number }) => {
           {/* revealed card (glowing, no name yet) */}
           <Animated.View
             style={[
-              { position: "absolute", top: rBall - cardH * 0.5, left: (ballD - cardW) / 2, width: cardW, height: cardH, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: CREAM, borderWidth: 1.5, borderColor: GOLD, boxShadow: "0 0 30px rgba(242,201,76,0.75)" },
+              { position: "absolute", top: rBall - cardH * 0.5, left: (ballD - cardW) / 2, width: cardW, height: cardH, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: CARD, borderWidth: 1.5, borderColor: GOLD, boxShadow: "0 0 30px rgba(242,201,76,0.75)" },
               cardStyle,
             ]}
           >
@@ -440,7 +442,7 @@ const BallDrawing = ({ size }: { size: number }) => {
             <Shimmer w={cardW} h={cardH} radius={10} delay={900} />
           </Animated.View>
           {/* top half (hinges up on a back hinge) */}
-          <Animated.View style={[{ position: "absolute", top: 0, width: ballD, height: rBall, transformOrigin: "18% 100%" as any }, topStyle]}>
+          <Animated.View style={[{ position: "absolute", top: 0, width: ballD, height: rBall }, styles.capsuleHinge, topStyle]}>
             <Hemisphere w={ballD} r={rBall} kind="dome" />
           </Animated.View>
         </Animated.View>
@@ -539,7 +541,7 @@ const WinnerReveal = ({ size, winner, club }: { size: number; winner: string; cl
             The club box pops in first, then the winner's name springs in. */}
         <Animated.View
           style={[
-            { position: "absolute", left: S / 2 - cardW / 2, bottom: S * 0.12, width: cardW, height: cardH, borderRadius: 18, backgroundColor: CREAM, borderWidth: 2, borderColor: GOLD, alignItems: "center", justifyContent: "center", paddingHorizontal: cardW * 0.1, paddingVertical: cardH * 0.09, gap: 12, boxShadow: "0 16px 50px rgba(0,0,0,0.55), 0 0 40px rgba(242,201,76,0.55)" },
+            { position: "absolute", left: S / 2 - cardW / 2, bottom: S * 0.12, width: cardW, height: cardH, borderRadius: 18, backgroundColor: CARD, borderWidth: 2, borderColor: GOLD, alignItems: "center", justifyContent: "center", paddingHorizontal: cardW * 0.1, paddingVertical: cardH * 0.09, gap: 12, boxShadow: "0 16px 50px rgba(0,0,0,0.55), 0 0 40px rgba(242,201,76,0.55)" },
             cardStyle,
           ]}
         >
@@ -673,7 +675,8 @@ const UpcomingDraws = ({ prizes }: { prizes: Prize[] }) => {
 // The winner is clickable through to their public profile.
 const ReplayOverlay = ({ entry, onClose }: { entry: HistoryEntry; onClose: () => void }) => {
   const { width, height } = useWindowDimensions();
-  const size = Math.min(320, width - 96, height - 320);
+  // Floor at 200 so a short viewport can't drive the stage negative (which crashes the SVGs).
+  const size = Math.max(200, Math.min(320, width - 48, height - 260));
   const [phase, setPhase] = useState<"drawing" | "result">("drawing");
   const [run, setRun] = useState(0);
   // The winner's favourite club drives the crest on the reveal card.
@@ -778,18 +781,16 @@ const HofRow = ({ entry, onReplay }: { entry: HistoryEntry; onReplay: (e: Histor
   );
 };
 
-const HallOfFame = ({ entries }: { entries: HistoryEntry[] }) => {
-  const [replay, setReplay] = useState<HistoryEntry | null>(null);
+const HallOfFame = ({ entries, onReplay }: { entries: HistoryEntry[]; onReplay: (e: HistoryEntry) => void }) => {
   if (entries.length === 0) return null;
   return (
     <View style={styles.hof}>
       <Text style={styles.hofTitle}>TIDLIGERE VINDERE</Text>
       <View style={styles.hofList}>
         {entries.map((e, i) => (
-          <HofRow key={`${e.prize_id}-${i}`} entry={e} onReplay={setReplay} />
+          <HofRow key={`${e.prize_id}-${i}`} entry={e} onReplay={onReplay} />
         ))}
       </View>
-      {replay && <ReplayOverlay entry={replay} onClose={() => setReplay(null)} />}
     </View>
   );
 };
@@ -839,6 +840,10 @@ export default function LykkehjulPage() {
   const demo = params.demo === "1" || params.demo === "true";
   const [demoRun, setDemoRun] = useState(0);
   const [demoPhase, setDemoPhase] = useState<"drawing" | "result">("drawing");
+  // Replay overlay lives at the page root (a sibling of the ScrollView) so its
+  // fixed positioning covers the viewport wherever the list is scrolled — nesting
+  // it inside the Hall of Fame made it render far down the page.
+  const [replay, setReplay] = useState<HistoryEntry | null>(null);
 
   const phase = demo ? demoPhase : realPhase;
   const effPrize = demo ? DEMO_PRIZE : prize;
@@ -866,6 +871,7 @@ export default function LykkehjulPage() {
   }
 
   return (
+    <View style={styles.page}>
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <Text style={styles.breadcrumb}>PROFIL / UGENTLIG LODTRÆKNINGER</Text>
@@ -931,9 +937,11 @@ export default function LykkehjulPage() {
 
         <UpcomingDraws prizes={upcomingList} />
 
-        <HallOfFame entries={history} />
+        <HallOfFame entries={history} onReplay={setReplay} />
       </View>
     </ScrollView>
+    {replay && <ReplayOverlay entry={replay} onClose={() => setReplay(null)} />}
+    </View>
   );
 }
 
@@ -978,9 +986,9 @@ const styles = StyleSheet.create({
   stepRow: { flexDirection: "row", alignItems: "center", gap: 9 },
   stepText: { fontFamily: "InterSemiBold", fontSize: 13.5, color: GRAY },
 
-  winClubName: { fontFamily: "Anton", fontSize: 15, color: DARK, letterSpacing: 0.4, textTransform: "uppercase", opacity: 0.7 },
-  winName: { fontFamily: "Anton", fontSize: 30, color: DARK, textAlign: "center", letterSpacing: 0.5, paddingHorizontal: 8 },
-  winSub: { fontFamily: "InterSemiBold", fontSize: 10.5, letterSpacing: 1.3, color: GOLD_DK, marginTop: 4, textAlign: "center" },
+  winClubName: { fontFamily: "Anton", fontSize: 15, color: CLOUD, letterSpacing: 0.4, textTransform: "uppercase", opacity: 0.65 },
+  winName: { fontFamily: "Anton", fontSize: 30, color: CLOUD, textAlign: "center", letterSpacing: 0.5, paddingHorizontal: 8 },
+  winSub: { fontFamily: "InterSemiBold", fontSize: 10.5, letterSpacing: 1.3, color: GOLD, marginTop: 4, textAlign: "center" },
 
   // Web-only radial gradients (kept here because `_web` is typed on StyleSheet
   // styles but not on inline Animated.View styles).
@@ -1021,6 +1029,9 @@ const styles = StyleSheet.create({
     },
   },
   hofReplayHint: { width: 30, height: 30, borderRadius: 999, backgroundColor: "rgba(242,201,76,0.12)", alignItems: "center", justifyContent: "center" },
+  // The capsule top hinges on its lower-left. Set as a web CSS prop so RN-web
+  // emits `transform-origin` itself instead of leaking the raw DOM attribute.
+  capsuleHinge: { _web: { transformOrigin: "18% 100%" as any } },
 
   // ── Replay overlay ────────────────────────────────
   overlay: {
