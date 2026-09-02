@@ -3,8 +3,8 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { IconCrown } from "@tabler/icons-react-native";
-import { useActiveEntitlement, useCancelLegacySubscription, useLegacySubscription, useResumeLegacySubscription } from "@/api/subscription";
+import { IconCreditCard, IconCrown } from "@tabler/icons-react-native";
+import { useActiveEntitlement, useCancelLegacySubscription, useLegacySubscription, useResumeLegacySubscription, useSubscriptionPortal } from "@/api/subscription";
 import { syncCustomerInfo } from "@/services/subscription/syncCustomerInfo";
 import { supabase } from "@/supabase/client";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
@@ -62,37 +62,57 @@ const MembershipCard = ({
   const accent = VARIANT_COLOR[variant];
   const pillStyle =
     variant === "active" ? styles.statusActive : variant === "expiring" ? styles.statusExpiring : styles.statusInactive;
+  const premium = variant !== "inactive";
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, premium && styles.cardPremium]}>
+      {/* A thin accent bar in the state colour reads the membership status at a glance. */}
+      <View style={[styles.cardAccent, { backgroundColor: accent }]} />
       <View style={styles.cardTop}>
-        <View style={styles.crest}>
-          <IconCrown size={20} color={GOLD} />
+        <View style={[styles.crest, premium && styles.crestPremium]}>
+          <IconCrown size={22} color={premium ? GOLD : GRAY} />
         </View>
         <View style={{ flex: 1 }}>
+          <Text style={styles.cardEyebrow}>PL KLUBBEN</Text>
           <Text style={styles.cardTitle}>Premium medlemskab</Text>
-          <View style={[styles.statusPill, pillStyle]}>
-            <View style={[styles.statusDot, { backgroundColor: accent }]} />
-            <Text style={[styles.statusText, { color: accent }]}>{statusText}</Text>
-          </View>
+        </View>
+        <View style={[styles.statusPill, pillStyle]}>
+          <View style={[styles.statusDot, { backgroundColor: accent }]} />
+          <Text style={[styles.statusText, { color: accent }]}>{statusText}</Text>
         </View>
       </View>
 
-      <View style={styles.infoBlock}>
-        {!!createdDate && <InfoRow label="Oprettet" value={createdDate} />}
-        {!!renewalLabel && <InfoRow label={renewalLabel} value={renewalDate ?? "—"} />}
-        <InfoRow label="Status" value={statusText} last />
-      </View>
+      {(!!createdDate || !!renewalLabel) && (
+        <View style={styles.infoBlock}>
+          {!!createdDate && <InfoRow label="Oprettet" value={createdDate} last={!renewalLabel} />}
+          {!!renewalLabel && <InfoRow label={renewalLabel} value={renewalDate ?? "—"} last />}
+        </View>
+      )}
     </View>
   );
 };
 
-const GhostButton = ({ label, onPress, danger, loading }: { label: string; onPress: () => void; danger?: boolean; loading?: boolean }) => (
-  <Pressable style={[styles.ghost, danger && styles.ghostDanger]} onPress={onPress} disabled={loading}>
+const GhostButton = ({
+  label,
+  onPress,
+  danger,
+  loading,
+  icon,
+}: {
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+  loading?: boolean;
+  icon?: React.ReactNode;
+}) => (
+  <Pressable style={[styles.ghost, danger && styles.ghostDanger]} onPress={onPress} disabled={loading} accessibilityRole="button">
     {loading ? (
       <ActivityIndicator size="small" color={danger ? RED : CLOUD} />
     ) : (
-      <Text style={[styles.ghostText, danger && styles.ghostDangerText]}>{label}</Text>
+      <View style={styles.ghostInner}>
+        {icon}
+        <Text style={[styles.ghostText, danger && styles.ghostDangerText]}>{label}</Text>
+      </View>
     )}
   </Pressable>
 );
@@ -107,6 +127,28 @@ const InAppPurchaseSubscription = () => {
   const { data: activeEntitlement, refetch } = useActiveEntitlement();
   const [confirming, setConfirming] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const portal = useSubscriptionPortal();
+
+  // Open the RevenueCat customer portal (Web Billing) so the member can change
+  // their card. The URL is single-use, so it's minted on click.
+  const openPortal = async () => {
+    try {
+      const { url, reason } = await portal.mutateAsync();
+      if (url) {
+        window.open(url, "_blank", "noopener,noreferrer");
+        return;
+      }
+      const text =
+        reason === "store"
+          ? "Skift betalingsmetode i App Store eller Google Play."
+          : reason === "promotional"
+            ? "Dit medlemskab er tildelt af PL Showet og styres ikke her."
+            : "Kunne ikke åbne betalingsportalen lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.";
+      showToast({ text, status: "error" });
+    } catch {
+      showToast({ text: "Kunne ikke åbne betalingsportalen lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.", status: "error" });
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -187,18 +229,28 @@ const InAppPurchaseSubscription = () => {
         renewalLabel={activeEntitlement.expirationDate ? (activeEntitlement.willRenew ? "Næste fornyelse" : "Udløber den") : undefined}
         renewalDate={activeEntitlement.expirationDate ? formatDate(activeEntitlement.expirationDate) : undefined}
       />
-      {cancellable &&
-        (confirming ? (
-          <View style={styles.confirmBox}>
-            <Text style={styles.confirmText}>Er du sikker på, at du vil afmelde dit abonnement? Du beholder adgang, indtil det udløber.</Text>
-            <GhostButton label="Ja, afmeld abonnement" onPress={handleCancel} loading={cancelling} danger />
-            <Pressable onPress={() => setConfirming(false)} disabled={cancelling}>
-              <Text style={styles.cancelLink}>Fortryd</Text>
-            </Pressable>
-          </View>
-        ) : (
-          <GhostButton label="Afmeld abonnement" onPress={() => setConfirming(true)} danger />
-        ))}
+      <View style={styles.actions}>
+        {selfServe && activeEntitlement.isActive && (
+          <GhostButton
+            label="Opdater betalingsmetode"
+            onPress={openPortal}
+            loading={portal.isPending}
+            icon={<IconCreditCard size={17} color={CLOUD} />}
+          />
+        )}
+        {cancellable &&
+          (confirming ? (
+            <View style={styles.confirmBox}>
+              <Text style={styles.confirmText}>Er du sikker på, at du vil afmelde dit abonnement? Du beholder adgang, indtil det udløber.</Text>
+              <GhostButton label="Ja, afmeld abonnement" onPress={handleCancel} loading={cancelling} danger />
+              <Pressable onPress={() => setConfirming(false)} disabled={cancelling}>
+                <Text style={styles.cancelLink}>Fortryd</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <GhostButton label="Afmeld abonnement" onPress={() => setConfirming(true)} danger />
+          ))}
+      </View>
       {cancelled && (
         <>
           <Text style={styles.cancelledNote}>
@@ -273,7 +325,7 @@ const ReepaySubscription = () => {
       )}
 
       <View style={styles.actions}>
-        <GhostButton label="Opdater betalingsmetode" onPress={() => subscribe({ source: "reepay_subscription" })} />
+        <GhostButton label="Opdater betalingsmetode" onPress={() => subscribe({ source: "reepay_subscription" })} icon={<IconCreditCard size={17} color={CLOUD} />} />
         {renewing ? (
           confirming ? (
             <View style={styles.confirmBox}>
@@ -309,26 +361,53 @@ export default function SubscriptionWeb() {
   const showRevenueCatBranch = !!activeEntitlement && !legacyActive;
 
   return (
-    <View>
-      <SettingsPageHeader title="Abonnement" subtitle="Se status på dit medlemskab og administrer din betaling." />
-      {entitlementLoading || legacyLoading ? <Loading /> : showRevenueCatBranch ? <InAppPurchaseSubscription /> : <ReepaySubscription />}
+    <View style={styles.page}>
+      <View style={styles.inner}>
+        <SettingsPageHeader title="Abonnement" subtitle="Se status på dit medlemskab og administrer din betaling." />
+        {entitlementLoading || legacyLoading ? <Loading /> : showRevenueCatBranch ? <InAppPurchaseSubscription /> : <ReepaySubscription />}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 18, padding: 20, marginBottom: 20 },
+  page: { width: "100%" },
+  inner: { width: "100%", maxWidth: 560, _web: { marginHorizontal: "auto" as any } },
+
+  card: {
+    position: "relative",
+    overflow: "hidden",
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 18,
+    padding: 22,
+    paddingTop: 24,
+    marginBottom: 20,
+  },
+  // Active/expiring members get a subtle gold sheen + warmer border — the card
+  // should feel like a premium membership, not a plain settings row.
+  cardPremium: {
+    borderColor: "rgba(242,201,76,0.28)",
+    _web: {
+      background: "linear-gradient(160deg, rgba(242,201,76,0.10) 0%, rgba(28,22,37,1) 55%)" as any,
+      boxShadow: "0 10px 34px rgba(0,0,0,0.35)" as any,
+    },
+  },
+  cardAccent: { position: "absolute", top: 0, left: 0, right: 0, height: 3 },
   cardTop: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 18 },
-  crest: { width: 44, height: 44, borderRadius: 13, backgroundColor: GOLD_SOFT, alignItems: "center", justifyContent: "center" },
-  cardTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, marginBottom: 6 },
+  crest: { width: 46, height: 46, borderRadius: 14, backgroundColor: "rgba(255,255,255,0.05)", alignItems: "center", justifyContent: "center" },
+  crestPremium: { backgroundColor: GOLD_SOFT, borderWidth: 1, borderColor: "rgba(242,201,76,0.3)" },
+  cardEyebrow: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD, marginBottom: 3 },
+  cardTitle: { fontFamily: "Anton", fontSize: 19, color: CLOUD },
   statusPill: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
     alignSelf: "flex-start",
     borderRadius: 999,
-    paddingVertical: 3,
-    paddingHorizontal: 9,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
   },
   statusActive: { backgroundColor: "rgba(74,222,128,0.12)" },
   statusExpiring: { backgroundColor: "rgba(251,191,36,0.12)" },
@@ -344,16 +423,18 @@ const styles = StyleSheet.create({
 
   actions: { gap: 12 },
   ghost: {
-    backgroundColor: PANEL,
+    backgroundColor: "rgba(255,255,255,0.03)",
     borderWidth: 1,
     borderColor: BORDER,
     borderRadius: 12,
     paddingVertical: 14,
+    paddingHorizontal: 16,
     alignItems: "center",
-    _web: { cursor: "pointer" as any },
+    justifyContent: "center",
+    _web: { cursor: "pointer" as any, transitionProperty: "border-color, background-color" as any, transitionDuration: "150ms" as any },
   },
+  ghostInner: { flexDirection: "row", alignItems: "center", gap: 8 },
   ghostText: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
-  manageHint: { fontFamily: "Inter", fontSize: 12, color: GRAY, textAlign: "center", marginTop: 10 },
   cancelledNote: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: AMBER, textAlign: "center", marginTop: -6, marginBottom: 16 },
   ghostDanger: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.28)" },
   confirmBox: { gap: 12 },

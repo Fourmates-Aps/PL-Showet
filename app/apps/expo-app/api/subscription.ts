@@ -30,6 +30,24 @@ export const useSubscriptionManagementUrl = () => {
   });
 };
 
+/**
+ * Mint a single-use RevenueCat customer-portal URL on demand (Web Billing / Stripe)
+ * so the member can change their card. Fetched on click — the URL is single-use, so
+ * a useQuery-on-mount value would be stale by the time it's opened. Returns `reason`
+ * when there is no portal (store / promotional / none) so the caller can message.
+ */
+export const useSubscriptionPortal = () => {
+  return useMutation({
+    mutationFn: async (): Promise<{ url: string | null; reason?: string }> => {
+      const { data, error } = await supabase.functions.invoke<{ url: string | null; reason?: string }>("subscription-portal", {
+        body: {},
+      });
+      if (error) throw error;
+      return data ?? { url: null };
+    },
+  });
+};
+
 export const useLegacySubscription = () => {
   const user_id = useUserProfileId();
 
