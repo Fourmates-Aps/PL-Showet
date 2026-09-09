@@ -29,7 +29,8 @@ type FixturesQueryKey =
 type SubscriptionQueryKey =
   'subscription_management_url' |
   'subscription_entitlements' |
-  'legacy_subscription';
+  'legacy_subscription' |
+  'spotify_link';
 
 type ProfileQueryKey =
   'profile' |
