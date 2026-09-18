@@ -10,6 +10,7 @@ import { Row } from "../Row";
 import { Text } from "../text/Text";
 import { Content } from "./types";
 import { useIsMember } from "@/utils/useUserProfile";
+import { episodeImage } from "@/utils/muxImage";
 
 export interface ContentCardProps extends Pick<CardProps, "priority"> {
   style?: ViewStyle;
@@ -31,7 +32,7 @@ export function ContentCard({ data, size, style, priority }: ContentCardProps) {
     handlePlay();
   };
 
-  const uri = image ?? `https://image.mux.com/${playback_id}/animated.gif?width=320&start=5`;
+  const uri = episodeImage(data, { gif: true, width: 320, start: 5 });
 
   return (
     <Card

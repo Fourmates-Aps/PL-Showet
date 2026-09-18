@@ -7,15 +7,18 @@ type PublicContentType = "Audio" | "Video";
 
 // Public/anon reads select an explicit column list that OMITS the premium
 // `signed_playback_id` / `video_signed_playback_id`. Those are the keys to the
-// full premium streams; non-members never need them (the public players only use
-// the public `playback_id` for the 30s preview), so we don't ship them to anon
-// clients. The public `playback_id` is still returned so the preview can play —
-// the 30s cap for premium remains a client-side UX gate. NOTE: this is
-// defense-in-depth, not full enforcement: the `content` table's RLS is
-// `USING (true)`, so a hand-crafted anon query could still request the signed
-// columns, and the public preview stream is the full episode capped in the
-// player. Truly masking the preview server-side needs a separate 30s Mux preview
-// asset per premium episode (a preview_playback_id) — deferred by decision.
+// full premium streams; non-members never need them, so we don't ship them to
+// anon clients.
+//
+// `preview_playback_id` IS returned, and is what a non-member actually plays for
+// a premium episode: a separate ~30s Mux clip whose file simply does not contain
+// the rest of the episode. That replaces the old arrangement, where the full
+// episode's public `playback_id` was handed out and merely capped by a timer in
+// the player. `preview_seconds` comes along so the paywall appears on time.
+//
+// The public `playback_id` is still selected because free episodes play from it.
+// For a premium row it works only until its Mux playback id is revoked (recorded
+// in `public_revoked_at`), after which nothing but the preview resolves.
 const PUBLIC_CONTENT_COLUMNS = [
   "blurhash",
   "collection",
@@ -31,6 +34,8 @@ const PUBLIC_CONTENT_COLUMNS = [
   "orientation",
   "playback_id",
   "premium",
+  "preview_playback_id",
+  "preview_seconds",
   "published",
   "season",
   "tag",

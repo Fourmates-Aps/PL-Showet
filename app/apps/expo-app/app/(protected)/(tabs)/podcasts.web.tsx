@@ -10,6 +10,7 @@ import { IconArrowsSort, IconCheck, IconChevronDown, IconCrown, IconLock, IconPl
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens (index.web.tsx) which use RN Text directly.
 import { Image, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { episodeImage } from "@/utils/muxImage";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -26,15 +27,13 @@ const isCollection = (item: TimelineContent): item is Collection => "episodes" i
 // Small, downsized JPG (not a full-res PNG): the rows show a ~64px thumbnail, so a
 // 320px JPG is plenty and keeps decoded-image memory low. Decoding dozens of
 // full-res PNGs at once was crashing iOS Safari (out of memory).
-const muxThumb = (id: string) => `https://image.mux.com/${id}/thumbnail.jpg?time=0&width=320`;
-
 const getThumbnail = (item: Episode | Collection): string => {
   if (isCollection(item)) {
     const ep = item.episodes[0];
     if (!ep) return "";
-    return (ep.image ?? muxThumb(ep.playback_id)) as string;
+    return episodeImage(ep, { time: 0, width: 320 }) ?? "";
   }
-  return (item.image ?? muxThumb(item.playback_id)) as string;
+  return episodeImage(item, { time: 0, width: 320 }) ?? "";
 };
 
 // Only render a page of rows at a time: with no virtualization, rendering every

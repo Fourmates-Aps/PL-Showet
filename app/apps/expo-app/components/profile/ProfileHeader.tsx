@@ -68,11 +68,19 @@ export function ProfileHeader({ id, isAccountRoute, children }: ProfileHeaderPro
   );
 }
 
+/* This header is only reached from `/account`, which has no page on the website
+   (the site redirects `/account` to its home). It follows the site's palette
+   rather than the app's older purple one, so the profile sits on the same ground
+   as every other screen. */
+const PANEL = "#1C1625";
+
 const styles = StyleSheet.create((theme) => ({
   container: (isAccountRoute: boolean | undefined) => ({
     paddingTop: !isAccountRoute ? theme.spacing.core[200] : 0,
     paddingBottom: theme.spacing.core[200],
-    backgroundColor: theme.color.background.secondary,
+    backgroundColor: PANEL,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(255,255,255,0.08)",
     boxSizing: "content-box",
     paddingHorizontal: theme.spacing.page.horizontal,
     alignItems: "center",
@@ -94,7 +102,7 @@ const styles = StyleSheet.create((theme) => ({
     top: -1000,
     left: 0,
     right: 0,
-    backgroundColor: theme.color.background.secondary,
+    backgroundColor: PANEL,
   },
   /* Prevent text wrapping on android */
   followers: {

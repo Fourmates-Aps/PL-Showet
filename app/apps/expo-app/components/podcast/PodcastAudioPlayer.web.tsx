@@ -13,13 +13,13 @@ import { useFocusEffect } from "expo-router";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import type { Episode } from "@/types/Content";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
-import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
+import { previewSeconds, requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { isAppleSafari } from "@/utils/isAppleSafari";
+import { episodeImage } from "@/utils/muxImage";
 
 const GOLD = "#DFB50C";
 const GOLD_SOFT = "#F4D77A";
-const PREVIEW_SECONDS = 30;
 
 // hh:mm:ss with two-digit segments, matching the episode cards. The old m:ss let the
 // minutes overflow past 60 (e.g. a 2h47m episode showed "167:35" instead of "02:47:35").
@@ -34,7 +34,8 @@ const fmt = (seconds: number) => {
 
 interface Props {
   episode: Episode;
-  /** Members stream in full; otherwise premium episodes stop at the 30s preview. */
+  /** Members stream the episode over a signed url; otherwise a premium episode
+      resolves to its short public preview clip. */
   entitled: boolean;
   onUpgrade: () => void;
 }
@@ -63,14 +64,19 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
   // volume slider (hardware volume covers it) so the row never overflows.
   const [isPhone, setIsPhone] = useState(() => typeof window !== "undefined" && window.innerWidth < 600);
 
+  const cap = previewSeconds(episode);
   const isPreviewLocked = !entitled && !!episode.premium;
-  const seekMax = isPreviewLocked ? PREVIEW_SECONDS : duration || 0;
-  const artwork = episode.image ?? `https://image.mux.com/${episode.playback_id}/thumbnail.jpg`;
+  const seekMax = isPreviewLocked ? cap : duration || 0;
+  /* The preview clip's frame for premium rows: their own public playback id stops
+     serving images once it is revoked. */
+  const artwork = episodeImage(episode);
 
-  /* Mint a signed Mux token for premium audio before building the URL. */
+  /* Mint a signed Mux token for premium audio before building the URL — only for
+     an entitled listener. Asking as a signed-out visitor just earns a 403 and
+     would register as a token failure, drowning out the real ones. */
   useEffect(() => {
     let cancelled = false;
-    if (requiresSignedToken(episode, false)) {
+    if (entitled && requiresSignedToken(episode, false)) {
       getPlaybackToken(episode.id, "audio").then((t) => {
         if (!cancelled) setToken(t ?? undefined);
       });
@@ -80,9 +86,9 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     return () => {
       cancelled = true;
     };
-  }, [episode.id, episode]);
+  }, [episode.id, episode, entitled]);
 
-  const src = getPlaybackUrl(episode, false, token);
+  const src = resolvePlayback(episode, { video: false, token, entitled }).url;
 
   /* Apply speed (resets per source). */
   useEffect(() => {
@@ -143,7 +149,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
     const ms = navigator.mediaSession;
 
-    const clampSeek = (t: number) => (isPreviewLocked ? Math.min(Math.max(0, t), PREVIEW_SECONDS) : Math.max(0, t));
+    const clampSeek = (t: number) => (isPreviewLocked ? Math.min(Math.max(0, t), cap) : Math.max(0, t));
     const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
       try {
         ms.setActionHandler(action, handler);
@@ -249,7 +255,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     const el = audioRef.current;
     if (!el) return;
     const next = Math.max(0, (el.currentTime || 0) + delta);
-    el.currentTime = isPreviewLocked ? Math.min(next, PREVIEW_SECONDS) : next;
+    el.currentTime = isPreviewLocked ? Math.min(next, cap) : next;
   };
 
   /* Commit a scrubbed position to the media element (on drag release / click). */
@@ -258,7 +264,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     const el = audioRef.current;
     if (el) el.currentTime = t;
     setProgress(t);
-    if (isPreviewLocked && t < PREVIEW_SECONDS) setPreviewEnded(false);
+    if (isPreviewLocked && t < cap) setPreviewEnded(false);
   };
 
   const cycleSpeed = () => {
@@ -304,10 +310,10 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
         onTimeUpdate={(e) => {
           const el = e.target as HTMLAudioElement;
           const t = el.currentTime;
-          if (isPreviewLocked && t >= PREVIEW_SECONDS) {
+          if (isPreviewLocked && t >= cap) {
             el.pause();
-            el.currentTime = PREVIEW_SECONDS;
-            setProgress(PREVIEW_SECONDS);
+            el.currentTime = cap;
+            setProgress(cap);
             setPreviewEnded(true);
             setIsPlaying(false);
             return;
@@ -419,7 +425,7 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
             // release so the playhead's timeupdate can't fight the drag.
             const t = Math.min(Number(e.target.value), seekMax);
             setProgress(t);
-            if (isPreviewLocked && t < PREVIEW_SECONDS) setPreviewEnded(false);
+            if (isPreviewLocked && t < cap) setPreviewEnded(false);
           }}
           onPointerUp={(e) => {
             commitSeek(Number((e.currentTarget as HTMLInputElement).value));

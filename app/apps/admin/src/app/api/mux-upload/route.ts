@@ -42,7 +42,16 @@ export async function POST() {
       cors_origin: "*",
       new_asset_settings: {
         playback_policy: ["public", "signed"],
-        video_quality: "plus"
+        video_quality: "plus",
+        // Also produce a downloadable `audio.m4a` alongside the HLS stream.
+        // Podcast apps cannot read HLS, so an RSS <enclosure> needs a real file;
+        // this makes every future upload feed-ready with no extra step. Purely
+        // additive — the app keeps streaming HLS exactly as before. Works for
+        // video episodes too: Mux extracts their audio track. Served at
+        // https://stream.mux.com/<PLAYBACK_ID>/audio.m4a (type audio/mp4).
+        // Note: static_renditions and the deprecated mp4_support are mutually
+        // exclusive; we use neither elsewhere, so there is no conflict.
+        static_renditions: [{ resolution: "audio-only" }]
       }
     };
 

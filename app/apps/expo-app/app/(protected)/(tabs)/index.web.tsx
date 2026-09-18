@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only feed uses RN Text directly (matches sibling web screens); the themed @/components/text/Text isn't needed here.
 import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { episodeImage } from "@/utils/muxImage";
 
 // ── Type helpers ──────────────────────────────────────────
 const isEpisode = (item: TimelineContent): item is Episode => "playback_id" in item && !("episodes" in item);
@@ -19,9 +20,9 @@ const getThumbnail = (item: Episode | Collection): string => {
   if (isCollection(item)) {
     const ep = item.episodes[0];
     if (!ep) return "";
-    return (ep.image ?? `https://image.mux.com/${ep.playback_id}/thumbnail.png?time=0`) as string;
+    return episodeImage(ep, { time: 0, ext: "png" }) ?? "";
   }
-  return (item.image ?? `https://image.mux.com/${item.playback_id}/thumbnail.png?time=0`) as string;
+  return episodeImage(item, { time: 0, ext: "png" }) ?? "";
 };
 
 const getTitle = (item: Episode | Collection): string => (isCollection(item) ? (item.data.name ?? "") : (item.title ?? ""));

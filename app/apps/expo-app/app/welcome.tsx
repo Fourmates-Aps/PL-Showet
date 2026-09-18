@@ -1,24 +1,41 @@
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet } from "react-native-unistyles";
 import { useContent } from "@/api/content";
-import { Button } from "@/components/Button";
-import { Reveal, RevealText } from "@/components/Reveal";
 import { PressableText } from "@/components/text/PressableText";
 import { queryClient } from "@/api/client";
 import { persistor } from "@/redux/store";
-import { core } from "@/theme/color/core";
-import { dimension } from "@/theme/dimension";
-import { motion } from "@/theme/motion";
-import { router } from "expo-router";
-import { Image, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StyleSheet } from "react-native-unistyles";
+import { NavBar } from "@/components/landing/NavBar";
+import { NAVBAR_HEIGHT } from "@/components/landing/constants";
+import { Hero } from "@/components/landing/Hero";
+import { MemberBenefits } from "@/components/landing/MemberBenefits";
+import { PodcastSection } from "@/components/landing/PodcastSection";
+import { FixturesSection } from "@/components/landing/FixturesSection";
+import { TravelSection } from "@/components/landing/TravelSection";
+import { LandingFooter } from "@/components/landing/LandingFooter";
+import { ScrollRevealProvider, useScrollRevealHost } from "@/components/landing/useScrollFade";
 
-const textBaseDelay = 1000;
-const textStaggerDelay = motion.duration.text.staggerDelay;
+/**
+ * The signed-out landing page, in the same section order as the website:
+ * hero → member benefits → newest podcasts → Fixtures → Rejser → footer.
+ *
+ * It renders the same components the site does. Metro resolves `.native.tsx`
+ * ahead of `.tsx` on iOS and Android and never on web, so `NavBar`, `Hero`,
+ * `MemberBenefits`, `TravelSection` and `LandingFooter` resolve to native twins
+ * here while the website keeps building from the originals — `PodcastSection`
+ * and `FixturesSection` are shared outright, because they already render
+ * correctly on both.
+ *
+ * The header is the one piece a browser gives away for free. `position: sticky`
+ * has no native equivalent, so it sits outside the scroll view, absolutely
+ * positioned above it, with the scroll content padded down by its height. The
+ * result is the same: it stays put, and the mobile menu drops over the page.
+ */
+export default function WelcomeScreen() {
+  const insets = useSafeAreaInsets();
 
-function WelcomeScreen() {
-  const { bottom } = useSafeAreaInsets();
-
-  /* Prefetch */
+  /* Prefetch, unchanged from the previous screen: warms the content cache so the
+     home feed is already populated by the time someone signs in. */
   useContent();
 
   const handlePurgeData = () => {
@@ -26,65 +43,72 @@ function WelcomeScreen() {
     persistor.purge();
   };
 
+  const headerHeight = insets.top + NAVBAR_HEIGHT;
+  /* Feeds the sections' scroll-fade. The marketing pages get this from
+     PageShell; welcome.tsx owns its own ScrollView, so it wires it here. */
+  const reveal = useScrollRevealHost();
+
   return (
-    <View>
-      <Image source={require("@/assets/images/welcome.jpg")} resizeMode="cover" style={styles.image} />
+    <ScrollRevealProvider value={reveal.value}>
+      <View style={styles.page}>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={{ paddingTop: headerHeight }}
+          showsVerticalScrollIndicator={false}
+          onScroll={reveal.onScroll}
+          scrollEventThrottle={64}
+          // The hero's ink scrim runs to the very bottom of the section; letting the
+          // scroll view bounce past it would expose the page colour behind.
+          bounces={false}
+          overScrollMode="never"
+        >
+          <Hero />
+          <MemberBenefits />
+          <PodcastSection />
+          <FixturesSection />
+          <TravelSection />
+          <LandingFooter />
+          {/* Carries the footer's own background behind the home indicator rather
+            than letting the page colour show through under it. */}
+          <View style={[styles.safeAreaFill, { height: insets.bottom }]} />
+        </ScrollView>
 
-      {__DEV__ && (
-        <PressableText onPress={handlePurgeData} style={styles.purgeButton}>
-          Purge
-        </PressableText>
-      )}
+        <View style={styles.header} pointerEvents="box-none">
+          <NavBar />
+        </View>
 
-      <View style={styles.content}>
-        <RevealText delay={textBaseDelay} textProps={{ size: 11, variant: "h1", style: { color: core["neutral-100"] } }}>
-          {["Danmarks", "hyggeligste", "PL-klubhus"]}
-        </RevealText>
-
-        <Reveal style={styles.buttonContainer(bottom)} delay={textBaseDelay + textStaggerDelay * 4} height={dimension.button.height}>
-          <Button onPress={() => router.push("/auth")}>Kom indenfor</Button>
-        </Reveal>
+        {__DEV__ && (
+          <PressableText onPress={handlePurgeData} style={[styles.purgeButton, { top: headerHeight + 8 }]}>
+            Purge
+          </PressableText>
+        )}
       </View>
-    </View>
+    </ScrollRevealProvider>
   );
 }
 
-export default WelcomeScreen;
-
-const styles = StyleSheet.create((theme) => ({
-  container: {},
-  image: {
-    width: "100%",
-    height: "100%",
-
-    _web: {
-      height: "100vh",
-    },
+const styles = StyleSheet.create({
+  page: {
+    flex: 1,
+    backgroundColor: "#0D0013",
   },
-  content: {
-    position: "absolute",
-    top: 100,
-    bottom: theme.spacing.section.paddingHorizontal,
-    left: theme.spacing.section.paddingHorizontal,
-    right: theme.spacing.section.paddingHorizontal,
-
-    _web: {
-      maxWidth: 1600,
-      marginHorizontal: "auto",
-      marginBottom: 90,
-      top: 50,
-    },
+  scroll: {
+    flex: 1,
   },
-  buttonContainer: (bottom: number) => ({
+  header: {
     position: "absolute",
-    bottom: Math.max(theme.spacing.section.paddingHorizontal, bottom),
-    left: theme.spacing.section.paddingHorizontal,
-    right: theme.spacing.section.paddingHorizontal,
-  }),
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 100,
+  },
+  safeAreaFill: {
+    backgroundColor: "#0A0010",
+  },
   purgeButton: {
     position: "absolute",
-    top: theme.spacing.page.top + theme.spacing.page.horizontal,
-    right: theme.spacing.page.horizontal,
-    color: core["neutral-100"],
+    right: 16,
+    zIndex: 200,
+    opacity: 0.5,
   },
-}));
+});

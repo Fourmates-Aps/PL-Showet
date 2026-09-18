@@ -20,9 +20,9 @@ import { Episode } from "@/types/Content";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { isAppleSafari } from "@/utils/isAppleSafari";
-
-/** Free preview length (seconds) for premium episodes on the public route. */
-const PREVIEW_SECONDS = 30;
+import { previewSeconds, requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
+import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
+import { episodeImage } from "@/utils/muxImage";
 // Brand gold — matches the sibling audio player and the platform's design language
 // (was an off-brand red/pink).
 const ACCENT = "#DFB50C";
@@ -75,9 +75,9 @@ interface VideoPlayerProps {
   /** Embed the player in the page flow (no fixed backdrop, no close button) —
       used by the episode detail page. Default is the full-screen overlay. */
   inline?: boolean;
-  /** Entitled viewers (e.g. members in the protected app) stream the full
-      episode; without it, premium episodes play only the {@link PREVIEW_SECONDS}s
-      preview then surface the membership paywall. */
+  /** Entitled viewers (members) stream the full episode over a signed url;
+      without it, premium episodes resolve to their short public preview clip
+      and then surface the membership paywall. */
   entitled?: boolean;
   /** Fired when the video track can't load (fatal HLS error, e.g. Mux still
       processing → 412 "Playback ID not ready"). Lets the host fall back to the
@@ -92,9 +92,10 @@ interface VideoPlayerProps {
  * keyboard shortcuts). Controls stay interactive in windowed mode and only
  * auto-hide in fullscreen.
  *
- * Premium episodes play a {@link PREVIEW_SECONDS}s preview then surface a
- * membership paywall. NOTE: Mux streams are public here, so the preview cap is a
- * client-side UX gate — not DRM.
+ * Premium episodes resolve through `resolvePlayback`: a member streams the real
+ * episode over a signed Mux url, and everyone else gets the separate ~30s preview
+ * clip, whose file does not contain the rest of the episode. The timer here only
+ * decides when the paywall appears — the boundary is the file itself.
  */
 export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false, onError }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -127,6 +128,26 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
   // load effect to re-run when the user taps "Prøv igen".
   const [loadError, setLoadError] = useState(false);
   const [retryNonce, setRetryNonce] = useState(0);
+  const [token, setToken] = useState<string | undefined>();
+
+  /* This overlay serves two callers: the public podcasts page (entitled=false)
+     and the members' video overlay (entitled=isMember). It used to build a
+     public URL by hand for both, so a paying member watching a premium episode
+     was streamed the same unprotected file as everyone else. Members now get a
+     signed url; everyone else gets the preview clip. */
+  useEffect(() => {
+    let cancelled = false;
+    if (entitled && requiresSignedToken(episode, true)) {
+      getPlaybackToken(episode.id, "video").then((t) => {
+        if (!cancelled) setToken(t ?? undefined);
+      });
+    } else {
+      setToken(undefined);
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [episode, entitled]);
 
   // Keep onError in a ref so the load effect doesn't re-attach HLS every render when
   // the host passes an inline callback.
@@ -141,10 +162,14 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
   }, []);
 
   const videoId = episode.video_playback_id || episode.playback_id;
-  const src = `https://stream.mux.com/${videoId}.m3u8`;
-  const poster = episode.image ?? `https://image.mux.com/${videoId}/thumbnail.jpg`;
+  const playback = resolvePlayback(episode, { video: true, token, entitled });
+  const src = playback.url;
+  /* The preview clip's frame, not the episode's: a premium episode's own public
+     playback id stops serving images once it is revoked. */
+  const poster = episodeImage(episode, { video: true });
   const isPreview = !entitled && (!!episode.premium || !!episode.video_premium);
-  const seekMax = isPreview ? PREVIEW_SECONDS : duration || 0;
+  const cap = previewSeconds(episode);
+  const seekMax = isPreview ? cap : duration || 0;
 
   /* Load the HLS source (or native HLS on Safari). Re-runs per episode. */
   useEffect(() => {
@@ -261,8 +286,8 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
 
     const clampSeek = (t: number) => {
       const el = videoRef.current;
-      const cap = isPreview ? PREVIEW_SECONDS : el?.duration || t;
-      return Math.min(Math.max(0, t), cap);
+      const limit = isPreview ? cap : el?.duration || t;
+      return Math.min(Math.max(0, t), limit);
     };
     const set = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
       try {
@@ -338,10 +363,10 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
     (time: number) => {
       const el = videoRef.current;
       if (!el) return;
-      const clamped = Math.min(isPreview ? PREVIEW_SECONDS : el.duration || time, Math.max(0, time));
+      const clamped = Math.min(isPreview ? cap : el.duration || time, Math.max(0, time));
       el.currentTime = clamped;
       setCurrent(clamped);
-      if (isPreview && clamped < PREVIEW_SECONDS) setPreviewEnded(false);
+      if (isPreview && clamped < cap) setPreviewEnded(false);
     },
     [isPreview],
   );
@@ -496,11 +521,11 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
             }}
             onTimeUpdate={(e) => {
               const t = (e.target as HTMLVideoElement).currentTime;
-              if (isPreview && t >= PREVIEW_SECONDS) {
+              if (isPreview && t >= cap) {
                 const v = e.target as HTMLVideoElement;
                 v.pause();
-                v.currentTime = PREVIEW_SECONDS;
-                setCurrent(PREVIEW_SECONDS);
+                v.currentTime = cap;
+                setCurrent(cap);
                 setPreviewEnded(true);
                 setIsPlaying(false);
                 return;

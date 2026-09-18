@@ -15,6 +15,13 @@ type ScreenProps = KeyboardAwareScrollViewProps & {
   ref?: React.Ref<ScrollView>;
   webHasMaxWidth?: boolean;
 
+  /**
+   * Overrides the page ground. Defaults to the app background, so every existing
+   * caller renders exactly as before; pass one only on a screen that sits on a
+   * different ground (the auth funnel puts its own gradient behind this).
+   */
+  backgroundColor?: string;
+
   /** If true, the screen will have a centered content */
   center?: boolean;
 } & Variant;
@@ -25,6 +32,7 @@ type ScreenProps = KeyboardAwareScrollViewProps & {
  */
 export const Screen: React.FC<ScreenProps> = ({
   style,
+  backgroundColor,
   scrollEnabled = true,
   contentContainerStyle,
   children,
@@ -41,7 +49,7 @@ export const Screen: React.FC<ScreenProps> = ({
   if (!scrollEnabled) {
     return (
       <>
-        <View style={styles.container(webHasMaxWidth)}>
+        <View style={[styles.container(webHasMaxWidth), !!backgroundColor && { backgroundColor }]}>
           <View style={[styles.contentContainer({ center }), { flex: 1 }, contentContainerStyle]} {...props}>
             {childrenWithoutBottomOverlay}
           </View>
@@ -53,7 +61,7 @@ export const Screen: React.FC<ScreenProps> = ({
   }
 
   return (
-    <View style={styles.container(webHasMaxWidth)}>
+    <View style={[styles.container(webHasMaxWidth), !!backgroundColor && { backgroundColor }]}>
       <KeyboardAwareScrollView
         ref={ref as any}
         alwaysBounceVertical={false}

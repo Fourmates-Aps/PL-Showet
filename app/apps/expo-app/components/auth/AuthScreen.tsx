@@ -2,16 +2,21 @@ import { ReactNode } from "react";
 // eslint-disable-next-line no-restricted-imports -- web-only brand panel uses RN primitives + Text directly, like the landing screens.
 import { Image, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { LinearGradient } from "expo-linear-gradient";
 import { BottomOverlay } from "@/components/BottomOverlay";
 import { Screen } from "@/components/Screen";
 import { isWeb } from "@/utils/isIOS";
+import { webAsset } from "@/utils/webAsset";
 import "./autofillFix";
 
 /**
  * Shared shell for the auth funnel.
  *
- * Native: the standard sheet pattern — content anchored to the top, the primary
- * action pinned to the bottom within thumb reach.
+ * Native: the same branded ground the web branch paints — the identical three
+ * gradient stops and the crest-and-wordmark mark above the form — over the app's
+ * sheet pattern, with content anchored to the top and the primary action pinned
+ * to the bottom within thumb reach. Only the paint changed: the scroll view, its
+ * keyboard handling and the pinned action are the ones this screen always used.
  *
  * Web: a full-bleed branded page matching the landing's dark, gold-accented
  * clubhouse look. Mobile-first — a single centred form column on a dark gradient
@@ -74,17 +79,45 @@ export const AuthScreen = ({ children, action, scrollEnabled = true }: AuthScree
   }
 
   return (
-    <Screen variant="modal" scrollEnabled={scrollEnabled} keyboardShouldPersistTaps="handled">
-      {children}
-      <BottomOverlay>{action}</BottomOverlay>
-    </Screen>
+    <View style={styles.nativeRoot}>
+      <LinearGradient
+        colors={GROUND_COLORS}
+        locations={GROUND_LOCATIONS}
+        start={{ x: 0.2, y: 0 }}
+        end={{ x: 0.8, y: 1 }}
+        style={StyleSheet.absoluteFillObject}
+      />
+
+      {/* Transparent so the gradient above shows through; `BottomOverlay` is
+          given the gradient's end colour so the pinned bar sits flush with it. */}
+      <Screen variant="modal" backgroundColor="transparent" scrollEnabled={scrollEnabled} keyboardShouldPersistTaps="handled">
+        <View style={styles.mobileBrand}>
+          <Image source={{ uri: webAsset(CREST) }} style={styles.mobileCrest} resizeMode="contain" />
+          <Text style={styles.mobileWordmark}>PL SHOWET</Text>
+        </View>
+
+        {children}
+
+        <BottomOverlay backgroundColor={GROUND_FOOT}>{action}</BottomOverlay>
+      </Screen>
+    </View>
   );
 };
 
 const CLOUD = "#FAF9FB";
 const GOLD = "#F2C94C";
 
+/* The web branch's `linear-gradient(150deg, #1c0a26 0%, #12001a 55%, #0d0013 100%)`,
+   drawn with the same three stops so both platforms read identically. */
+const GROUND_COLORS: readonly [string, string, ...string[]] = ["#1c0a26", "#12001a", "#0d0013"];
+const GROUND_LOCATIONS: readonly [number, number, ...number[]] = [0, 0.55, 1];
+const GROUND_FOOT = "#0d0013";
+
 const styles = StyleSheet.create((theme) => ({
+  nativeRoot: {
+    flex: 1,
+    backgroundColor: GROUND_FOOT,
+  },
   webRoot: {
     flex: 1,
     flexDirection: "row",

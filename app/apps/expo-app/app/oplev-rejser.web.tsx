@@ -6,6 +6,7 @@ import { NavBar } from '@/components/landing/NavBar';
 import { LandingFooter } from '@/components/landing/LandingFooter';
 import { useScrollFade } from '@/components/landing/useScrollFade';
 import { TravelTrips } from '@/components/travel/TravelTrips';
+import { GroupTripBar } from '@/components/travel/GroupTripBar';
 
 const TITLE = 'Rejser til Premier League — PL Showet';
 const DESCRIPTION =
@@ -120,6 +121,8 @@ const TravelDeals = () => {
         <Text style={styles.sectionSub}>
           Live rejser fra vores partner Travel Sense — filtrér efter liga eller hold og book direkte her.
         </Text>
+
+        <GroupTripBar style={styles.groupTripBar} />
 
         {/* Logged-out visitors tapping the locked MEDLEMSPRIS go to the pricing page. */}
         <TravelTrips isMember={false} isDesktop={isDesktop} onUpgrade={() => router.push('/priser')} />
@@ -298,6 +301,11 @@ const styles = StyleSheet.create({
   sectionHeadingDesktop: {
     fontSize: 40,
     lineHeight: 48,
+  },
+  /* The heading block on this page is centred, so the bar is too. */
+  groupTripBar: {
+    alignSelf: 'center',
+    marginBottom: 32,
   },
   sectionSub: {
     fontFamily: 'Inter',

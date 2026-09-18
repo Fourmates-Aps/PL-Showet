@@ -5,6 +5,8 @@ import { IconRewindBackward15, IconRewindForward15 } from '@tabler/icons-react-n
 import { Episode } from '@/types/Content';
 import { PLAYBACK_SPEEDS } from '@/redux/mediaPlayer.slice';
 import { isAppleSafari } from '@/utils/isAppleSafari';
+import { episodeImage } from '@/utils/muxImage';
+import { resolvePlayback } from '@/utils/getPlaybackUri';
 
 /** Free preview length (seconds) for premium episodes on the public route. */
 const PREVIEW_SECONDS = 30;
@@ -53,8 +55,10 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
   }, []);
 
   const isPreview = !!episode.premium;
-  const src = `https://stream.mux.com/${episode.playback_id}.m3u8`;
-  const artwork = episode.image ?? `https://image.mux.com/${episode.playback_id}/thumbnail.jpg`;
+  /* Signed-out surface: premium resolves to its public preview clip, never the full
+     episode's public id (which is revoked once previews are in place). */
+  const src = resolvePlayback(episode, { video: false, entitled: false }).url;
+  const artwork = episodeImage(episode);
   const seekMax = isPreview ? PREVIEW_SECONDS : duration || 0;
 
   useEffect(() => {

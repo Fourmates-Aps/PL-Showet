@@ -3,6 +3,7 @@ import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View 
 import { StyleSheet } from "react-native-unistyles";
 import { IconArrowRight, IconDiscount2 } from "@tabler/icons-react-native";
 import { TravelTrips } from "@/components/travel/TravelTrips";
+import { GroupTripBar } from "@/components/travel/GroupTripBar";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
@@ -63,6 +64,8 @@ export default function RejserPageWeb() {
           <Text style={styles.kicker}>KOMMENDE REJSER</Text>
           <Text style={[styles.sectionHeading, isDesktop && styles.sectionHeadingDesktop]}>Book din næste fodboldrejse</Text>
           <Text style={styles.sectionSub}>Oplev kampen live på Englands største stadioner. Som medlem får du medlemsprisen på alle rejser.</Text>
+
+          <GroupTripBar />
 
           {/* Shared, API-backed trips list. Free users see the full list but the
               member price is locked (they can still book at the normal price). */}

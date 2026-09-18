@@ -9,6 +9,7 @@ import { getWeekdayTitle } from '@/components/fixtures/getWeekdayTitle';
 import { resolveClubCode } from '@/types/club';
 import { getClub } from '@/utils/getClub';
 import { FixturesMatch } from '@/types/Fixtures';
+import { antonLineBox } from '@/utils/antonLineBox';
 
 const goToAuth = () => router.push('/auth');
 
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
     fontSize: 26,
     color: '#FAF9FB',
     lineHeight: 34,
-    marginBottom: 16,
+    ...antonLineBox(26, 34, 16),
   },
   headingDesktop: {
     fontSize: 32,

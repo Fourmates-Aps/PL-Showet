@@ -38,7 +38,7 @@ import {
   useDevices,
   useRemoteMediaClient,
 } from "./ChromecastClient";
-import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
+import { requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { getChromecastMediaInfo } from "@/utils/getChromecastMediaInfo";
 import { getChromecastMediaMetadata } from "@/utils/getChromecastMediaMetadata";
@@ -46,6 +46,11 @@ import { uniqBy } from "lodash";
 import { log } from "@/logging";
 
 export type MediaType = z.infer<typeof publicContenttypeSchema>;
+
+/** Non-members hear the first {@link PREVIEW_SECONDS}s of premium audio, then hit
+ *  the paywall — same UX as the website. Client-side cap (see the preview
+ *  enforcement note in api/content.ts). */
+export const PREVIEW_SECONDS = 30;
 
 /** Optional playback context: autoplay flag + the list to queue up after this item. */
 // `expand` opens the full-screen player on load (web); native ignores it (the
@@ -80,6 +85,12 @@ export type MediaPlayerContextType = {
   isPlaying: boolean;
   isSeekingRef: RefObject<boolean>;
   isVideo: boolean;
+  /** True while a non-member is hearing the 30s preview of a premium episode. */
+  isPreviewLocked: boolean;
+  /** True once that preview has run out and playback has been stopped. */
+  previewEnded: boolean;
+  /** Opens the paywall from the preview banner. */
+  unlockPreview: () => void;
   prefersContentType: MediaType;
   onChangeIndex: (index: number) => void;
   pause: () => void;
@@ -122,6 +133,9 @@ export const MediaPlayerContext = createContext<MediaPlayerContextType>({
   isPlaying: false,
   isSeekingRef: { current: false },
   isVideo: false,
+  isPreviewLocked: false,
+  previewEnded: false,
+  unlockPreview: () => {},
   onChangeIndex: () => {},
   prefersContentType: "Audio",
   pause: () => {},
@@ -152,13 +166,20 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const bottomSheetRef = useRef<BottomSheetMethods>(null);
   const progressUpdateInterval = 1000;
   const [currentIndex, setCurrentIndex] = useState(0);
-  const isPeeking = currentIndex === 1;
-  const isOpen = currentIndex === 2;
+  /* Two stops now: 0 is the dock, 1 is the full player. `isPeeking` used to mean
+     the middle stop that lifted a title strip above the tab bar; with the dock
+     replacing that, it is simply "collapsed but visible". */
+  const isPeeking = currentIndex === 0;
+  const isOpen = currentIndex === 1;
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isControlsVisible, setIsControlsVisible] = useState(false);
-  const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Audio");
+  /* Video is the default: an episode with a video track opens on the TV tab.
+     Non-entitled viewers are handled by `mayPlayVideo` below, not here, so the
+     preference can stay a plain preference. */
+  const [prefersContentType, setPrefersContentTypeState] = useState<MediaType>("Video");
+  const [previewEnded, setPreviewEnded] = useState(false);
   const [connectingDeviceId, setConnectingDeviceId] = useState<string | null>(null);
   const isSeekingRef = useRef(false);
   const shouldPlayOnLoadRef = useRef(false);
@@ -170,12 +191,27 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const media = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying);
   const speed = useSelector(mediaPlayerSelectors.selectSpeed);
   const setSpeed = useCallback((value: number) => dispatch(mediaPlayerActions.setSpeed(value)), [dispatch]);
-  const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id);
+  /* The paywall check used to live only in `setPrefersContentType`, which was
+     enough while the default was Audio — reaching video required a tap. With
+     Video as the default nobody taps, so the same rule has to hold here too, or
+     a non-member would be handed the public video url for a `video_premium`
+     episode. Members and ungated episodes are unaffected: this only ever
+     subtracts, and it subtracts exactly what the setter already refuses. */
+  const mayPlayVideo = !(media?.video_premium || media?.premium) || isMember;
+  const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id && mayPlayVideo);
 
-  /* Per-episode video paywall: audio is free, video is members-only when video_premium. */
+  /* Whatever reached the player, a non-member only ever gets the preview window.
+     This is the last line of defence: even if an upstream guard were bypassed,
+     a premium track cannot play in full here. */
+  const isPreviewLocked = !isMember && !!media?.premium;
+  const unlockPreview = useCallback(() => subscribe({ source: "media_player" }), [subscribe]);
+
+  /* Per-episode video paywall: audio is free, video is members-only when video_premium.
+     `premium` is checked too — a non-member inside an audio preview must not be
+     able to switch to the video track and watch it in full. */
   const setPrefersContentType = useCallback(
     (type: MediaType) => {
-      if (type === "Video" && media?.video_premium && !isMember) {
+      if (type === "Video" && (media?.video_premium || media?.premium) && !isMember) {
         subscribe({ source: "media_player" });
         return;
       }
@@ -194,8 +230,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const isCasting = state === CastState.CONNECTED;
 
   /* Bottom Sheet */
-  const expand = () => bottomSheetRef.current?.snapToIndex(2, bottomSheetAnimationConfig);
-  const peek = () => bottomSheetRef.current?.snapToIndex(1, bottomSheetAnimationConfig);
+  const expand = () => bottomSheetRef.current?.snapToIndex(1, bottomSheetAnimationConfig);
   const collapse = () => bottomSheetRef.current?.collapse(bottomSheetAnimationConfig);
   const onChangeIndex = (index: number) => {
     setCurrentIndex(index);
@@ -203,8 +238,12 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
   /* Video */
   const play = async () => {
-    if (currentIndex === 0) {
-      peek();
+    /* A spent preview cannot resume — it would advance a quarter of a second and
+       be stopped again by onProgress. Offer the paywall instead, so the play
+       button is never a dead tap. */
+    if (isPreviewLocked && previewEnded) {
+      unlockPreview();
+      return;
     }
 
     setIsPlaying(true);
@@ -239,16 +278,29 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     }
   };
 
-  useEffect(() => () => {
-    if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (sleepTimeoutRef.current) clearTimeout(sleepTimeoutRef.current);
+    },
+    [],
+  );
 
   const load = async (media: Content, options?: LoadOptions) => {
     const autoPlay = options?.autoPlay ?? true;
-    const isNotAllowedToPlay = media.premium && !isMember;
+
+    /* Mirrors the website: premium *audio* opens as a 30s preview, premium video
+       still routes straight to the paywall. Native plays the audio track unless
+       the episode is video-typed, so that — rather than the mere presence of a
+       video track — is the split here. Casting is excluded as well, because the
+       cap lives in this player and cannot be enforced on the receiver. */
+    const isPreview = !!media.premium && !isMember;
+    const blockedAsVideo = isPreview && media.content_type === "Video";
+    const blockedAsCast = isPreview && isCasting;
+    const isNotAllowedToPlay = blockedAsVideo || blockedAsCast;
 
     track("CONTENT_PLAY_ATTEMPT", {
       success: !isNotAllowedToPlay,
+      preview: isPreview,
       ...media,
     });
 
@@ -259,6 +311,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
       return;
     }
 
+    setPreviewEnded(false);
     dispatch(mediaPlayerActions.load(media));
     /* Populate the autoplay queue from the list the item was played from. */
     if (options?.queue) {
@@ -280,10 +333,16 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   const seek = (time?: number) => {
     if (typeof time !== "number") return;
 
-    videoRef.current?.seek(time);
+    /* In preview the timeline is clamped to the 30s window. */
+    const target = isPreviewLocked ? Math.min(time, PREVIEW_SECONDS) : time;
 
-    setCurrentTime(time);
-    chromecastClient?.seek({ position: time });
+    videoRef.current?.seek(target);
+
+    setCurrentTime(target);
+    chromecastClient?.seek({ position: target });
+
+    /* Scrubbing back inside the window resumes the preview. */
+    if (isPreviewLocked && target < PREVIEW_SECONDS) setPreviewEnded(false);
   };
 
   const onAudioFocusChanged = (event: OnAudioFocusChangedData) => {
@@ -409,6 +468,16 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     /* Fixes flicker when seeking */
     if (isSeekingRef?.current) return;
 
+    /* End of a non-member's preview: stop on the boundary and let the player
+       surface the paywall prompt, as the site's player does. */
+    if (isPreviewLocked && data.currentTime >= PREVIEW_SECONDS) {
+      pause();
+      videoRef.current?.seek(PREVIEW_SECONDS);
+      setCurrentTime(PREVIEW_SECONDS);
+      setPreviewEnded(true);
+      return;
+    }
+
     setCurrentTime(data.currentTime);
   };
 
@@ -416,11 +485,15 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     async (client: RemoteMediaClient, media: Content | null) => {
       if (!client || !media) return;
 
+      /* `force`: a cast is signed once, at load, and the receiver keeps fetching
+         segments for as long as it plays — with no way to re-sign mid-session.
+         Starting from a cached token that is nearly expired would cut the cast
+         off partway through, so always begin with a full-lifetime one. */
       const token = requiresSignedToken(media, isVideo)
-        ? (await getPlaybackToken(media.id, isVideo ? "video" : "audio")) ?? undefined
+        ? ((await getPlaybackToken(media.id, isVideo ? "video" : "audio", { force: true })) ?? undefined)
         : undefined;
 
-      const contentUrl = getPlaybackUrl(media, isVideo, token);
+      const contentUrl = resolvePlayback(media, { video: isVideo, token, entitled: isMember }).url;
       const mediaInfo = getChromecastMediaInfo(isVideo);
       const metadata = getChromecastMediaMetadata(media);
 
@@ -531,6 +604,9 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         isPlaying,
         isSeekingRef,
         isVideo,
+        isPreviewLocked,
+        previewEnded,
+        unlockPreview,
         load,
         onChangeIndex,
         stop,
@@ -539,7 +615,10 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
         seek,
         setCurrentTime,
         setPrefersContentType,
-        prefersContentType,
+        /* The toggle is the only consumer, so hand it what is actually playing.
+           Without this it would sit on "Video" while a non-member hears the
+           audio of a gated episode — tapping it still opens the paywall. */
+        prefersContentType: mayPlayVideo ? prefersContentType : "Audio",
         shouldPlayOnLoadRef,
         speed,
         setSpeed,

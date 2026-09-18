@@ -40,6 +40,20 @@ async function importSigningKey(base64Key: string): Promise<CryptoKey> {
   );
 }
 
+/**
+ * How long a playback token stays valid.
+ *
+ * Was one hour, which is shorter than the catalogue: several episodes run past
+ * two hours (the longest is ~2h40m), so a listener could be cut off mid-episode
+ * with nothing to refresh the url. Once premium public playback ids are revoked
+ * there is no fallback stream to absorb that, so the token has to outlive a full
+ * listen plus pauses — and a cast session, which is signed once at its start.
+ *
+ * It is also the window in which a copied url keeps working, so this is a
+ * balance rather than "as long as possible".
+ */
+const TOKEN_TTL_SECONDS = 6 * 60 * 60;
+
 async function signMuxJwt(playbackId: string, keyId: string, key: CryptoKey, ttlSeconds: number) {
   const enc = new TextEncoder();
   const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
@@ -101,7 +115,7 @@ Deno.serve(async (req) => {
     }
 
     const key = await importSigningKey(signingKey);
-    const { token, exp } = await signMuxJwt(playbackId, keyId, key, 60 * 60);
+    const { token, exp } = await signMuxJwt(playbackId, keyId, key, TOKEN_TTL_SECONDS);
 
     return new Response(JSON.stringify({ token, exp }), {
       status: 200,

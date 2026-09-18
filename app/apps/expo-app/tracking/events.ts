@@ -22,4 +22,9 @@ export const events = [
   "SUBSCRIPTION_CANCEL_REVERT",
   "PROMO_PRESS",
   "REJSER_OPEN_TRAVEL_SENSE",
+  /* A member's Mux playback token could not be minted. Today the player quietly
+     falls back to the episode's public stream; once premium public playback ids
+     are revoked, that same failure means nothing plays — so this rate is the
+     signal for whether revoking is safe yet. */
+  "PLAYBACK_TOKEN_FAILED",
 ] as const;

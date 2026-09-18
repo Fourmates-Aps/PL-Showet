@@ -1,6 +1,5 @@
 import { useSelector } from "@/redux";
 import { mediaPlayerSelectors } from "@/redux/mediaPlayer.slice";
-import { dimension } from "@/theme/dimension";
 import { borderRadius } from "@/theme/dimension/borderRadius";
 import BottomSheet, { BottomSheetProps, BottomSheetView } from "@gorhom/bottom-sheet";
 import { StyleSheet } from "react-native-unistyles";
@@ -24,7 +23,14 @@ export const MediaPlayerBottomSheet = ({ animatedPosition, onChange, ...props }:
   return (
     <BottomSheet
       ref={mediaPlayer.bottomSheetRef}
-      snapPoints={[snapPoint.min - dimension.mediaPlayer.snapPointDifference, snapPoint.min, snapPoint.max]}
+      snapPoints={[snapPoint.dock, snapPoint.max]}
+      /* Open expanded. The sheet is mounted only once media exists (see
+         `hasDock` in the tab layout), so it appears exactly when someone taps an
+         episode — and it used to mount at the dock and then race `load()`'s
+         `expand()`, which is why that first tap only produced the bar. `media`
+         is blacklisted from redux-persist, so this can never greet someone with
+         a full-screen player at launch. */
+      index={1}
       enableDynamicSizing={false}
       animatedPosition={animatedPosition}
       backdropComponent={() => null}
@@ -48,13 +54,13 @@ export const MediaPlayerBottomSheet = ({ animatedPosition, onChange, ...props }:
 
 MediaPlayerBottomSheet.displayName = "MediaPlayerBottomSheet";
 
-const styles = StyleSheet.create((theme) => ({
+const styles = StyleSheet.create({
   container: {
     overflow: "hidden",
     borderRadius: borderRadius.large,
   },
   background: {
-    backgroundColor: theme.color.background.mediaPlayer,
+    backgroundColor: "#0E0A16",
   },
   content: {
     flexDirection: "column",
@@ -74,4 +80,4 @@ const styles = StyleSheet.create((theme) => ({
     // bottom: 0,
     // resizeMode: "cover",
   },
-}));
+});

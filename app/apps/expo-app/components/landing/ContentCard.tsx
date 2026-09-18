@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { IconHeadphones, IconLock, IconPlayerPlayFilled, IconVideo } from '@tabler/icons-react-native';
 import { Episode } from '@/types/Content';
 import { formatHms } from '@/utils/formatTime';
+import { episodeImage } from '@/utils/muxImage';
 
 const GOLD = '#D0AE55';
 
@@ -13,13 +14,9 @@ const goToAuth = () => router.push('/auth');
 /** An episode is "video" when it is video-typed or carries a video track. */
 const hasVideo = (item: Episode) => item.content_type === 'Video' || !!item.video_playback_id;
 
-const artworkFor = (item: Episode): string | undefined => {
-  if (item.image) return item.image;
-  const id = item.content_type === 'Video' ? item.video_playback_id : item.playback_id;
-  // Width-capped so the browser decodes a small image, not the full-res original —
-  // decoding many full-size thumbnails at once OOM-crashed iOS Safari.
-  return id ? `https://image.mux.com/${id}/thumbnail.jpg?width=640` : undefined;
-};
+// Width-capped so the browser decodes a small image, not the full-res original —
+// decoding many full-size thumbnails at once OOM-crashed iOS Safari.
+const artworkFor = (item: Episode): string | undefined => episodeImage(item, { width: 640 });
 
 const dateLabel = (iso: string) => {
   const d = new Date(iso);
