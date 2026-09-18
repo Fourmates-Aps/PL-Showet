@@ -1,6 +1,7 @@
 // eslint-disable-next-line no-restricted-imports -- web screen uses RN primitives directly (matches sibling web screens).
 import { Image, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { webAsset } from "@/utils/webAsset";
 
 const DARK = "#0E0A16";
 const GOLD = "#F2C94C";
@@ -18,7 +19,10 @@ export default function ShopComingSoon() {
         <Text style={styles.eyebrow}>SHOP</Text>
 
         <View style={styles.imageWrap}>
-          <Image source={{ uri: "/images/app/pls-hosts.png" }} style={styles.image} resizeMode="cover" />
+          {/* `webAsset` leaves the path alone on web and prefixes the site origin on
+            native, where a root-relative uri has nothing to resolve against and the
+            image silently fails to load. */}
+          <Image source={{ uri: webAsset("/images/app/pls-hosts.png") }} style={styles.image} resizeMode="cover" />
           <View style={styles.imageScrim} />
           <View style={styles.badge}>
             <Text style={styles.badgeText}>KOMMER SNART</Text>

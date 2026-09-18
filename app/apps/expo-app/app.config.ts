@@ -19,6 +19,20 @@ const getUniqueIdentifier = () => {
   return 'com.kaltoft.plshowet';
 };
 
+// The development variant uses a separate package name that is not registered in
+// the Firebase project, so the google-services config is skipped there. Without a
+// googleServicesFile the com.google.gms.google-services Gradle plugin is not
+// applied at all. Android push notifications are therefore inactive in dev builds.
+const getGoogleServicesFile = () => {
+  // Checked before GOOGLE_SERVICES_JSON on purpose: EAS always injects that
+  // secret, and it holds the production-only config.
+  if (IS_DEV) {
+    return undefined;
+  }
+
+  return process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json";
+};
+
 const getRedirects = (): { source: string, destination: string }[] => ([
   {
     source: "/grupperejse",
@@ -41,7 +55,7 @@ const getRedirects = (): { source: string, destination: string }[] => ([
 export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   name: "PL Showet",
   slug: "plshowet",
-  version: "2.10.0",
+  version: "2.13.0",
   orientation: "portrait",
   icon: getIcon(),
   scheme: "plshowet",
@@ -70,7 +84,7 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
     permissions: ["WAKE_LOCK"],
     package: getUniqueIdentifier(),
     edgeToEdgeEnabled: true,
-    googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? "./google-services.json",
+    googleServicesFile: getGoogleServicesFile(),
   },
   web: {
     bundler: "metro",

@@ -3,12 +3,19 @@ import { useMemo } from "react";
 import { KeyboardStickyView, KeyboardStickyViewProps } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
+import { LinearGradient } from "expo-linear-gradient";
 import { Gradient } from "./Gradient";
 
 type Offset = "none" | "button-only" | "full";
 
 interface BottomOverlayProps extends Omit<KeyboardStickyViewProps, "offset"> {
   activeOffset?: Offset;
+  /**
+   * Ground colour for the bar and for the fade above it. Defaults to the app
+   * background, so every existing caller renders exactly as before; pass one
+   * only on a screen that sits on a different ground.
+   */
+  backgroundColor?: string;
 }
 
 const openedOffset: Record<Offset, number> = {
@@ -17,7 +24,7 @@ const openedOffset: Record<Offset, number> = {
   full: -spacing.core[150],
 };
 
-const BottomOverlay = ({ children, activeOffset = "button-only", style }: BottomOverlayProps) => {
+const BottomOverlay = ({ children, activeOffset = "button-only", backgroundColor, style }: BottomOverlayProps) => {
   const { bottom } = useSafeAreaInsets();
 
   const paddingBottom = Math.max(bottom, spacing.core[100]);
@@ -34,9 +41,13 @@ const BottomOverlay = ({ children, activeOffset = "button-only", style }: Bottom
   // });
 
   return (
-    <KeyboardStickyView offset={offset} style={[styles.container, { paddingBottom }, style]}>
+    <KeyboardStickyView offset={offset} style={[styles.container, { paddingBottom }, !!backgroundColor && { backgroundColor }, style]}>
       <>
-        <Gradient.BottomOverlay style={styles.gradient} pointerEvents="none" />
+        {backgroundColor ? (
+          <LinearGradient colors={[`${backgroundColor}00`, backgroundColor]} style={styles.gradient} pointerEvents="none" />
+        ) : (
+          <Gradient.BottomOverlay style={styles.gradient} pointerEvents="none" />
+        )}
         {children}
       </>
     </KeyboardStickyView>

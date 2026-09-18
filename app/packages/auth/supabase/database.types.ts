@@ -173,6 +173,11 @@ export type Database = {
           premium: boolean
           published: boolean
           season: number | null
+          audio_bytes: number | null
+          preview_asset_id: string | null
+          preview_playback_id: string | null
+          preview_seconds: number
+          public_revoked_at: string | null
           signed_playback_id: string | null
           tag: string | null
           title: string
@@ -198,6 +203,11 @@ export type Database = {
           premium?: boolean
           published?: boolean
           season?: number | null
+          audio_bytes?: number | null
+          preview_asset_id?: string | null
+          preview_playback_id?: string | null
+          preview_seconds?: number
+          public_revoked_at?: string | null
           signed_playback_id?: string | null
           tag?: string | null
           title: string
@@ -223,6 +233,11 @@ export type Database = {
           premium?: boolean
           published?: boolean
           season?: number | null
+          audio_bytes?: number | null
+          preview_asset_id?: string | null
+          preview_playback_id?: string | null
+          preview_seconds?: number
+          public_revoked_at?: string | null
           signed_playback_id?: string | null
           tag?: string | null
           title?: string

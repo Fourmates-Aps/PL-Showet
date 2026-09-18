@@ -1,4 +1,3 @@
-import { dimension } from "@/theme/dimension";
 import { StyleSheet } from "react-native-unistyles";
 import { Icon } from "../icon/Icon";
 import { Pressable } from "../Pressable";
@@ -27,13 +26,12 @@ export const Controls = () => {
     seek((currentTimeRef.current ?? 0) + 15);
   };
 
+  /* Order and colour follow the site's player: skip back, gold play, skip
+     forward, then the speed toggle on the right. */
   return (
     <>
-      <Pressable style={styles.button} onPress={cycleSpeed}>
-        <Text size={3} style={styles.speedText}>{`${speed}×`}</Text>
-      </Pressable>
       <Pressable style={styles.button} onPress={handleBackward}>
-        <Icon name="RewindBackward15" size="s" />
+        <Icon name="RewindBackward15" size="xs" />
       </Pressable>
       <Pressable style={[styles.button, styles.playButton]} onPress={togglePlay}>
         {/* {isLoading ? (
@@ -41,29 +39,35 @@ export const Controls = () => {
         ) : (
           <Icon variant="filled" name={isPlaying ? "PlayerPause" : "PlayerPlay"} size="s" color="onTertiary" />
         )} */}
-        <Icon variant="filled" name={isPlaying ? "PlayerPause" : "PlayerPlay"} size="s" color="onTertiary" />
+        <Icon variant="filled" name={isPlaying ? "PlayerPause" : "PlayerPlay"} size="xs" color="onAccent" />
       </Pressable>
       <Pressable style={styles.button} onPress={handleForward}>
-        <Icon name="RewindForward15" size="s" />
+        <Icon name="RewindForward15" size="xs" />
+      </Pressable>
+      <Pressable style={styles.button} onPress={cycleSpeed}>
+        <Text size={3} style={styles.speedText}>{`${speed}×`}</Text>
       </Pressable>
     </>
   );
 };
 
-const buttonSize = dimension.core[400];
+/* The site's play button is noticeably smaller relative to the screen than the
+   64px this used, and its skip icons are lighter. Not on the core scale, which
+   jumps 48 -> 64 with nothing between. */
+const buttonSize = 56;
 
 const styles = StyleSheet.create((theme) => ({
   button: {
     alignItems: "center",
     justifyContent: "center",
-    width: theme.dimension.core[300],
-    height: theme.dimension.core[300],
+    width: 44,
+    height: 44,
   },
   playButton: {
     width: buttonSize,
     height: buttonSize,
     borderRadius: buttonSize / 2,
-    backgroundColor: theme.color.background.tertiary,
+    backgroundColor: "#F2C94C",
     marginHorizontal: theme.spacing.core[75],
     // paddingVertical: 16,
     // paddingLeft: 18,
@@ -73,7 +77,10 @@ const styles = StyleSheet.create((theme) => ({
     display: "none",
     // opacity: 0,
   },
+  // The bold face by name, not Inter + fontWeight: Android only has each Inter weight registered as its
+  // own family, so a 700 weight there falls back to the system Roboto Bold while iOS shows Inter Bold.
   speedText: {
-    fontWeight: "700",
+    fontFamily: theme.font.family.InterBold,
+    fontSize: 13,
   },
 }));

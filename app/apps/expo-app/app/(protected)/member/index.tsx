@@ -30,7 +30,7 @@ export default function BecomeMember() {
 
   if (!isConfigured) {
     return (
-      <Screen center>
+      <Screen center backgroundColor="#0d0013">
         <Loading />
       </Screen>
     );

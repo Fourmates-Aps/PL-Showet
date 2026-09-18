@@ -9,6 +9,7 @@ import { useTravelClubBackgrounds } from "@/api/clubBackgrounds";
 import { getClub } from "@/utils/getClub";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
+import { antonLineBox } from "@/utils/antonLineBox";
 
 /**
  * Shared trips browser used by both the logged-in Rejser tab and the public
@@ -451,7 +452,7 @@ const styles = StyleSheet.create({
   soldOutBadge: { alignSelf: "flex-start", backgroundColor: "rgba(213,13,53,0.92)", borderRadius: 6, paddingVertical: 4, paddingHorizontal: 9 },
   soldOutBadgeText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 1, color: CLOUD, textTransform: "uppercase" },
   soldOutBox: { opacity: 0.6 },
-  tripMatch: { fontFamily: "Anton", fontSize: 20, lineHeight: 24, position: "relative" },
+  tripMatch: { fontFamily: "Anton", fontSize: 20, lineHeight: 24, ...antonLineBox(20, 24), position: "relative" },
   tripMeta: { fontFamily: "InterSemiBold", fontSize: 11.5, marginTop: 6, opacity: 0.85, position: "relative" },
 
   tripFooter: {

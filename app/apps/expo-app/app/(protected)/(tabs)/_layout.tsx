@@ -1,156 +1,531 @@
-import { Icon } from "@/components/icon/Icon";
+import { ComponentType, useEffect, useState } from "react";
+// eslint-disable-next-line no-restricted-imports -- mirrors the web app shell, which styles RN primitives directly.
+import { BackHandler, Image, Pressable, Text, useWindowDimensions, View } from "react-native";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet } from "react-native-unistyles";
+import { Stack, usePathname, useRouter, type Href } from "expo-router";
+import {
+  IconCalendar,
+  IconChevronDown,
+  IconChevronRight,
+  IconCreditCard,
+  IconCrown,
+  IconHelpCircle,
+  IconLogout,
+  IconMenu2,
+  IconMicrophone,
+  IconPlane,
+  IconSettings,
+  IconShoppingBag,
+  IconUser,
+  IconX,
+} from "@tabler/icons-react-native";
+import { useProfile, useUserProfileId } from "@/api/profile";
+import { useSignOut } from "@/auth/signOut";
+import { useSubscribe } from "@/services/subscription/useSubscribe";
+import { Avatar } from "@/components/Avatar";
 import { MediaPlayerBottomSheet as MediaPlayer } from "@/components/mediaPlayer/BottomSheet";
-import { animationBreakpoints } from "@/components/mediaPlayer/constants";
-import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
-import { TabBarPlayButtonBackground } from "@/components/navigation/TabBarPlayButtonBackground";
-import { TabButton } from "@/components/navigation/TabButton";
-import { useAnimatedTabs } from "@/components/navigation/useAnimatedTabs";
+import { DOCK_TOTAL_HEIGHT } from "@/components/mediaPlayer/constants";
 import { useSelector } from "@/redux";
 import { mediaPlayerSelectors } from "@/redux/mediaPlayer.slice";
-import { background } from "@/theme/color/background";
-import { motion } from "@/theme/motion";
-import { spacing } from "@/theme/spacing";
-import { isWeb } from "@/utils/isIOS";
-import { TabList, Tabs, TabSlot, TabTrigger } from "expo-router/ui";
-import { useEffect, useRef } from "react";
-import { Pressable, StyleSheet as RNStyleSheet, View } from "react-native";
-import Animated, { Extrapolation, interpolate, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { StyleSheet } from "react-native-unistyles";
+import { antonLineBox } from "@/utils/antonLineBox";
 
-const { height, safeAreaInset, paddingHorizontal, playButton } = spacing.navigation;
-const { top, bottom } = animationBreakpoints;
-const min = 0;
-const max = spacing.navigation.height + spacing.navigation.safeAreaInset;
+/**
+ * The signed-in app shell — the native twin of `_layout.web.tsx` as it renders
+ * on a phone: a 56px top bar (menu / brand / avatar), an off-canvas drawer, and
+ * the persistent upgrade bar free users see at the foot of every screen.
+ *
+ * This replaced a bottom tab bar that also hosted the play/pause button and the
+ * media sheet's snap geometry. Consequences worth stating:
+ *
+ *   • Navigation is a Stack, so the Android back button steps back through where
+ *     you have been. The tab bar used to keep each section's scroll position;
+ *     a section is now rebuilt when you return to it.
+ *   • The sheet is only mounted while something is loaded — otherwise an empty
+ *     dock would sit at the foot of every screen. Sub-flows outside this group
+ *     (settings, episode, member) present over it, so playback survives them
+ *     exactly as it did before.
+ *
+ * Four things the browser does for free are stated explicitly here:
+ *
+ *   1. `position: fixed` — the drawer, backdrop and upgrade bar are absolutely
+ *      positioned inside this full-screen container instead, and their paint
+ *      order comes from sibling order rather than `zIndex`, which Android only
+ *      honours together with `elevation`.
+ *   2. The CSS `transform` transition on the drawer is a Reanimated spring-free
+ *      timing with the same 280ms / cubic-bezier(0.4, 0, 0.2, 1) curve.
+ *   3. Escape closes the drawer on web; the Android hardware back button is the
+ *      same gesture, so it is wired to the same handler.
+ *   4. The status bar and home indicator — the bar keeps its 56px height and is
+ *      pushed down by the top inset, and the upgrade bar clears the bottom one.
+ *
+ * No footer, matching the site: plshowet.dk shows its marketing footer on the
+ * public pages only, never inside the signed-in app.
+ */
 
-export const unstable_settings = isWeb ? { initialRouteName: "fixtures" } : undefined;
+const DARK = "#0E0A16";
+const PANEL = "#1C1625";
+const GOLD = "#F2C94C";
+const GRAY = "#9CA3AF";
+const CLOUD = "#FAF9FB";
+const BORDER = "rgba(255,255,255,0.08)";
 
-export default function TabLayout() {
-  const { isPlaying, ...mediaPlayer } = useMediaPlayer();
-  const isBottomSheetOpen = useRef(false);
-  const currentlyPlaying = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying);
-  const currentAssetId = currentlyPlaying?.id ?? null;
-  const previousAssetId = useRef<number | null>(currentAssetId);
-  const previousIsPlaying = useRef<boolean>(isPlaying);
+/* Bundled rather than fetched from the site: the network copy of this crest failed to paint on iOS
+   on the landing page (see NavBar.native), and here it sits on every signed-in screen. */
+const CREST = require("@/assets/images/pllogo.png");
+
+const TOPBAR_HEIGHT = 56;
+const UPGRADE_BAR_HEIGHT = 58;
+const DRAWER_WIDTH = 300;
+const DRAWER_DURATION = 280;
+/* cubic-bezier(0.4, 0, 0.2, 1) — the same curve the web drawer transitions on. */
+const DRAWER_EASING = Easing.bezier(0.4, 0, 0.2, 1);
+
+interface NavItem {
+  label: string;
+  path: Href;
+  Icon: ComponentType<{ size?: number; color?: string }>;
+}
+
+/* The same items, in the same order, as the website's sidebar. `/` is labelled
+   "Profil" there because that route *is* the member dashboard; it is the same
+   screen here, and the avatar leads to it too, as on the site.
+
+   The list is exactly the site's — no extra rows. The app's own player profile
+   at `/account` is reached from the membership card on the profile screen, so it
+   and `/medlemskort` stay reachable without adding a row the site does not have. */
+const PRIMARY_NAV: NavItem[] = [
+  { label: "Profil", path: "/", Icon: IconUser },
+  { label: "Podcasts", path: "/podcasts", Icon: IconMicrophone },
+  { label: "Fixtures", path: "/fixtures", Icon: IconCalendar },
+  { label: "Rejser", path: "/rejser", Icon: IconPlane },
+  { label: "Shop", path: "/shop", Icon: IconShoppingBag },
+];
+
+const SECONDARY_NAV: NavItem[] = [
+  { label: "Indstillinger", path: "/settings", Icon: IconSettings },
+  { label: "Abonnement", path: "/settings/subscription", Icon: IconCreditCard },
+  { label: "Support", path: "/settings/contact", Icon: IconHelpCircle },
+];
+
+export default function AppLayout() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const userId = useUserProfileId();
+  const { data: profile } = useProfile(userId);
+  const { signOut } = useSignOut();
+  const subscribe = useSubscribe();
+  const isMember = !!profile?.is_member || !!profile?.is_legacy_member;
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const media = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying);
+  const hasDock = !!media;
+
+  const drawerWidth = Math.min(DRAWER_WIDTH, width * 0.82);
+  const progress = useSharedValue(0);
+  /* Drives the dock's fade as the sheet is dragged open. */
   const bottomSheetPosition = useSharedValue(0);
-  const { tabs, playButton, offset } = useAnimatedTabs();
-
-  const handleTogglePlay = () => {
-    mediaPlayer.togglePlay();
-
-    // if (!isPlaying && currentlyPlaying?.content_type === "Video") {
-    //   mediaPlayer.expand();
-    // }
-  };
-
-  const animatedContainerStyle = useAnimatedStyle(() => {
-    return {
-      ...staticStyles.container,
-      ...(isWeb ? staticStyles.containerWeb : {}),
-      transform: [{ translateY: isWeb ? 0 : interpolate(bottomSheetPosition.value, [top, bottom], [max, min], Extrapolation.CLAMP) }],
-    };
-  });
-
-  const handleChange = (index: number) => {
-    isBottomSheetOpen.current = index === 1;
-  };
 
   useEffect(() => {
-    const hasAsset = !!currentAssetId;
-    const hasNewAsset = hasAsset && currentAssetId !== previousAssetId.current;
-    const noLongerHasAsset = !currentAssetId && previousAssetId.current;
-    const startedPlaying = !previousIsPlaying.current && isPlaying;
-    const isPlayButtonVisible = offset.get() === spacing.navigation.playButton.finalOffset;
+    progress.value = withTiming(drawerOpen ? 1 : 0, { duration: DRAWER_DURATION, easing: DRAWER_EASING });
+  }, [drawerOpen, progress]);
 
-    if (hasNewAsset && startedPlaying) {
-      mediaPlayer.expand();
-      setTimeout(() => playButton.expand(), motion.duration.mediaPlayer.playState);
-      return;
-    }
+  const drawerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -drawerWidth + progress.value * drawerWidth }],
+  }));
 
-    if (noLongerHasAsset && isBottomSheetOpen.current) {
-      playButton.collapse();
-      mediaPlayer.collapse();
-      return;
-    }
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
 
-    if (noLongerHasAsset && !isBottomSheetOpen.current) {
-      playButton.animate("out");
-      return;
-    }
+  /* Route change closes the drawer — the same effect the web shell runs. */
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [pathname]);
 
-    if (hasAsset && !isPlayButtonVisible) {
-      playButton.animate("in");
-      return;
-    }
+  /* Android's back button is this platform's Escape key. */
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      setDrawerOpen(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [drawerOpen]);
 
-    previousAssetId.current = currentAssetId;
-    previousIsPlaying.current = isPlaying;
-  }, [currentAssetId, isPlaying]);
+  const go = (path: Href) => {
+    setDrawerOpen(false);
+    router.push(path);
+  };
+
+  const isActive = (path: Href) => {
+    const p = String(path);
+    return pathname === p || (p !== "/" && pathname.startsWith(p));
+  };
+
+  const upgradeHeight = isMember ? 0 : UPGRADE_BAR_HEIGHT + insets.bottom;
+  const dockHeight = hasDock ? DOCK_TOTAL_HEIGHT : 0;
+
+  const renderNavItem = (item: NavItem) => {
+    const active = isActive(item.path);
+    return (
+      <Pressable key={item.label} style={[styles.navItem, active && styles.navItemActive]} onPress={() => go(item.path)}>
+        {active && <View style={styles.navActiveBar} />}
+        <item.Icon size={18} color={active ? GOLD : GRAY} />
+        <Text style={[styles.navLabel, active && styles.navLabelActive]}>{item.label}</Text>
+      </Pressable>
+    );
+  };
 
   return (
-    <Tabs role="navigation">
-      <TabSlot />
-      {!isWeb && <MediaPlayer onChange={handleChange} animatedPosition={bottomSheetPosition} />}
-      <TabList asChild>
-        <Animated.View style={animatedContainerStyle} pointerEvents="box-none">
-          {!isWeb && (
-            <Animated.View style={playButton.animatedStyle} pointerEvents="box-none">
-              <TabBarPlayButtonBackground />
-              <View style={styles.playButtonContent} pointerEvents="box-none">
-                <Pressable onPress={handleTogglePlay} pointerEvents="auto">
-                  <Icon name={isPlaying ? "PlayerPause" : "PlayerPlay"} variant="filled" />
-                </Pressable>
-              </View>
-            </Animated.View>
-          )}
+    <View style={styles.container}>
+      {/* ── Top bar ─────────────────────────────────────── */}
+      <View style={[styles.topbar, { paddingTop: insets.top, height: TOPBAR_HEIGHT + insets.top }]}>
+        <Pressable
+          style={styles.hamburgerBtn}
+          onPress={() => setDrawerOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Åbn menu"
+        >
+          <IconMenu2 size={22} color={CLOUD} />
+        </Pressable>
+        <Pressable style={styles.topbarBrand} onPress={() => go("/")}>
+          <Image source={CREST} style={styles.topbarCrest} resizeMode="contain" />
+          <Text style={styles.topbarWordmark}>PL SHOWET</Text>
+        </Pressable>
+        {/* Straight to the profile, exactly as the site's avatar does — its
+            sidebar labels `/` "Profil" because that route *is* the profile. */}
+        <Pressable
+          style={styles.topbarAvatar}
+          onPress={() => go("/")}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Gå til din profil"
+        >
+          <Avatar profile={profile ?? null} size="s" />
+        </Pressable>
+      </View>
 
-          <TabTrigger name="index" href="/" asChild>
-            <TabButton style={tabs[0]} name="Cards" activeName="Cards" />
-          </TabTrigger>
+      {/* ── Screen ──────────────────────────────────────── */}
+      <View style={[styles.main, { paddingBottom: dockHeight + upgradeHeight }]}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen }} />
+      </View>
 
-          <TabTrigger name="fixtures" href="/fixtures" asChild>
-            <TabButton style={tabs[1]} name="Trophy" activeName="Trophy" />
-          </TabTrigger>
+      {/* ── Persistent upgrade bar (free users) ─────────── */}
+      {!isMember && (
+        <Pressable
+          style={[styles.upgradeBar, { bottom: dockHeight, paddingBottom: 12 + insets.bottom }]}
+          onPress={() => subscribe({ source: "upgrade_bar" })}
+        >
+          <View style={styles.upgradeLeft}>
+            <View style={styles.upgradeIcon}>
+              <IconCrown size={16} color={DARK} />
+            </View>
+            <Text style={styles.upgradeText} numberOfLines={1}>
+              Få adgang til det hele som PL-fan
+            </Text>
+          </View>
+          <View style={styles.upgradeBtn}>
+            <Text style={styles.upgradeBtnText}>BLIV MEDLEM</Text>
+            <IconChevronRight size={15} color={GOLD} />
+          </View>
+        </Pressable>
+      )}
 
-          <TabTrigger name="rejser" href="/(protected)/(tabs)/rejser" asChild>
-            <TabButton style={tabs[2]} name="Plane" activeName="Plane" />
-          </TabTrigger>
+      {hasDock && <MediaPlayer animatedPosition={bottomSheetPosition} />}
 
-          <TabTrigger name="account" href="/account" asChild>
-            <TabButton style={tabs[3]} name="User" activeName="User" />
-          </TabTrigger>
+      {/* ── Drawer ──────────────────────────────────────── */}
+      {/* Last in the tree so it paints over the dock and the upgrade bar: Android
+          orders overlapping siblings by draw order, not by `zIndex` alone. */}
+      {drawerOpen && (
+        <Animated.View style={[styles.backdrop, backdropStyle]}>
+          <Pressable style={styles.backdropFill} onPress={() => setDrawerOpen(false)} accessibilityLabel="Luk menu" />
         </Animated.View>
-      </TabList>
-    </Tabs>
+      )}
+
+      <Animated.View
+        style={[styles.drawer, { width: drawerWidth, paddingTop: insets.top }, drawerStyle]}
+        pointerEvents={drawerOpen ? "auto" : "none"}
+      >
+        <View style={styles.sidebarScroll}>
+          <View style={styles.sidebarTopRow}>
+            <Pressable style={styles.brand} onPress={() => go("/")}>
+              <Image source={CREST} style={styles.brandCrest} resizeMode="contain" />
+              <View>
+                <Text style={styles.brandLine}>PL</Text>
+                <Text style={styles.brandLine}>SHOWET</Text>
+              </View>
+            </Pressable>
+            <Pressable style={styles.closeBtn} onPress={() => setDrawerOpen(false)} hitSlop={8} accessibilityLabel="Luk menu">
+              <IconX size={20} color={GRAY} />
+            </Pressable>
+          </View>
+
+          <View style={styles.nav}>
+            {PRIMARY_NAV.map(renderNavItem)}
+
+            <View style={styles.divider} />
+
+            {SECONDARY_NAV.map(renderNavItem)}
+
+            <Pressable
+              style={[styles.navItem, styles.logoutItem]}
+              onPress={() => {
+                setDrawerOpen(false);
+                signOut();
+              }}
+            >
+              <IconLogout size={18} color="#EF4444" />
+              <Text style={styles.logoutLabel}>Log ud</Text>
+            </Pressable>
+          </View>
+        </View>
+
+        <Pressable style={[styles.userRow, { marginBottom: 16 + insets.bottom }]} onPress={() => go("/settings/account")}>
+          <Avatar profile={profile ?? null} size="m" />
+          <View style={styles.userTextWrap}>
+            <Text style={styles.userName} numberOfLines={1}>
+              {profile?.public_name ?? "—"}
+            </Text>
+            <Text style={styles.userTier}>{isMember ? "Premium medlem" : "Gratis bruger"}</Text>
+          </View>
+          <IconChevronDown size={14} color={GRAY} />
+        </Pressable>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  playButtonContent: {
-    ...StyleSheet.absoluteFillObject,
+  container: {
+    flex: 1,
+    backgroundColor: DARK,
+  },
+
+  // ── Top bar ──────────────────────────────────────────
+  topbar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingHorizontal: 16,
+    backgroundColor: DARK,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
+  },
+  hamburgerBtn: {
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
-    paddingRight: playButton.insetWidth / 2,
+    borderRadius: 8,
   },
-});
-
-const staticStyles = RNStyleSheet.create({
-  container: {
+  topbarBrand: {
+    flex: 1,
     flexDirection: "row",
-    paddingBottom: safeAreaInset,
-    paddingHorizontal: paddingHorizontal * 2,
-    justifyContent: "space-between",
-    boxSizing: "content-box",
-    height: height,
-    backgroundColor: background.light.primary,
-    // borderTopWidth: 1,
-    // borderTopColor: `${background.light.tertiary}11`,
+    alignItems: "center",
+    gap: 8,
   },
-  containerWeb: {
-    width: "100%",
-    maxWidth: 800,
-    marginHorizontal: "auto",
-    alignSelf: "center",
-    paddingHorizontal: 0,
+  topbarCrest: {
+    width: 24,
+    height: 24,
+  },
+  topbarWordmark: {
+    fontFamily: "Anton",
+    fontSize: 13,
+    letterSpacing: 0.5,
+    color: CLOUD,
+  },
+  topbarAvatar: {
+    borderRadius: 999,
+  },
+
+  // ── Screen ───────────────────────────────────────────
+  main: {
+    flex: 1,
+    backgroundColor: DARK,
+  },
+  screen: {
+    backgroundColor: DARK,
+  },
+
+  // ── Backdrop ─────────────────────────────────────────
+  backdrop: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(0,0,0,0.55)",
+  },
+  backdropFill: {
+    flex: 1,
+  },
+
+  // ── Drawer ───────────────────────────────────────────
+  drawer: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: DARK,
+    borderRightWidth: 1,
+    borderRightColor: BORDER,
+    justifyContent: "space-between",
+  },
+  sidebarScroll: {
+    padding: 24,
+  },
+  sidebarTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 40,
+  },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  brandCrest: {
+    width: 40,
+    height: 40,
+  },
+  brandLine: {
+    fontFamily: "Anton",
+    fontSize: 15,
+    lineHeight: 17,
+    ...antonLineBox(15, 17),
+    letterSpacing: 0.5,
+    color: CLOUD,
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: PANEL,
+  },
+  nav: {
+    gap: 4,
+  },
+  navItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 12,
+    position: "relative",
+  },
+  navItemActive: {
+    backgroundColor: PANEL,
+  },
+  navActiveBar: {
+    position: "absolute",
+    left: 0,
+    top: "50%",
+    transform: [{ translateY: -16 }],
+    width: 3,
+    height: 32,
+    borderTopRightRadius: 4,
+    borderBottomRightRadius: 4,
+    backgroundColor: GOLD,
+  },
+  navLabel: {
+    fontFamily: "Inter",
+    fontSize: 14,
+    color: GRAY,
+  },
+  navLabelActive: {
+    fontFamily: "InterSemiBold",
+    color: GOLD,
+  },
+  divider: {
+    borderTopWidth: 1,
+    borderTopColor: BORDER,
+    marginVertical: 16,
+  },
+  logoutItem: {
+    marginTop: 16,
+  },
+  logoutLabel: {
+    fontFamily: "Inter",
+    fontSize: 14,
+    color: "#EF4444",
+  },
+  userRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginHorizontal: 16,
+    marginTop: 16,
+    padding: 16,
+    borderRadius: 12,
+    backgroundColor: PANEL,
+  },
+  userTextWrap: {
+    flex: 1,
+  },
+  userName: {
+    fontFamily: "InterSemiBold",
+    fontSize: 13,
+    color: CLOUD,
+  },
+  userTier: {
+    fontFamily: "Inter",
+    fontSize: 11,
+    color: GRAY,
+    marginTop: 2,
+  },
+
+  // ── Persistent upgrade bar (free users) ──────────────
+  upgradeBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    backgroundColor: GOLD,
+    paddingTop: 12,
+    paddingHorizontal: 20,
+  },
+  upgradeLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flexShrink: 1,
+  },
+  upgradeIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    backgroundColor: "rgba(14,10,22,0.16)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  upgradeText: {
+    fontFamily: "InterSemiBold",
+    fontSize: 14,
+    color: DARK,
+    letterSpacing: 0.2,
+    flexShrink: 1,
+  },
+  upgradeBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: DARK,
+    borderRadius: 999,
+    paddingVertical: 9,
+    paddingHorizontal: 16,
+    flexShrink: 0,
+  },
+  upgradeBtnText: {
+    fontFamily: "InterSemiBold",
+    fontSize: 12,
+    letterSpacing: 0.6,
+    color: GOLD,
   },
 });

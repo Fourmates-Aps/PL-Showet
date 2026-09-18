@@ -6,49 +6,41 @@ import { LifetimeStats } from "@/components/fixtures/stats/LifetimeStats";
 import { StatsOverview } from "@/components/fixtures/stats/StatsOverview";
 import { ProfileHeader, ProfileHeaderProps } from "@/components/profile/ProfileHeader";
 import { Text } from "@/components/text/Text";
-import { isIOS, isWeb } from "@/utils/isIOS";
+import { isWeb } from "@/utils/isIOS";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useSelectRound } from "@/utils/useSelectRound";
 import { useSelectSeason } from "@/utils/useSelectSeason";
-import { router, useNavigation } from "expo-router";
-import { useEffect } from "react";
+import { router } from "expo-router";
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { HeaderButton, HeaderButtons } from "react-navigation-header-buttons";
 import { Icon } from "../icon/Icon";
+import { Pressable } from "../Pressable";
+import { Row } from "../Row";
 import { ProfileMatches } from "./ProfileMatches";
 
 export function Profile({ id, isAccountRoute }: ProfileHeaderProps) {
-  const { isError, data: { public_name } = {} } = useProfile(id);
+  const { isError } = useProfile(id);
   const isMember = useIsMember();
   const shouldDisplayRoundRankings = !isWeb && isAccountRoute;
-  const navigation = useNavigation();
-  const { SelectSeasonHeaderRightButton, SelectSeasonModal, SelectSeasonButton, seasonId } = useSelectSeason({
+  const { SelectSeasonModal, SelectSeasonButton, seasonId } = useSelectSeason({
     shouldSetHeaderRightButton: false,
   });
   const { SelectRound, roundIndex, roundNumber } = useSelectRound({ seasonId, activeOnly: true });
 
-  useEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <HeaderButtons preset="stackHeader">
-          <SelectSeasonHeaderRightButton />
-
-          {isAccountRoute && (
-            <HeaderButton
-              title="settings"
-              onPress={() => router.navigate("/settings")}
-              renderButton={() => <Icon name="Settings" size="xs" style={styles.settingsIcon} />}
-            />
-          )}
-        </HeaderButtons>
-      ),
-      headerTitle: public_name,
-    });
-  }, [isAccountRoute, navigation, public_name]);
-
   return (
     <>
+      {/* The account route used to hang these off the navigation header. That
+          header is gone — it sat directly under the app's own top bar — so the
+          season picker and the settings shortcut sit on the page instead. */}
+      {isAccountRoute && !isWeb && (
+        <Row style={styles.accountControls}>
+          <SelectSeasonButton />
+          <Pressable onPress={() => router.navigate("/settings")} accessibilityRole="button" accessibilityLabel="Indstillinger">
+            <Icon name="Settings" size="xs" />
+          </Pressable>
+        </Row>
+      )}
+
       <ProfileHeader id={id} isAccountRoute={isAccountRoute}>
         {!isAccountRoute && !isWeb && <SelectSeasonButton />}
       </ProfileHeader>
@@ -96,8 +88,12 @@ const styles = StyleSheet.create((theme) => ({
       marginHorizontal: "auto",
     },
   },
-  settingsIcon: {
-    marginRight: isIOS ? -theme.spacing.page.horizontal : 0,
+  accountControls: {
+    justifyContent: "flex-end",
+    alignItems: "center",
+    gap: theme.spacing.core[150],
+    paddingHorizontal: theme.spacing.page.horizontal,
+    paddingTop: theme.spacing.core[100],
   },
   membershipCta: {
     marginTop: theme.dimension.core[150],

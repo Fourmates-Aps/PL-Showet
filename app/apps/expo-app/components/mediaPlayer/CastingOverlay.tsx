@@ -19,11 +19,11 @@ export const CastingOverlay = () => {
   );
 };
 
-const styles = StyleSheet.create((theme) => ({
+const styles = StyleSheet.create({
   container: {
     ...StyleSheet.absoluteFillObject,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: `${theme.color.background.mediaPlayer}dd`,
+    backgroundColor: "#0E0A16dd",
   },
-}));
+});

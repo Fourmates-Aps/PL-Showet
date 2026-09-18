@@ -1,0 +1,56 @@
+# EAS Build reads .easignore from the actual Git repository root — confirmed
+# against the eas-cli source (vcs/local.ts / clients/git.ts): it resolves the
+# VCS root path, which for a git repo is wherever .git lives. That's here, not
+# app/ (the pnpm workspace root) and not app/apps/expo-app/ (the Expo project
+# itself). A copy placed at app/.easignore is silently never read.
+#
+# IMPORTANT — this is not additive. Per eas-cli: "if .easignore exists,
+# .gitignore files are not used [at all]". Every .gitignore in this repo
+# normally keeps node_modules, .env files (real local secrets), and Apple
+# signing files out of the upload. The moment this file exists, none of that
+# applies anymore unless it's re-declared here. So below re-covers everything
+# those .gitignore files were doing, not just the new exclusions.
+
+# ── Local scratch / diagnostics, not part of any app ────────────────────────
+# Leading "/" anchors each pattern to this file's own directory (the repo
+# root) only — without it, a bare name like "supabase" matches that name at
+# ANY depth, which previously also nuked app/apps/expo-app/supabase/ (real
+# app source, imported as @/supabase/client) and broke the JS bundle step.
+/ss
+/Mobile ss
+/Website ss
+/MOBILE-APP-UI-REWORK.md
+/supabase
+/.claude
+
+# ── Sibling workspace apps expo-app does not depend on ──────────────────────
+app/apps/admin
+app/apps/api
+app/apps/db
+
+# ── Local dev-only data dumps, never needed for a build ─────────────────────
+app/supabase/seeds/*.bak
+app/local_data.sql
+
+# ── Secrets: local env files hold real credentials for local dev ───────────
+**/.env*
+
+# ── Apple/Android signing & credential files, if any land on disk ──────────
+**/*.p8
+**/*.p12
+**/*.mobileprovision
+**/*.jks
+**/*.pem
+**/*.key
+
+# ── Never needed in the upload — EAS reinstalls everything fresh ───────────
+**/node_modules
+
+# ── Native build output / caches, previously covered by each app's own .gitignore ──
+app/apps/expo-app/ios
+app/apps/expo-app/android
+**/.expo
+**/dist
+**/web-build
+**/*.tsbuildinfo
+**/.DS_Store

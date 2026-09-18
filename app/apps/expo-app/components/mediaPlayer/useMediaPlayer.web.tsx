@@ -3,7 +3,7 @@ import { mediaPlayerActions, mediaPlayerSelectors, PLAYBACK_SPEEDS } from "@/red
 import { RootState, store } from "@/redux/store";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
-import { getPlaybackUrl, requiresSignedToken } from "@/utils/getPlaybackUri";
+import { requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { isAppleSafari } from "@/utils/isAppleSafari";
@@ -25,6 +25,7 @@ import {
 import { router } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Content } from "../content/types";
+import { episodeImage } from "@/utils/muxImage";
 
 export type MediaType = "Audio" | "Video";
 
@@ -624,6 +625,9 @@ const WebPlayerBar = ({
   const swapCaptureRef = useRef<{ id: number; time: number } | null>(null);
   // Dedupe the "video still processing" toast to once per episode.
   const videoFallbackNotifiedRef = useRef<number | null>(null);
+  // One token refresh per track: an expired signed url fails exactly like a
+  // broken stream, so it is worth retrying once — but only once.
+  const signedRetryRef = useRef<string | null>(null);
 
   // Reflow the dock: one row on desktop, stacked (info / seek / transport) on
   // mobile so no control ever overflows the screen edge.
@@ -636,12 +640,15 @@ const WebPlayerBar = ({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  /* For signed (premium) content, mint a short-lived Mux token before building the URL. */
+  /* For signed (premium) content, mint a Mux token before building the URL.
+     `tokenNonce` re-runs this with `force` after a playback error, so a token
+     that expired mid-episode is replaced rather than retried as-is. */
   const [token, setToken] = useState<string | undefined>();
+  const [tokenNonce, setTokenNonce] = useState(0);
   useEffect(() => {
     let cancelled = false;
     if (media && requiresSignedToken(media, isVideo)) {
-      getPlaybackToken(media.id, isVideo ? "video" : "audio").then((t) => {
+      getPlaybackToken(media.id, isVideo ? "video" : "audio", { force: tokenNonce > 0 }).then((t) => {
         if (!cancelled) setToken(t ?? undefined);
       });
     } else {
@@ -651,9 +658,16 @@ const WebPlayerBar = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [media?.id, isVideo, tokenNonce]);
+
+  /* Reset the retry budget when the track changes. */
+  useEffect(() => {
+    setTokenNonce(0);
+    signedRetryRef.current = null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [media?.id, isVideo]);
 
-  const src = getPlaybackUrl(media, isVideo, token);
+  const src = resolvePlayback(media, { video: isVideo, token, entitled: isMember }).url;
 
   /* Apply the playback rate (resets on each new source, so re-apply per track). */
   useEffect(() => {
@@ -699,6 +713,14 @@ const WebPlayerBar = ({
     const audioFallbackExists = !!(media.playback_id || media.signed_playback_id);
     const handleTrackError = () => {
       if (readyFiredRef.current) return; // already playing — ignore late/benign errors
+
+      /* Premium track: try once with a fresh token before calling it broken. */
+      if (media && requiresSignedToken(media, isVideo) && signedRetryRef.current !== `${media.id}:${isVideo}`) {
+        signedRetryRef.current = `${media.id}:${isVideo}`;
+        setTokenNonce((n) => n + 1);
+        return;
+      }
+
       if (isVideo && audioFallbackExists) {
         if (videoFallbackNotifiedRef.current !== media.id) {
           videoFallbackNotifiedRef.current = media.id;
@@ -706,7 +728,10 @@ const WebPlayerBar = ({
         }
         onVideoUnavailable();
       } else {
+        /* Nothing left to try. Say so — this used to fail in silence, leaving a
+           dock that looked like it was still loading forever. */
         setIsLoading(false);
+        showToast({ text: "Afspilningen mislykkedes. Prøv igen om lidt.", status: "error" });
       }
     };
 
@@ -783,7 +808,7 @@ const WebPlayerBar = ({
 
   if (!media) return null;
 
-  const artwork = media.image ?? `https://image.mux.com/${media.playback_id}/thumbnail.jpg`;
+  const artwork = episodeImage(media);
 
   // Non-members get a 30s preview of premium audio, then the paywall — the same
   // gate the public player enforces. This is the last line of defence: even if an

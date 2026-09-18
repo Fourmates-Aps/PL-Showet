@@ -7,36 +7,41 @@ import RNSlider from "@react-native-community/slider";
 import { useReducer } from "react";
 import { View } from "react-native";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
-import { useMediaPlayer } from "./useMediaPlayer";
+import { PREVIEW_SECONDS, useMediaPlayer } from "./useMediaPlayer";
 
-const Slider = withUnistyles(RNSlider, (theme) => ({
-  minimumTrackTintColor: theme.color.foreground.primary,
-  maximumTrackTintColor: theme.color.foreground.disabled,
-  thumbTintColor: theme.color.foreground.primary,
+/* The site's scrubber: a near-white fill and thumb on a faint track. */
+const CLOUD = "#FAF9FB";
+const TRACK = "rgba(250,249,251,0.22)";
+
+const Slider = withUnistyles(RNSlider, () => ({
+  minimumTrackTintColor: CLOUD,
+  maximumTrackTintColor: TRACK,
+  thumbTintColor: CLOUD,
 }));
 
 export const ProgressSlider = () => {
-  const { seek, setCurrentTime } = useMediaPlayer();
+  const { seek, setCurrentTime, isPreviewLocked } = useMediaPlayer();
   const media = useSelector(mediaPlayerSelectors.selectCurrentlyPlaying)!;
   const currentTime = useSelector(mediaPlayerSelectors.selectCurrentTime);
   const [shouldDisplayTimeLeft, toggleShouldDisplayTimeLeft] = useReducer((state) => !state, false);
 
-  const formattedCurrentTime = formatTime(currentTime ?? 0);
-  const formattedDuration = formatTime(media.duration ?? 0);
-  const formattedTimeLeft = "-" + formatTime((media.duration ?? 0) - (currentTime ?? 0));
+  /* A non-member's timeline ends at the preview boundary, not at the episode's
+     real duration — the same clamp the site's scrubber uses. */
+  const seekMax = isPreviewLocked ? PREVIEW_SECONDS : (media.duration ?? 0);
+  const position = Math.min(currentTime ?? 0, seekMax);
+
+  const formattedCurrentTime = formatTime(position);
+  const formattedDuration = formatTime(seekMax);
+  const formattedTimeLeft = "-" + formatTime(seekMax - position);
 
   return (
     <View style={styles.container}>
-      <Slider
-        value={currentTime ?? 0}
-        minimumValue={0}
-        maximumValue={media.duration ?? 0}
-        onValueChange={setCurrentTime}
-        onSlidingComplete={seek}
-      />
+      <Slider value={position} minimumValue={0} maximumValue={seekMax} onValueChange={setCurrentTime} onSlidingComplete={seek} />
       <View style={styles.timeContainer}>
-        <Text size={2}>{formattedCurrentTime}</Text>
-        <PressableText size={2} onPress={toggleShouldDisplayTimeLeft} suppressHighlighting>
+        <Text size={2} style={styles.time}>
+          {formattedCurrentTime}
+        </Text>
+        <PressableText size={2} style={styles.time} onPress={toggleShouldDisplayTimeLeft} suppressHighlighting>
           {shouldDisplayTimeLeft ? formattedTimeLeft : formattedDuration}
         </PressableText>
       </View>
@@ -53,5 +58,8 @@ const styles = StyleSheet.create((theme) => ({
     justifyContent: "space-between",
     paddingHorizontal: theme.spacing.core[25],
     marginTop: -theme.spacing.core[25],
+  },
+  time: {
+    color: "rgba(250,249,251,0.55)",
   },
 }));

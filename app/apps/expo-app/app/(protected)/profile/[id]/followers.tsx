@@ -1,6 +1,7 @@
 import { useFollowers, useProfile } from "@/api/profile";
 import { ProfilesList } from "@/components/profile/ProfilesList";
-import { Screen } from "@/components/Screen";
+import { View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
 import { useRouteId } from "@/utils/useRouteId";
 
 export default function FollowersScreen() {
@@ -11,8 +12,13 @@ export default function FollowersScreen() {
   const expectedNumberOfItems = profile.data?.followers ?? 5;
 
   return (
-    <Screen scrollEnabled={false} variant="bare">
+    <View style={styles.page}>
       <ProfilesList data={data} loading={isLoading} expectedNumberOfItems={expectedNumberOfItems} />
-    </Screen>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // The site's ground, so these lists sit on the same colour as the rest of the app.
+  page: { flex: 1, backgroundColor: "#0E0A16" },
+});

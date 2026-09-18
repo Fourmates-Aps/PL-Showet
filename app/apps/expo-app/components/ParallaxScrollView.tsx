@@ -24,6 +24,12 @@ type Props = PropsWithChildren<{
   bare?: boolean;
   fullscreen?: boolean;
   displayCloseButton?: boolean;
+  /**
+   * Overrides the page ground — the body, the angled shape under the hero and
+   * the container behind both. Defaults to the app background, so the collection
+   * and episode screens render exactly as before.
+   */
+  backgroundColor?: string;
 }>;
 
 export function ParallaxScrollView({
@@ -33,6 +39,7 @@ export function ParallaxScrollView({
   bare = false,
   fullscreen = false,
   displayCloseButton = true,
+  backgroundColor,
 }: Props) {
   const { BottomOverlay, childrenWithoutBottomOverlay } = extractBottomOverlayFromChildren(children);
   const scrollRef = useAnimatedRef<any>();
@@ -51,9 +58,11 @@ export function ParallaxScrollView({
   //   return { opacity };
   // });
 
+  const ground = !!backgroundColor && { backgroundColor };
+
   return (
     <>
-      <View style={styles.container}>
+      <View style={[styles.container, ground]}>
         <Animated.View style={[styles.header(height), imageAnimatedStyle]}>
           <Image style={styles.image(height)} source={{ uri: image }} contentFit="cover" />
         </Animated.View>
@@ -64,8 +73,8 @@ export function ParallaxScrollView({
           scrollIndicatorInsets={{ bottom }}
           contentContainerStyle={{ paddingBottom: bottom }}
         >
-          <View style={styles.shape("xs", height)} />
-          <View style={styles.content(height, bare)}>{childrenWithoutBottomOverlay}</View>
+          <View style={[styles.shape("xs", height), ground]} />
+          <View style={[styles.content(height, bare), ground]}>{childrenWithoutBottomOverlay}</View>
         </ScrollView>
 
         {shouldDisplayCloseButton && (
