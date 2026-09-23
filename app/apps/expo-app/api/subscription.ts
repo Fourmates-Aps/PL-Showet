@@ -48,6 +48,22 @@ export const useSubscriptionPortal = () => {
   });
 };
 
+/**
+ * Mint a Frisbii-hosted "change payment method" session for the legacy member's
+ * existing subscription and return its URL — the Frisbii equivalent of the
+ * RevenueCat portal. Called on click; the caller navigates the browser to the URL.
+ */
+export const useLegacyUpdateCard = () =>
+  useMutation({
+    mutationFn: async (): Promise<string | null> => {
+      const { data, error } = await supabase.functions.invoke<{ url?: string }>("subscription-legacy-update-card", {
+        method: "POST",
+      });
+      if (error) throw error;
+      return data?.url ?? null;
+    },
+  });
+
 export const useLegacySubscription = () => {
   const user_id = useUserProfileId();
 

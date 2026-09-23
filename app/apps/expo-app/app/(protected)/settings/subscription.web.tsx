@@ -1,10 +1,10 @@
 // eslint-disable-next-line no-restricted-imports -- web settings page uses RN primitives directly.
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import { IconCreditCard, IconCrown } from "@tabler/icons-react-native";
-import { useActiveEntitlement, useCancelLegacySubscription, useLegacySubscription, useResumeLegacySubscription, useSubscriptionPortal } from "@/api/subscription";
+import { useActiveEntitlement, useCancelLegacySubscription, useLegacySubscription, useLegacyUpdateCard, useResumeLegacySubscription, useSubscriptionPortal } from "@/api/subscription";
 import { syncCustomerInfo } from "@/services/subscription/syncCustomerInfo";
 import { supabase } from "@/supabase/client";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
@@ -269,7 +269,23 @@ const ReepaySubscription = () => {
   const { data, error, isLoading } = useLegacySubscription();
   const { mutate: resumeSubscription } = useResumeLegacySubscription();
   const { mutate: cancelSubscription, isPending: cancelling } = useCancelLegacySubscription();
+  const updateCard = useLegacyUpdateCard();
   const [confirming, setConfirming] = useState(false);
+
+  // Open a Frisbii-hosted card-change page for the EXISTING subscription (mirrors
+  // the RevenueCat portal), rather than re-running a fresh signup checkout.
+  const openCardUpdate = async () => {
+    try {
+      const url = await updateCard.mutateAsync();
+      if (url) {
+        window.open(url, "_blank", "noopener,noreferrer");
+        return;
+      }
+      showToast({ text: "Kunne ikke åbne betalingssiden lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.", status: "error" });
+    } catch {
+      showToast({ text: "Kunne ikke åbne betalingssiden lige nu. Skriv til info@plshowet.dk, så hjælper vi dig.", status: "error" });
+    }
+  };
 
   if (error) log("Error fetching user subscription", { error });
   if (isLoading) return <Loading />;
@@ -325,7 +341,7 @@ const ReepaySubscription = () => {
       )}
 
       <View style={styles.actions}>
-        <GhostButton label="Opdater betalingsmetode" onPress={() => subscribe({ source: "reepay_subscription" })} icon={<IconCreditCard size={17} color={CLOUD} />} />
+        <GhostButton label="Opdater betalingsmetode" onPress={openCardUpdate} loading={updateCard.isPending} icon={<IconCreditCard size={17} color={CLOUD} />} />
         {renewing ? (
           confirming ? (
             <View style={styles.confirmBox}>
@@ -349,6 +365,14 @@ const ReepaySubscription = () => {
 export default function SubscriptionWeb() {
   const { data: activeEntitlement, isLoading: entitlementLoading } = useActiveEntitlement();
   const { data: legacySubscription, isLoading: legacyLoading } = useLegacySubscription();
+
+  // The Frisbii card-change page redirects back here with ?card=updated|cancelled.
+  const params = useLocalSearchParams<{ card?: string }>();
+  useEffect(() => {
+    if (params.card === "updated") showToast({ text: "Din betalingsmetode er opdateret.", status: "success" });
+    else if (params.card === "cancelled") showToast({ text: "Ændringen blev annulleret.", status: "info" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.card]);
 
   // Route by what actually backs the membership, not by the `promotional` label.
   // A `promotional` entitlement can be EITHER the Frisbii (legacy) bridge — which

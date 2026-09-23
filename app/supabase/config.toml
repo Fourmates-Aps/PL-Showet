@@ -82,6 +82,9 @@ entrypoint = "../apps/api/supabase/functions/subscription-legacy-cancel/index.ts
 [functions.subscription-legacy-resume]
 entrypoint = "../apps/api/supabase/functions/subscription-legacy-resume/index.ts"
 
+[functions.subscription-legacy-update-card]
+entrypoint = "../apps/api/supabase/functions/subscription-legacy-update-card/index.ts"
+
 [functions.mux-token]
 entrypoint = "../apps/api/supabase/functions/mux-token/index.ts"
 
