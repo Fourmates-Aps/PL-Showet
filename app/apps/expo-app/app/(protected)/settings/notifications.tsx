@@ -110,6 +110,18 @@ export default function Notifications() {
             <SettingsToggle premium label="Opsummering af runde" {...handleValue("fixtures_round_summary")} />
           </View>
         </View>
+
+        {/* Only members are entered in a draw, so both of these are `premium`
+            for the same reason the Fixtures toggles are. */}
+        <Text style={styles.groupLabel}>LODTRÆKNINGER</Text>
+        <View style={styles.group}>
+          <View style={styles.toggleRow}>
+            <SettingsToggle premium label="Dagen før en lodtrækning" {...handleValue("prize_draw_soon")} />
+          </View>
+          <View style={[styles.toggleRow, styles.toggleRowLast]}>
+            <SettingsToggle premium label="Når vinderen er fundet" {...handleValue("prize_draw_result")} />
+          </View>
+        </View>
       </View>
     </ScrollView>
   );

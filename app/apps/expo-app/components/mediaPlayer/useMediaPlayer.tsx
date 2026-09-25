@@ -198,7 +198,17 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
      episode. Members and ungated episodes are unaffected: this only ever
      subtracts, and it subtracts exactly what the setter already refuses. */
   const mayPlayVideo = !(media?.video_premium || media?.premium) || isMember;
-  const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id && mayPlayVideo);
+  /* `content_type === "Video"` is the episode's DEFAULT track, not a lock. It
+     used to short-circuit this whole expression, so on a Video episode `isVideo`
+     was true no matter what — the Audio tab highlighted, the preference was
+     stored, and nothing switched. An explicit Audio choice has to win.
+
+     Only ever subtracts video, so it cannot open a paywall: audio is the less
+     gated track, and the preview cap and `resolvePlayback` are unchanged. */
+  const isVideo =
+    prefersContentType === "Audio"
+      ? false
+      : media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id && mayPlayVideo);
 
   /* Whatever reached the player, a non-member only ever gets the preview window.
      This is the last line of defence: even if an upstream guard were bypassed,

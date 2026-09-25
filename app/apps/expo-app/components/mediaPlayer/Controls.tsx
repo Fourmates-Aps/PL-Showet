@@ -1,3 +1,4 @@
+import { Row } from "../Row";
 import { StyleSheet } from "react-native-unistyles";
 import { Icon } from "../icon/Icon";
 import { Pressable } from "../Pressable";
@@ -26,14 +27,32 @@ export const Controls = () => {
     seek((currentTimeRef.current ?? 0) + 15);
   };
 
-  /* Order and colour follow the site's player: skip back, gold play, skip
-     forward, then the speed toggle on the right. */
+  /* Three parts, not four buttons in a row — the same structure the site's
+     player uses. The side groups are flex: 1 and align towards the middle, so
+     the play button sits dead centre of the screen and the two skip buttons are
+     equidistant from it no matter what else the row carries. Laying these out
+     as four siblings (however they are justified) moves the play button off
+     centre the moment the sides are not the same width, which is what the
+     speed toggle did.
+
+     Order follows the site: speed, skip back, gold play, skip forward. */
   return (
     <>
-      <Pressable style={styles.button} onPress={handleBackward}>
-        <Icon name="RewindBackward15" size="xs" />
-      </Pressable>
-      <Pressable style={[styles.button, styles.playButton]} onPress={togglePlay}>
+      <Row style={[styles.side, styles.sideLeft]}>
+        <Pressable style={styles.button} onPress={cycleSpeed} accessibilityRole="button" accessibilityLabel={`Hastighed ${speed}x`}>
+          <Text size={3} style={styles.speedText}>{`${speed}×`}</Text>
+        </Pressable>
+        <Pressable style={styles.button} onPress={handleBackward} accessibilityRole="button" accessibilityLabel="Spol 15 sekunder tilbage">
+          <Icon name="RewindBackward15" size="xs" />
+        </Pressable>
+      </Row>
+
+      <Pressable
+        style={[styles.button, styles.playButton]}
+        onPress={togglePlay}
+        accessibilityRole="button"
+        accessibilityLabel={isPlaying ? "Pause" : "Afspil"}
+      >
         {/* {isLoading ? (
           <LoadingOnTertiarySmall />
         ) : (
@@ -41,12 +60,12 @@ export const Controls = () => {
         )} */}
         <Icon variant="filled" name={isPlaying ? "PlayerPause" : "PlayerPlay"} size="xs" color="onAccent" />
       </Pressable>
-      <Pressable style={styles.button} onPress={handleForward}>
-        <Icon name="RewindForward15" size="xs" />
-      </Pressable>
-      <Pressable style={styles.button} onPress={cycleSpeed}>
-        <Text size={3} style={styles.speedText}>{`${speed}×`}</Text>
-      </Pressable>
+
+      <Row style={[styles.side, styles.sideRight]}>
+        <Pressable style={styles.button} onPress={handleForward} accessibilityRole="button" accessibilityLabel="Spol 15 sekunder frem">
+          <Icon name="RewindForward15" size="xs" />
+        </Pressable>
+      </Row>
     </>
   );
 };
@@ -57,6 +76,20 @@ export const Controls = () => {
 const buttonSize = 56;
 
 const styles = StyleSheet.create((theme) => ({
+  /* Equal-width halves either side of the play button. Their contents hug the
+     centre, so the row stays balanced around it however many buttons a side
+     holds. */
+  side: {
+    flex: 1,
+    alignItems: "center",
+    gap: theme.spacing.core[25],
+  },
+  sideLeft: {
+    justifyContent: "flex-end",
+  },
+  sideRight: {
+    justifyContent: "flex-start",
+  },
   button: {
     alignItems: "center",
     justifyContent: "center",
@@ -68,6 +101,8 @@ const styles = StyleSheet.create((theme) => ({
     height: buttonSize,
     borderRadius: buttonSize / 2,
     backgroundColor: "#F2C94C",
+    /* The gap to each skip button. Both sides are equal by construction now,
+       so this is the one number that sets the spacing around the play button. */
     marginHorizontal: theme.spacing.core[75],
     // paddingVertical: 16,
     // paddingLeft: 18,

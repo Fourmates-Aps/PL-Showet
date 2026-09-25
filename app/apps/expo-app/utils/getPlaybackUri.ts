@@ -1,9 +1,24 @@
 import { Content } from "@/components/content/types";
 
+/**
+ * The signed playback id for a track, or null.
+ *
+ * The video branch is only taken when the episode HAS a separate video asset.
+ * Most premium episodes do not: one asset carries both tracks, `video_playback_id`
+ * is null, and the signed counterpart of that single asset is `signed_playback_id`.
+ * This deliberately mirrors how `publicId` is chosen in `resolvePlayback` — when
+ * the two disagreed, a premium `content_type: "Video"` episode asked for a video
+ * token that does not exist, no token was ever minted, and playback silently rode
+ * on the public stream. That is invisible until the public id is revoked, at which
+ * point those episodes stop playing for members entirely.
+ */
+const signedIdFor = (media: Content, video: boolean) =>
+  video && media.video_playback_id ? media.video_signed_playback_id : media.signed_playback_id;
+
 /** True when this track is served via a signed Mux playback id and needs a JWT. */
 export const requiresSignedToken = (media: Content | null, video: boolean) => {
   if (!media) return false;
-  return !!(video ? media.video_signed_playback_id : media.signed_playback_id);
+  return !!signedIdFor(media, video);
 };
 
 /** True when this track is members-only. Video is gated by either flag; audio only by `premium`. */
@@ -56,7 +71,7 @@ export const resolvePlayback = (
 
   if (!isPaywalled(media, video)) return { url: hls(publicId), mode: "full" };
 
-  const signedId = video ? media.video_signed_playback_id : media.signed_playback_id;
+  const signedId = signedIdFor(media, video);
   if (signedId && token) return { url: hls(signedId, token), mode: "full" };
 
   if (entitled) {

@@ -28,12 +28,14 @@ import { Text } from "../text/Text";
 import { RadioGroup } from "../radioGroup/RadioGroup";
 import { RadioGroupVariant } from "../radioGroup/types";
 import { Content } from "../content/types";
-import { Image } from "../Image";
 import { requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
 import { useIsMember } from "@/utils/useUserProfile";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { CastingOverlay } from "./CastingOverlay";
 import { Chromecast } from "./Chromecast";
+import { ListenElsewhere } from "./ListenElsewhere";
+import { ArtworkDisc } from "./ArtworkDisc";
+import { PlayerBackdrop } from "./PlayerBackdrop";
 
 interface MediaPlayerProps {
   style?: StyleProp<ViewStyle>;
@@ -53,6 +55,7 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
   const {
     isOpen,
     isVideo,
+    isPlaying,
     videoRef,
     collapse,
     stop,
@@ -63,7 +66,7 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
     prefersContentType,
     setPrefersContentType,
     previewEnded,
-    unlockPreview,
+    // unlockPreview, // IAP disabled: preview banner CTA commented out
     Chromecast: { isCasting },
     props,
   } = useMediaPlayer();
@@ -222,6 +225,8 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
   return (
     <>
       <View style={[styles.container, style]}>
+        {/* The site's flat radial ground, behind everything including the dock. */}
+        <PlayerBackdrop />
         <Dock animatedPosition={animatedPosition} />
         {media && (
           <>
@@ -257,16 +262,15 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
 
               {shouldDisplayLoading && !cannotPlay && <ActivityIndicator size="large" color={core["purple-100"]} style={styles.loading} />}
 
-              {media.image && shouldDisplayImage && (
-                <>
-                  <Image source={{ uri: media.image }} style={styles.image} />
-                  {isCasting && <CastingOverlay />}
-                </>
-              )}
+              {/* The artwork no longer fills this space — it lives in the disc
+                  below, as on the site, over the flat ground. Only the casting
+                  overlay still belongs here. */}
+              {shouldDisplayImage && isCasting && <CastingOverlay />}
 
-              {/* {isMatchViewVisible && <MatchView home={6} away={8} style={styles.image} />} */}
-
-              <LinearGradient colors={SCRIM} locations={SCRIM_STOPS} style={styles.gradient} />
+              {/* Kept for video only: the scrim buys contrast for the controls
+                  over a bright frame. Over the flat ground it would just darken
+                  a gradient that is already dark at the bottom. */}
+              {shouldDisplayVideo && <LinearGradient colors={SCRIM} locations={SCRIM_STOPS} style={styles.gradient} />}
             </Animated.View>
 
             {isIOS && (
@@ -307,33 +311,55 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
               </Row>
             </Animated.View>
 
-            <Animated.View style={[styles.content, { transform: [{ translateY: controlsPosition }] }]}>
-              <Animated.View style={{ opacity: controlsOpacity }}>
-                {!!media?.video_playback_id && !isCasting && (
-                  <RadioGroup
-                    variant={RadioGroupVariant.Checkbox}
-                    onSelect={setPrefersContentType}
-                    value={prefersContentType}
-                    items={[
-                      {
-                        title: "Audio",
-                        value: "Audio" as MediaType,
-                        icon: "Headphones",
-                      },
-                      {
-                        title: "Video",
-                        value: "Video" as MediaType,
-                        icon: "DeviceTv",
-                      },
-                    ]}
-                  />
+            {/* With a disc to show, the content fills the player so the disc can
+                centre itself in the space left between the tabs row and the
+                title. Video keeps the old bottom-anchored block, because there
+                the frame behind is the subject and the controls belong over its
+                lower edge. */}
+            <Animated.View style={[styles.content, shouldDisplayImage && styles.contentFill, { transform: [{ translateY: controlsPosition }] }]}>
+              <Animated.View style={[shouldDisplayImage && styles.fill, { opacity: controlsOpacity }]}>
+                {/* One line at the top of the player: the Audio/Video tabs on
+                    the left, "open in a podcast app" on the right. The button
+                    right-aligns itself, so an audio-only episode — which has no
+                    tabs — still shows it in the same place. */}
+                <Row style={styles.tabsRow}>
+                  {!!media?.video_playback_id && !isCasting && (
+                    <RadioGroup
+                      variant={RadioGroupVariant.Checkbox}
+                      onSelect={setPrefersContentType}
+                      value={prefersContentType}
+                      items={[
+                        {
+                          title: "Audio",
+                          value: "Audio" as MediaType,
+                          icon: "Headphones",
+                        },
+                        {
+                          title: "Video",
+                          value: "Video" as MediaType,
+                          icon: "DeviceTv",
+                        },
+                      ]}
+                    />
+                  )}
+
+                  <ListenElsewhere contentId={media.id} isPremium={!!media.premium} />
+                </Row>
+
+                {/* The site's expanded player: a round artwork disc with its
+                    sonar rings and rotating glow, then the title centred under
+                    it. Audio only — when a video is playing it fills the frame
+                    and a disc on top of it would make no sense. */}
+                {shouldDisplayImage && (
+                  <View style={styles.discArea}>
+                    <ArtworkDisc artwork={artwork} isPlaying={isPlaying} isMember={isMember} size={discSize} />
+                  </View>
                 )}
 
-                {/* Artwork, title and series in one row, as the site's player
-                    shows them above the scrubber. */}
+                {/* Title and series, centred beneath the disc as the site shows
+                    them. The close button is absolutely placed so it cannot pull
+                    the centred text off-centre. */}
                 <Row style={styles.nowRow}>
-                  <View style={styles.nowArtwork}>{!!artwork && <Image source={{ uri: artwork }} style={styles.nowArtworkImg} />}</View>
-
                   <View style={styles.nowMeta}>
                     <Text style={styles.nowTitle} numberOfLines={1} ellipsizeMode="tail">
                       {media.title}
@@ -353,27 +379,23 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
 
               {/* The site shows this the moment a non-member's 30s preview runs
                   out; the wording is copied from it. */}
+              {/* IAP disabled: the "Bliv medlem" prompt and its button are
+                  commented out. The banner still states that the preview ended,
+                  which is a fact about playback rather than a sales prompt. */}
               {previewEnded && (
                 <Row style={styles.previewBanner}>
                   <View style={styles.previewCopy}>
                     <Text style={styles.previewTitle}>Forhåndsvisningen er slut</Text>
-                    <Text style={styles.previewSub}>Bliv medlem for at høre hele afsnittet.</Text>
+                    {/* <Text style={styles.previewSub}>Bliv medlem for at høre hele afsnittet.</Text> */}
                   </View>
-                  <Pressable style={styles.previewCta} onPress={unlockPreview} accessibilityRole="button">
+                  {/* <Pressable style={styles.previewCta} onPress={unlockPreview} accessibilityRole="button">
                     <Text style={styles.previewCtaText}>Bliv medlem</Text>
-                  </Pressable>
+                  </Pressable> */}
                 </Row>
               )}
 
               <Animated.View style={[styles.controls, { opacity: controlsOpacity }]}>
                 <Controls />
-
-                {/* "Lyt andre steder" is built but deliberately not shown. The RSS
-                    feed it opens is live, and `ListenElsewhere.tsx` +
-                    `utils/podcastFeed.ts` are untouched — restoring the button is
-                    this line plus its import, nothing else:
-
-                    <ListenElsewhere contentId={media.id} isPremium={!!media.premium} /> */}
               </Animated.View>
             </Animated.View>
           </>
@@ -385,6 +407,10 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
 };
 
 const buttonSize = dimension.core[400];
+
+/* The site sizes its artwork disc `clamp(200px, 52vw, 300px)`; this is the same
+   rule against the device width. */
+const discSize = Math.round(Math.min(300, Math.max(200, dimension.page.width * 0.52)));
 
 const styles = StyleSheet.create((theme) => ({
   container: {
@@ -471,25 +497,22 @@ const styles = StyleSheet.create((theme) => ({
   },
   nowRow: {
     alignItems: "center",
+    justifyContent: "center",
     gap: 12,
+    marginTop: theme.spacing.core[125],
     marginBottom: theme.spacing.core[100],
-  },
-  nowArtwork: {
-    width: 44,
-    height: 44,
-    borderRadius: 6,
-    overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.06)",
-  },
-  nowArtworkImg: {
-    width: "100%",
-    height: "100%",
   },
   nowMeta: {
     flex: 1,
     minWidth: 0,
+    alignItems: "center",
   },
+  /* Taken out of the flow so the title stays centred on the screen rather than
+     centred in the space this button leaves over. */
   nowClose: {
+    position: "absolute",
+    right: 0,
+    top: 0,
     width: 34,
     height: 34,
     alignItems: "center",
@@ -499,12 +522,14 @@ const styles = StyleSheet.create((theme) => ({
     fontFamily: theme.font.family.InterSemiBold,
     fontSize: 14,
     color: "#FAF9FB",
+    textAlign: "center",
   },
   nowSubtitle: {
     fontFamily: theme.font.family.Inter,
     fontSize: 12,
     color: "rgba(250,249,251,0.5)",
     marginTop: 2,
+    textAlign: "center",
   },
   nowPlaying: {
     fontFamily: theme.font.family.InterBold,
@@ -530,27 +555,64 @@ const styles = StyleSheet.create((theme) => ({
     paddingHorizontal: theme.spacing.page.horizontal,
     paddingBottom: theme.dimension.core[300],
   },
+  /* Fills the sheet so the disc has room to centre in. The top padding clears
+     the top bar, which is absolutely positioned and would otherwise sit on top
+     of the tabs row. */
+  contentFill: {
+    flex: 1,
+    paddingTop: theme.spacing.page.top + theme.spacing.page.insets.top + theme.dimension.core[300] + theme.spacing.core[100],
+  },
+  fill: {
+    flex: 1,
+  },
+  /* Takes every pixel the tabs row and the title leave over, and centres the
+     disc in it — this is what stops the artwork sitting low on the screen with
+     a void above it. */
+  discArea: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /* Transparent so `PlayerBackdrop` shows through. It used to be filled with
+     DARK because the artwork sat on top of it; now there is nothing to hide,
+     and a solid fill here would punch a flat rectangle through the gradient.
+     A letterboxed video falls back to the same ground rather than to black. */
   imageContainer: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
     bottom: dimension.mediaPlayer.imageBottomPosition,
-    backgroundColor: DARK,
-  },
-  image: {
-    ...StyleSheet.absoluteFillObject,
-    resizeMode: "cover",
+    backgroundColor: "transparent",
   },
   gradient: {
     ...StyleSheet.absoluteFillObject,
     top: 0,
   },
+  /* The Audio/Video tabs and the "open in a podcast app" pill, on one line.
+     Either can be absent — the pill right-aligns itself, so no placeholder is
+     needed to hold its position when the tabs are not there. */
+  tabsRow: {
+    alignItems: "center",
+    /* The tabs and the "open elsewhere" pill are their own band: give them room
+       from the artwork row below, so the top of the player does not read as one
+       dense block. */
+    marginBottom: theme.spacing.core[100],
+  },
+  /* `center`, not `space-between`: `Controls` renders two flex: 1 groups either
+     side of the play button, which is what keeps the play button in the middle
+     of the screen and the two skip buttons equidistant from it. Justifying four
+     separate buttons across this row is what pushed the play button off centre,
+     because the speed toggle made the right side wider than the left. */
   controls: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "center",
     alignItems: "center",
     height: buttonSize,
+    /* Separates the transport row from the scrubber above it. Without this the
+       buttons sit hard against the progress bar and the lower half of the
+       player reads as congested. */
+    marginTop: theme.spacing.core[125],
   },
   buttonContainer: {
     justifyContent: "flex-end",

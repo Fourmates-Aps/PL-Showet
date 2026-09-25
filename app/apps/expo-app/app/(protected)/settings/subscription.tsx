@@ -134,9 +134,11 @@ const ReepaySubscription = () => {
         <Card>
           <InfoRow label="Status" value="Inaktivt medlemskab" last />
         </Card>
-        <View style={styles.footer}>
+        {/* IAP disabled: the status above still says the membership is inactive;
+            the app just no longer offers a way to buy one. */}
+        {/* <View style={styles.footer}>
           <PrimaryButton label="Bliv medlem" onPress={() => subscribe({ source: "reepay_subscription" })} />
-        </View>
+        </View> */}
       </Page>
     );
   }
@@ -231,7 +233,7 @@ const InAppPurchaseSubscription = () => {
         {activeEntitlement ? (
           <GhostButton label="Justér abonnement" onPress={handlePressManagement} />
         ) : (
-          <PrimaryButton label="Bliv medlem" onPress={() => router.push("/member")} />
+          <PrimaryButton label="Bliv medlem" onPress={() => {}} /* IAP disabled: was router.push("/member") */ />
         )}
       </View>
     </Page>

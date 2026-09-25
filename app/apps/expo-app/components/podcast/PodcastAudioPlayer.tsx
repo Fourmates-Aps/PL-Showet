@@ -230,13 +230,15 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
       {/* Preview banner. */}
       {showPaywall && (
         <View style={styles.previewRow}>
+          {/* IAP disabled: prompt and button commented out. The banner still
+              states the preview ended, which is a fact about playback. */}
           <View style={styles.previewCopy}>
             <Text style={styles.previewTitle}>Forhåndsvisningen er slut</Text>
-            <Text style={styles.previewSub}>Bliv medlem for at høre hele afsnittet.</Text>
+            {/* <Text style={styles.previewSub}>Bliv medlem for at høre hele afsnittet.</Text> */}
           </View>
-          <Pressable style={styles.previewBtn} onPress={onUpgrade} accessibilityRole="button">
+          {/* <Pressable style={styles.previewBtn} onPress={onUpgrade} accessibilityRole="button">
             <Text style={styles.previewBtnText}>BLIV MEDLEM</Text>
-          </Pressable>
+          </Pressable> */}
         </View>
       )}
 

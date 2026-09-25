@@ -63,6 +63,12 @@ entrypoint = "../apps/api/supabase/functions/notify-fixtures-deadline/index.ts"
 [functions.notify-fixtures-new-round]
 entrypoint = "../apps/api/supabase/functions/notify-fixtures-new-round/index.ts"
 
+[functions.notify-prize-draw-soon]
+entrypoint = "../apps/api/supabase/functions/notify-prize-draw-soon/index.ts"
+
+[functions.notify-prize-draw-result]
+entrypoint = "../apps/api/supabase/functions/notify-prize-draw-result/index.ts"
+
 [functions.update]
 entrypoint = "../apps/api/supabase/functions/update/index.ts"
 
@@ -97,6 +103,28 @@ entrypoint = "../apps/api/supabase/functions/subscription-cancel/index.ts"
 
 [functions.rc-resync-members]
 entrypoint = "../apps/api/supabase/functions/rc-resync-members/index.ts"
+
+# Public RSS feed: podcast apps fetch it anonymously and cannot send a JWT.
+[functions.podcast-feed]
+entrypoint = "../apps/api/supabase/functions/podcast-feed/index.ts"
+verify_jwt = false
+
+# Hands a member their own private feed URL. JWT verification stays ON: the URL is
+# a bearer credential, so it is only ever returned to its authenticated owner.
+[functions.member-feed-link]
+entrypoint = "../apps/api/supabase/functions/member-feed-link/index.ts"
+
+# A member's private feed. Public by necessity — podcast apps cannot send a JWT —
+# so the `key` in the URL is the credential and entitlement is re-checked per fetch.
+[functions.member-feed]
+entrypoint = "../apps/api/supabase/functions/member-feed/index.ts"
+verify_jwt = false
+
+# Per-download redirect to a freshly signed Mux URL. Public for the same reason,
+# and it re-checks the key and the membership on every single request.
+[functions.episode-audio]
+entrypoint = "../apps/api/supabase/functions/episode-audio/index.ts"
+verify_jwt = false
 
 [db.migrations]
 # If disabled, migrations will be skipped during a db push or reset.

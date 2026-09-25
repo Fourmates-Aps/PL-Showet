@@ -254,21 +254,18 @@ export default function ProfileWeb() {
                 <ProfileMatches userId={id} seasonId={seasonId} roundNumber={roundNumber} />
               </View>
             ) : (
-              <Pressable
-                style={styles.paywall}
-                onPress={() => router.push("/member")}
-                accessibilityRole="button"
-                accessibilityLabel="Bliv medlem"
-              >
+              /* IAP disabled: no longer pressable and no "Bliv medlem" button.
+                 The card still explains that this is members-only. */
+              <View style={styles.paywall}>
                 <View style={styles.paywallIcon}>
                   <IconLock size={22} color={GOLD} />
                 </View>
                 <Text style={styles.paywallTitle}>Kun for medlemmer</Text>
                 <Text style={styles.paywallBody}>Medlemmer af PL Klubben kan se andre spilleres bud, så snart kampene er startet.</Text>
-                <View style={styles.paywallBtn}>
+                {/* <View style={styles.paywallBtn}>
                   <Text style={styles.paywallBtnText}>Bliv medlem</Text>
-                </View>
-              </Pressable>
+                </View> */}
+              </View>
             )}
           </View>
         )}

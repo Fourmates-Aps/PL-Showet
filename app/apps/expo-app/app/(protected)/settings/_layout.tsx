@@ -53,6 +53,8 @@ export default function SettingsLayout() {
         <Stack.Screen name="select-club" />
         {/* Build/runtime diagnostics — there is no web counterpart. */}
         {!isWeb && <Stack.Screen name="about" />}
+        {/* Native-only via `podcast-feed.web.tsx`, which redirects on the site. */}
+        <Stack.Screen name="podcast-feed" />
       </Stack>
     </View>
   );

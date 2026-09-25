@@ -8,9 +8,9 @@ import { Stack, usePathname, useRouter, type Href } from "expo-router";
 import {
   IconCalendar,
   IconChevronDown,
-  IconChevronRight,
+  // IconChevronRight, // upgrade bar (commented out)
   IconCreditCard,
-  IconCrown,
+  // IconCrown, // upgrade bar (commented out)
   IconHelpCircle,
   IconLogout,
   IconMenu2,
@@ -23,7 +23,7 @@ import {
 } from "@tabler/icons-react-native";
 import { useProfile, useUserProfileId } from "@/api/profile";
 import { useSignOut } from "@/auth/signOut";
-import { useSubscribe } from "@/services/subscription/useSubscribe";
+// import { useSubscribe } from "@/services/subscription/useSubscribe"; // upgrade bar (commented out)
 import { Avatar } from "@/components/Avatar";
 import { MediaPlayerBottomSheet as MediaPlayer } from "@/components/mediaPlayer/BottomSheet";
 import { DOCK_TOTAL_HEIGHT } from "@/components/mediaPlayer/constants";
@@ -118,7 +118,7 @@ export default function AppLayout() {
   const userId = useUserProfileId();
   const { data: profile } = useProfile(userId);
   const { signOut } = useSignOut();
-  const subscribe = useSubscribe();
+  // const subscribe = useSubscribe(); // upgrade bar (commented out)
   const isMember = !!profile?.is_member || !!profile?.is_legacy_member;
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -215,7 +215,11 @@ export default function AppLayout() {
       </View>
 
       {/* ── Persistent upgrade bar (free users) ─────────── */}
-      {!isMember && (
+      {/* COMMENTED OUT — in-app purchase is disabled; memberships are bought on
+          plshowet.dk and the database is the source of truth for entitlement.
+          Kept verbatim so restoring it is uncommenting this block.
+          `_layout.web.tsx` is untouched, so the site still shows its bar. */}
+      {/* {!isMember && (
         <Pressable
           style={[styles.upgradeBar, { bottom: dockHeight, paddingBottom: 12 + insets.bottom }]}
           onPress={() => subscribe({ source: "upgrade_bar" })}
@@ -233,7 +237,7 @@ export default function AppLayout() {
             <IconChevronRight size={15} color={GOLD} />
           </View>
         </Pressable>
-      )}
+      )} */}
 
       {hasDock && <MediaPlayer animatedPosition={bottomSheetPosition} />}
 

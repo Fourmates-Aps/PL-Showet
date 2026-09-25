@@ -82,12 +82,18 @@ const MEMBER_SHORTCUTS: Shortcut[] = [
 ];
 
 const GUEST_SHORTCUTS: Shortcut[] = [
-  { key: "rabat", Icon: IconLock, title: "Rabatkoder", sub: "Bliv medlem for at få adgang til eksklusive rabatter", href: "/member" },
+  /* IAP disabled: was `href: "/member"`. Points at the real screen instead, which
+     shows its own locked card — the same thing the Lykkehjul tile below does. */
+  /* IAP disabled: both subtitles were prompts to buy. They now describe what the
+     section is, and the padlock icon already says it is locked.
+     Was: "Bliv medlem for at få adgang til eksklusive rabatter" and
+          "Bliv medlem og kom med i de ugentlige lodtrækninger om fede præmier". */
+  { key: "rabat", Icon: IconLock, title: "Rabatkoder", sub: "Eksklusive rabatter hos vores samarbejdspartnere", href: "/rabatkoder" },
   {
     key: "lykke",
     Icon: IconLock,
     title: "Ugentlig lodtrækninger",
-    sub: "Bliv medlem og kom med i de ugentlige lodtrækninger om fede præmier",
+    sub: "Ugentlige lodtrækninger om fede præmier",
     href: "/lykkehjul",
   },
 ];
@@ -311,10 +317,12 @@ export default function HomeScreen() {
                 <IconLock size={20} color={GOLD} />
               </View>
               <Text style={styles.lockedTitle}>{"Her kunne dit\ndigitale medlemskort være."}</Text>
-              <Text style={styles.lockedSub}>{"Bliv medlem, aktivér dit medlemskort\n& få adgang til alle fordelene som medlem!"}</Text>
-              <Pressable style={styles.lockedCta} onPress={() => router.push("/member")}>
+              {/* IAP disabled: the prompt and its button are commented out. The
+                  locked card itself stays, so the card still reads as locked. */}
+              {/* <Text style={styles.lockedSub}>{"Bliv medlem, aktivér dit medlemskort\n& få adgang til alle fordelene som medlem!"}</Text>
+              <Pressable style={styles.lockedCta} onPress={() => {}}>
                 <Text style={styles.lockedCtaText}>Bliv medlem</Text>
-              </Pressable>
+              </Pressable> */}
             </View>
 
             <View style={[styles.actionCol, isDesktop && styles.actionColDesktop]}>

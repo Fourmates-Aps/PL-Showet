@@ -86,9 +86,13 @@ export default function RejserPage() {
             </View>
           </View>
           <Text style={styles.partnerDesc}>
+            {/* IAP disabled: the non-member line was a prompt to buy. Both states
+                now describe the partnership rather than sell a membership.
+                Was: "Bliv betalende PL Showet-medlem og lås op for medlemsprisen
+                på alle fodboldrejser til England, i samarbejde med Travel Sense." */}
             {isMember
               ? "Du er medlem — medlemsprisen er allerede gældende på alle rejser herover."
-              : "Bliv betalende PL Showet-medlem og lås op for medlemsprisen på alle fodboldrejser til England, i samarbejde med Travel Sense."}
+              : "Medlemmer af PL Showet får medlemsprisen på alle fodboldrejser til England, i samarbejde med Travel Sense."}
           </Text>
           <View style={styles.ctaRow}>
             <Pressable style={styles.primaryBtn} onPress={handlePrimary}>
