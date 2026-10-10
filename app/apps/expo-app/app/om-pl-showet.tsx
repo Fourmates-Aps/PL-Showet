@@ -60,11 +60,15 @@ export default function OmPlShowetPage() {
       metaTitle="Om PL Showet"
       metaDescription="PL Showet er Danmarks hyggeligste Premier League-klubhus — for dig, der lever og ånder for engelsk fodbold."
     >
+      {/* IAP disabled: `hideCta` suppresses PageHero's default "BLIV MEDLEM"
+          button, which led to /priser — a page that no longer sells anything in
+          the app. The web twin keeps it, since the site still sells there. */}
       <PageHero
         eyebrow="OM OS"
         title={"OM\nPL SHOWET"}
         subtitle="Danmarks hyggeligste PL-klubhus — for dig, der lever og ånder for engelsk fodbold."
         bgImage="/images/app/become-member-3.jpg"
+        hideCta
       />
       <Story />
       <MemberBenefits />
@@ -84,8 +88,6 @@ const styles = StyleSheet.create({
   },
   storyBg: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
   storyScrim: {
     ...StyleSheet.absoluteFillObject,

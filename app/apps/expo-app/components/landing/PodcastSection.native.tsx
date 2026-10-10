@@ -50,7 +50,18 @@ export const PodcastSection = () => {
             ? /* Skeletons hold the strip open so the rest of the page does not
                  jump upward while the request is in flight. */
               Array.from({ length: LIMIT }, (_, i) => <View key={i} style={styles.skeleton} />)
-            : episodes?.map((episode) => <ContentCard key={episode.id} item={episode} />)}
+            : /* Without an `onPress`, the shared `ContentCard` falls back to
+                 `router.push("/auth")` — tapping an episode sent a signed-out
+                 visitor to the login screen. Open it on the public podcasts
+                 page instead, which is where the player lives. `ContentCard`
+                 itself is shared with the site, so the handler belongs here. */
+              episodes?.map((episode) => (
+                <ContentCard
+                  key={episode.id}
+                  item={episode}
+                  onPress={(e) => router.push({ pathname: "/player/[id]", params: { id: String(e.id) } })}
+                />
+              ))}
         </View>
 
         <Pressable style={styles.seeAllBtn} onPress={() => router.push("/oplev-podcasts")}>

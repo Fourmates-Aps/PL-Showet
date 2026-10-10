@@ -10,6 +10,7 @@ import { getClub } from "@/utils/getClub";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
 import { antonLineBox } from "@/utils/antonLineBox";
+import { isWeb } from "@/utils/isIOS";
 
 /**
  * Shared trips browser used by both the logged-in Rejser tab and the public
@@ -233,8 +234,27 @@ export const TravelTrips = ({
    */
   onUpgrade?: () => void;
 }) => {
-  const { data: deals = [], isLoading } = useTravelDeals();
+  const { data: allDeals = [], isLoading } = useTravelDeals();
   const { data: teamBgs = {} } = useTravelClubBackgrounds();
+
+  /**
+   * In the app, hide any trip the feed has no price for.
+   *
+   * Those rows render a single PRIS box reading "Klik for info/forespørgsel"
+   * (see `hasPrice` below) where every other card shows a figure — so a list
+   * mixing them looks broken rather than informative, and the card promises an
+   * enquiry flow the app does not have.
+   *
+   * Filtered at the source rather than at render, so the league and team chips,
+   * the "N rejser" count and the pagination all agree with what is on screen.
+   * Same test as `hasPrice`, so a card can never be shown without a price or
+   * hidden with one.
+   *
+   * Web is left exactly as it was: this component is shared with plshowet.dk —
+   * `rejser/index.web.tsx` and `oplev-rejser.web.tsx` both render it — and the
+   * site is deliberately out of scope.
+   */
+  const deals = useMemo(() => (isWeb ? allDeals : allDeals.filter((d) => d.normalPrice != null || d.memberPrice != null)), [allDeals]);
   const [league, setLeague] = useState<TravelLeague | null>(null);
   const [team, setTeam] = useState<string | null>(null);
   const [query, setQuery] = useState("");

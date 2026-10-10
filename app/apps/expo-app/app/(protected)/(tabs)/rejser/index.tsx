@@ -5,7 +5,7 @@ import { IconArrowRight, IconDiscount2 } from "@tabler/icons-react-native";
 import { TravelTrips } from "@/components/travel/TravelTrips";
 import { GroupTripBar } from "@/components/travel/GroupTripBar";
 import { useIsMember } from "@/utils/useUserProfile";
-import { useSubscribe } from "@/services/subscription/useSubscribe";
+// import { useSubscribe } from "@/services/subscription/useSubscribe"; — restore with the non-member CTA (see below)
 import { track } from "@/tracking";
 import { antonLineBox } from "@/utils/antonLineBox";
 
@@ -36,12 +36,18 @@ export default function RejserPage() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900; // tablets get the 3-up grid
   const isMember = useIsMember();
-  const subscribe = useSubscribe();
 
-  const handlePrimary = () => {
-    if (!isMember) subscribe({ source: "rejser" });
-    else openTravelSense();
-  };
+  /* IAP disabled: the page no longer has a non-member call to action, so there
+     is nothing left for `useSubscribe` to drive here. To restore it:
+
+       const subscribe = useSubscribe();
+       const handlePrimary = () => {
+         if (!isMember) subscribe({ source: "rejser" });
+         else openTravelSense();
+       };
+
+     …and put `handlePrimary` back on the button below, dropping its
+     `isMember &&` guard. */
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
@@ -94,12 +100,25 @@ export default function RejserPage() {
               ? "Du er medlem — medlemsprisen er allerede gældende på alle rejser herover."
               : "Medlemmer af PL Showet får medlemsprisen på alle fodboldrejser til England, i samarbejde med Travel Sense."}
           </Text>
-          <View style={styles.ctaRow}>
-            <Pressable style={styles.primaryBtn} onPress={handlePrimary}>
-              <Text style={styles.primaryBtnText}>{isMember ? "FIND REJSER PÅ TRAVEL SENSE" : "BLIV MEDLEM FOR MEDLEMSPRIS"}</Text>
-              <IconArrowRight size={16} color={DARK} />
-            </Pressable>
-          </View>
+          {/* Members only. The non-member label was "BLIV MEDLEM FOR
+              MEDLEMSPRIS" and its press called `subscribe()`, which is the
+              no-op in `useSubscribe.native.ts` since in-app purchase was
+              removed — so the button did nothing at all when tapped. The line
+              above already explains that the member price exists, and the trip
+              cards below still link every traveller to Travel Sense at the
+              regular price, so nothing is lost by dropping it. */}
+          {isMember && (
+            <View style={styles.ctaRow}>
+              {/* Wrapped, not passed directly: `openTravelSense` takes an
+                  optional url, and `onPress` would hand it the press event —
+                  which is truthy, so `url ?? TRAVEL_SENSE_URL` would resolve to
+                  the event object and open nothing. */}
+              <Pressable style={styles.primaryBtn} onPress={() => openTravelSense()}>
+                <Text style={styles.primaryBtnText}>FIND REJSER PÅ TRAVEL SENSE</Text>
+                <IconArrowRight size={16} color={DARK} />
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {/* Steps */}

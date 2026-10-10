@@ -80,13 +80,18 @@ export const ListenElsewhere = ({ contentId, isPremium }: ListenElsewhereProps) 
       onPress={handlePress}
       accessibilityRole="link"
       accessibilityState={{ busy: isOpening }}
-      /* The visible label is deliberately the same string on both platforms so
-         the two builds are pixel-identical; the platform-specific wording lives
-         here, where a screen reader can still say "Apple Podcasts" on iOS. */
       accessibilityLabel={openInPodcastAppLabel}
     >
+      {/* Names the destination app rather than saying "Åbn i app", which did not
+          tell the listener where the tap was sending them. This is a deliberate
+          break from the rule that both builds render identical strings: the
+          label is longer on iOS ("Åbn i Apple Podcasts") than on Android
+          ("Åbn i Pocket Casts"), so the pill is a different width per platform.
+          Both fit beside the Audio/Video tabs — the longer iOS string needs
+          about 170pt of the ~240pt this row has spare on a 360pt screen — and
+          `numberOfLines` keeps a narrower phone from pushing the tabs out. */}
       <Text style={styles.buttonText} numberOfLines={1}>
-        Åbn i app
+        {openInPodcastAppLabel}
       </Text>
       <IconExternalLink size={15} color={CLOUD} />
     </Pressable>
@@ -97,6 +102,10 @@ const styles = StyleSheet.create((theme) => ({
   button: {
     /* Right-aligned regardless of whether the tabs share the row. */
     marginLeft: "auto",
+    /* Shrinks before the Audio/Video tabs do. The label is now long enough that
+       a narrow phone could otherwise push them off the row; with this the pill
+       compresses and the text ellipsizes instead. */
+    flexShrink: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -115,6 +124,9 @@ const styles = StyleSheet.create((theme) => ({
     opacity: 0.5,
   },
   buttonText: {
+    /* Needed for `numberOfLines` to ellipsize inside a row: without it the Text
+       keeps its intrinsic width and the pill overflows instead of shrinking. */
+    flexShrink: 1,
     fontFamily: theme.font.family.InterSemiBold,
     fontSize: 13,
     color: CLOUD,

@@ -1,10 +1,11 @@
+// const videoId = episode.video_playback_id || episode.playback_id; // unused before this change too  // const videoId = episode.video_playback_id || episode.playback_id; // already unused before this change
 import { useCallback, useEffect, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- mirrors the web overlay, which styles primitives directly.
 import { Image, Modal, Pressable, Text, View } from "react-native";
 import Video, { VideoRef } from "react-native-video";
 import Slider from "@react-native-community/slider";
 import { LinearGradient } from "expo-linear-gradient";
-import { router, useFocusEffect } from "expo-router";
+import { useFocusEffect } from "expo-router"; // `router` dropped with the commented-out pricing link
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 import {
   IconPlayerPauseFilled,
@@ -68,6 +69,16 @@ interface VideoPlayerProps {
   entitled?: boolean;
   /** Called when the stream can't load, so the page can fall back to audio. */
   onError?: () => void;
+  /**
+   * Render inline instead of inside a `Modal`, for the public player screen,
+   * which is a real route and supplies its own ground and close button.
+   *
+   * Only the outermost wrapper and the tap-anywhere-to-close layer change.
+   * Everything below — the `<Video>`, `onProgress` and its 30-second preview
+   * cap, the paywall state and the error/fallback path — is untouched, because
+   * that cap is the only thing keeping premium video from a signed-out visitor.
+   */
+  embedded?: boolean;
 }
 
 /** The site's crest-in-a-sweeping-ring buffering loader. */
@@ -98,7 +109,7 @@ const Loader = () => {
   );
 };
 
-export const VideoPlayer = ({ episode, onClose, entitled = false, onError }: VideoPlayerProps) => {
+export const VideoPlayer = ({ episode, onClose, entitled = false, onError, embedded = false }: VideoPlayerProps) => {
   const videoRef = useRef<VideoRef>(null);
 
   /* The site starts video on open — the overlay is the thing you asked for. */
@@ -117,7 +128,7 @@ export const VideoPlayer = ({ episode, onClose, entitled = false, onError }: Vid
   const cap = previewSeconds(episode);
   const isPreview = !entitled && (!!episode.premium || !!episode.video_premium);
   const seekMax = isPreview ? cap : duration || 0;
-  const videoId = episode.video_playback_id || episode.playback_id;
+  // const videoId = episode.video_playback_id || episode.playback_id; // already unused before this change
   /* Falls back to the preview clip's frame, not the episode's: a premium episode's
      own public playback id stops serving images once it is revoked. */
   const poster = episodeImage(episode, { video: true });
@@ -158,11 +169,12 @@ export const VideoPlayer = ({ episode, onClose, entitled = false, onError }: Vid
     setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
   };
 
-  /* Close before navigating: a Modal stays on top of anything pushed beneath it. */
-  const goToPricing = () => {
-    onClose();
-    router.push("/priser");
-  };
+  /* IAP disabled: nothing navigates to pricing any more.
+     Was: `onClose(); router.push("/priser");` */
+  // const goToPricing = () => {
+  //   onClose();
+  //   router.push("/priser");
+  // };
 
   const retry = () => {
     setLoadError(false);
@@ -175,146 +187,159 @@ export const VideoPlayer = ({ episode, onClose, entitled = false, onError }: Vid
   const VolIcon = muted ? IconVolume3 : IconVolume;
   const subtitle = isPreview ? `FORHÅNDSVISNING · ${cap} SEK` : (episode.tag ?? "VIDEO");
 
-  return (
-    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} accessibilityLabel="Luk" />
+  const inner = (
+    <View style={[styles.backdrop, embedded && styles.backdropEmbedded]}>
+      {/* Tap-anywhere-to-close belongs to the overlay, not to a screen that
+            has its own close button. */}
+      {!embedded && <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} accessibilityLabel="Luk" />}
 
-        <View style={styles.stage}>
-          {!hasLoaded && <Image source={{ uri: poster }} style={StyleSheet.absoluteFillObject} resizeMode="contain" />}
+      <View style={styles.stage}>
+        {!hasLoaded && <Image source={{ uri: poster }} style={StyleSheet.absoluteFillObject} resizeMode="contain" />}
 
-          <Video
-            key={retryNonce}
-            ref={videoRef}
-            source={uri ? { uri } : undefined}
-            paused={!wantsPlay}
-            rate={speed}
-            muted={muted}
-            resizeMode="contain"
-            style={StyleSheet.absoluteFillObject}
-            ignoreSilentSwitch="ignore"
-            progressUpdateInterval={250}
-            onLoad={(e) => {
-              setDuration(e.duration);
-              setIsLoading(false);
-              setHasLoaded(true);
-            }}
-            onBuffer={(e) => setIsLoading(e.isBuffering)}
-            onProgress={(e) => {
-              const t = e.currentTime;
-              if (isPreview && t >= cap) {
-                videoRef.current?.seek(cap);
-                setWantsPlay(false);
-                setCurrent(cap);
-                setPreviewEnded(true);
-                return;
-              }
-              if (!scrubbingRef.current) setCurrent(t);
-            }}
-            onEnd={() => setWantsPlay(false)}
-            onError={() => {
-              setIsLoading(false);
-              setLoadError(true);
-              onError?.();
-            }}
-          />
+        <Video
+          key={retryNonce}
+          ref={videoRef}
+          source={uri ? { uri } : undefined}
+          paused={!wantsPlay}
+          rate={speed}
+          muted={muted}
+          resizeMode="contain"
+          style={StyleSheet.absoluteFillObject}
+          ignoreSilentSwitch="ignore"
+          progressUpdateInterval={250}
+          onLoad={(e) => {
+            setDuration(e.duration);
+            setIsLoading(false);
+            setHasLoaded(true);
+          }}
+          onBuffer={(e) => setIsLoading(e.isBuffering)}
+          onProgress={(e) => {
+            const t = e.currentTime;
+            if (isPreview && t >= cap) {
+              videoRef.current?.seek(cap);
+              setWantsPlay(false);
+              setCurrent(cap);
+              setPreviewEnded(true);
+              return;
+            }
+            if (!scrubbingRef.current) setCurrent(t);
+          }}
+          onEnd={() => setWantsPlay(false)}
+          onError={() => {
+            setIsLoading(false);
+            setLoadError(true);
+            onError?.();
+          }}
+        />
 
-          {/* Tapping the picture plays and pauses, as clicking the video does on the site. */}
-          <Pressable style={StyleSheet.absoluteFillObject} onPress={togglePlay} accessibilityLabel={isPlaying ? "Pause" : "Afspil"} />
+        {/* Tapping the picture plays and pauses, as clicking the video does on the site. */}
+        <Pressable style={StyleSheet.absoluteFillObject} onPress={togglePlay} accessibilityLabel={isPlaying ? "Pause" : "Afspil"} />
 
-          {isLoading && !showPaywall && !loadError && (
-            <View style={styles.center} pointerEvents="none">
-              <Loader />
-            </View>
-          )}
+        {isLoading && !showPaywall && !loadError && (
+          <View style={styles.center} pointerEvents="none">
+            <Loader />
+          </View>
+        )}
 
-          {!isLoading && !wantsPlay && !showPaywall && !loadError && (
-            <View style={styles.center} pointerEvents="box-none">
-              <Pressable style={styles.bigPlay} onPress={togglePlay} accessibilityRole="button" accessibilityLabel="Afspil">
-                <IconPlayerPlayFilled size={34} color="#0D0013" />
-              </Pressable>
-            </View>
-          )}
-
-          {showPaywall && (
-            <View style={styles.paywall}>
-              <Text style={styles.paywallTitle}>Forhåndsvisningen er slut</Text>
-              <Text style={styles.paywallSub}>Bliv medlem for at se hele afsnittet — og alt det andet premium-indhold.</Text>
-              <Pressable style={styles.paywallBtn} onPress={goToPricing} accessibilityRole="button">
-                <Text style={styles.paywallBtnText}>BLIV MEDLEM</Text>
-              </Pressable>
-            </View>
-          )}
-
-          {loadError && !showPaywall && (
-            <View style={styles.paywall}>
-              <Text style={styles.paywallTitle}>Videoen kan ikke afspilles</Text>
-              <Text style={styles.paywallSub}>Den bliver stadig behandlet eller er midlertidigt utilgængelig. Prøv igen om lidt.</Text>
-              <Pressable style={styles.paywallBtn} onPress={retry} accessibilityRole="button">
-                <Text style={styles.paywallBtnText}>PRØV IGEN</Text>
-              </Pressable>
-            </View>
-          )}
-
-          {/* Top scrim: title + close. */}
-          <View style={styles.topBar} pointerEvents="box-none">
-            <LinearGradient colors={["rgba(0,0,0,0.7)", "rgba(0,0,0,0)"]} style={StyleSheet.absoluteFillObject} pointerEvents="none" />
-            <View style={styles.topMeta} pointerEvents="none">
-              <Text style={styles.topTitle} numberOfLines={1}>
-                {episode.title}
-              </Text>
-              {!!subtitle && <Text style={styles.topSub}>{subtitle}</Text>}
-            </View>
-            <Pressable onPress={onClose} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Luk">
-              <IconX size={22} color="#FFFFFF" />
+        {!isLoading && !wantsPlay && !showPaywall && !loadError && (
+          <View style={styles.center} pointerEvents="box-none">
+            <Pressable style={styles.bigPlay} onPress={togglePlay} accessibilityRole="button" accessibilityLabel="Afspil">
+              <IconPlayerPlayFilled size={34} color="#0D0013" />
             </Pressable>
           </View>
+        )}
 
-          {/* Bottom scrim: seek + controls. */}
-          <View style={styles.bottomBar} pointerEvents="box-none">
-            <LinearGradient colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.78)"]} style={StyleSheet.absoluteFillObject} pointerEvents="none" />
-            <Slider
-              style={styles.slider}
-              minimumValue={0}
-              maximumValue={Math.max(seekMax, 1)}
-              value={Math.min(current, seekMax)}
-              minimumTrackTintColor={ACCENT}
-              maximumTrackTintColor="rgba(255,255,255,0.3)"
-              thumbTintColor={ACCENT}
-              onSlidingStart={() => {
-                scrubbingRef.current = true;
-              }}
-              onValueChange={(v) => setCurrent(v)}
-              onSlidingComplete={(v) => {
-                seekTo(v);
-                scrubbingRef.current = false;
-              }}
-              accessibilityLabel="Søgning"
-            />
-            <View style={styles.controls}>
-              <Pressable onPress={togglePlay} style={styles.iconBtn} accessibilityLabel={wantsPlay ? "Pause" : "Afspil"}>
-                {wantsPlay ? <IconPlayerPauseFilled size={24} color="#FFFFFF" /> : <IconPlayerPlayFilled size={24} color="#FFFFFF" />}
-              </Pressable>
-              <Pressable onPress={() => skip(-10)} style={styles.iconBtn} accessibilityLabel="10 sekunder tilbage">
-                <IconRewindBackward10 size={22} color="#FFFFFF" />
-              </Pressable>
-              <Pressable onPress={() => skip(10)} style={styles.iconBtn} accessibilityLabel="10 sekunder frem">
-                <IconRewindForward10 size={22} color="#FFFFFF" />
-              </Pressable>
-              <Pressable onPress={() => setMuted((m) => !m)} style={styles.iconBtn} accessibilityLabel="Lyd til/fra">
-                <VolIcon size={22} color="#FFFFFF" />
-              </Pressable>
-              <Text style={styles.time} numberOfLines={1}>
-                {fmt(current)} <Text style={styles.timeSep}>/</Text> {fmt(seekMax)}
-              </Text>
-              <View style={styles.spacer} />
-              <Pressable onPress={cycleSpeed} style={styles.speedBtn} accessibilityLabel="Afspilningshastighed">
-                <Text style={styles.speedText}>{speed === 1 ? "1×" : `${speed}×`}</Text>
-              </Pressable>
-            </View>
+        {/* IAP disabled: the prompt and its button are commented out. They were
+              still live here after the rest of the sweep, and the button led to
+              `/priser`, which now bounces straight back — a control that looked
+              broken. The banner still states the preview ended, which is a fact
+              about playback rather than a sales prompt. */}
+        {showPaywall && (
+          <View style={styles.paywall}>
+            <Text style={styles.paywallTitle}>Forhåndsvisningen er slut</Text>
+            {/* <Text style={styles.paywallSub}>Bliv medlem for at se hele afsnittet — og alt det andet premium-indhold.</Text>
+              <Pressable style={styles.paywallBtn} onPress={goToPricing} accessibilityRole="button">
+                <Text style={styles.paywallBtnText}>BLIV MEDLEM</Text>
+              </Pressable> */}
+          </View>
+        )}
+
+        {loadError && !showPaywall && (
+          <View style={styles.paywall}>
+            <Text style={styles.paywallTitle}>Videoen kan ikke afspilles</Text>
+            <Text style={styles.paywallSub}>Den bliver stadig behandlet eller er midlertidigt utilgængelig. Prøv igen om lidt.</Text>
+            <Pressable style={styles.paywallBtn} onPress={retry} accessibilityRole="button">
+              <Text style={styles.paywallBtnText}>PRØV IGEN</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* Top scrim: title + close. */}
+        <View style={styles.topBar} pointerEvents="box-none">
+          <LinearGradient colors={["rgba(0,0,0,0.7)", "rgba(0,0,0,0)"]} style={StyleSheet.absoluteFillObject} pointerEvents="none" />
+          <View style={styles.topMeta} pointerEvents="none">
+            <Text style={styles.topTitle} numberOfLines={1}>
+              {episode.title}
+            </Text>
+            {!!subtitle && <Text style={styles.topSub}>{subtitle}</Text>}
+          </View>
+          <Pressable onPress={onClose} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Luk">
+            <IconX size={22} color="#FFFFFF" />
+          </Pressable>
+        </View>
+
+        {/* Bottom scrim: seek + controls. */}
+        <View style={styles.bottomBar} pointerEvents="box-none">
+          <LinearGradient colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.78)"]} style={StyleSheet.absoluteFillObject} pointerEvents="none" />
+          <Slider
+            style={styles.slider}
+            minimumValue={0}
+            maximumValue={Math.max(seekMax, 1)}
+            value={Math.min(current, seekMax)}
+            minimumTrackTintColor={ACCENT}
+            maximumTrackTintColor="rgba(255,255,255,0.3)"
+            thumbTintColor={ACCENT}
+            onSlidingStart={() => {
+              scrubbingRef.current = true;
+            }}
+            onValueChange={(v) => setCurrent(v)}
+            onSlidingComplete={(v) => {
+              seekTo(v);
+              scrubbingRef.current = false;
+            }}
+            accessibilityLabel="Søgning"
+          />
+          <View style={styles.controls}>
+            <Pressable onPress={togglePlay} style={styles.iconBtn} accessibilityLabel={wantsPlay ? "Pause" : "Afspil"}>
+              {wantsPlay ? <IconPlayerPauseFilled size={24} color="#FFFFFF" /> : <IconPlayerPlayFilled size={24} color="#FFFFFF" />}
+            </Pressable>
+            <Pressable onPress={() => skip(-10)} style={styles.iconBtn} accessibilityLabel="10 sekunder tilbage">
+              <IconRewindBackward10 size={22} color="#FFFFFF" />
+            </Pressable>
+            <Pressable onPress={() => skip(10)} style={styles.iconBtn} accessibilityLabel="10 sekunder frem">
+              <IconRewindForward10 size={22} color="#FFFFFF" />
+            </Pressable>
+            <Pressable onPress={() => setMuted((m) => !m)} style={styles.iconBtn} accessibilityLabel="Lyd til/fra">
+              <VolIcon size={22} color="#FFFFFF" />
+            </Pressable>
+            <Text style={styles.time} numberOfLines={1}>
+              {fmt(current)} <Text style={styles.timeSep}>/</Text> {fmt(seekMax)}
+            </Text>
+            <View style={styles.spacer} />
+            <Pressable onPress={cycleSpeed} style={styles.speedBtn} accessibilityLabel="Afspilningshastighed">
+              <Text style={styles.speedText}>{speed === 1 ? "1×" : `${speed}×`}</Text>
+            </Pressable>
           </View>
         </View>
       </View>
+    </View>
+  );
+
+  if (embedded) return inner;
+
+  return (
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
+      {inner}
     </Modal>
   );
 };
@@ -326,6 +351,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     padding: 8,
+  },
+  /* On the player screen the route supplies the ground, so the overlay's own
+     scrim would only darken it a second time. */
+  backdropEmbedded: {
+    backgroundColor: "transparent",
   },
   stage: {
     width: "100%",

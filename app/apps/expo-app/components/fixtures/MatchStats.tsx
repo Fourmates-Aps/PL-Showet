@@ -3,6 +3,7 @@ import { MatchPredictionStats, useRoundPredictionStats } from "@/api/fixtures";
 import { FixturesMatch } from "@/types/Fixtures";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
+import { isWeb } from "@/utils/isIOS";
 
 import { Pressable, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -116,12 +117,33 @@ const MatchStatsBody = ({
 };
 
 /** The paywalled state. Split out so it can be rendered on its own. */
-export const MatchStatsLocked = ({ onPress }: { onPress: () => void }) => (
-  <Pressable style={styles.locked} onPress={onPress}>
-    <Icon name="Lock" size="xs" color="primary" />
-    <Text style={styles.lockedText}>Bliv medlem for at tilgå stats</Text>
-  </Pressable>
-);
+export const MatchStatsLocked = ({ onPress }: { onPress: () => void }) => {
+  /* Native only. In the app `onPress` resolves to `subscribe()`, which is the
+     no-op in `useSubscribe.native.ts` since in-app purchase was removed — so
+     this was a tappable "Bliv medlem" that did nothing at all. The app states
+     what the stats are instead, and is not tappable.
+
+     Branching here rather than adding a `MatchStats.native.tsx` twin: this file
+     is shared with plshowet.dk, and duplicating the whole component — the body,
+     the bars, the view — to change one label and one wrapper would be a lot of
+     surface to keep in sync. The web branch below is byte-for-byte what it was,
+     so the site renders and behaves exactly as before. */
+  if (!isWeb) {
+    return (
+      <View style={styles.locked}>
+        <Icon name="Lock" size="xs" color="primary" />
+        <Text style={styles.lockedText}>Kun for medlemmer</Text>
+      </View>
+    );
+  }
+
+  return (
+    <Pressable style={styles.locked} onPress={onPress}>
+      <Icon name="Lock" size="xs" color="primary" />
+      <Text style={styles.lockedText}>Bliv medlem for at tilgå stats</Text>
+    </Pressable>
+  );
+};
 
 /**
  * Presentation only — takes the numbers, renders the bars.

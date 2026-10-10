@@ -1,0 +1,13 @@
+executionPrerequisite: >-
+  App freshly restarted by goldie and settled on the member home, membership
+  card visible, page scrolled to the top.
+steps:
+  - await: { visible: { text: MEDLEMSKORT } }
+  - wait: 1500
+  - echo: Down to the benefit tiles and back, so the clip shows the card and what membership carries without leaving the page.
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.75, toX: 0.5, toY: 0.42, durationMs: 900 }
+  - wait: 1300
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.42, toX: 0.5, toY: 0.75, durationMs: 900 }
+  - wait: 800

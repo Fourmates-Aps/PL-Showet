@@ -1,9 +1,9 @@
 import { ReactNode } from "react";
 // eslint-disable-next-line no-restricted-imports -- mirrors the web PageShell, which styles RN primitives directly.
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
-import { router } from "expo-router";
+// import { router } from "expo-router"; — restore with the hero CTA below.
 import { NavBar } from "@/components/landing/NavBar";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { NAVBAR_HEIGHT } from "@/components/landing/constants";
@@ -24,7 +24,7 @@ import { ScrollRevealProvider, useScrollRevealHost } from "@/components/landing/
  * the web component unchanged.
  */
 
-const goToPricing = () => router.push("/priser");
+/* const goToPricing = () => router.push("/priser"); — restore with the hero CTA. */
 
 interface PageShellProps {
   /** Kept for signature parity with the web shell; unused natively. */
@@ -76,7 +76,7 @@ interface PageHeroProps {
 }
 
 /** Mobile-first hero band used at the top of every marketing page. */
-export const PageHero = ({ eyebrow, title, subtitle, ctaLabel = "BLIV MEDLEM", bgImage, hideCta }: PageHeroProps) => {
+export const PageHero = ({ eyebrow, title, subtitle, bgImage }: PageHeroProps) => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
@@ -88,11 +88,15 @@ export const PageHero = ({ eyebrow, title, subtitle, ctaLabel = "BLIV MEDLEM", b
         {!!eyebrow && <Text style={styles.eyebrow}>{eyebrow}</Text>}
         <Text style={[styles.title, isDesktop && styles.titleDesktop]}>{title}</Text>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
-        {!hideCta && (
-          <Pressable style={styles.cta} onPress={goToPricing}>
-            <Text style={styles.ctaText}>{ctaLabel}</Text>
-          </Pressable>
-        )}
+        {/* IAP disabled: the hero's call to action is gone for good. It was
+            `{!hideCta && <Pressable onPress={goToPricing}>{ctaLabel}</Pressable>}`
+            with `ctaLabel` defaulting to "BLIV MEDLEM" — so any page that
+            forgot `hideCta` grew a membership button pointing at a pricing page
+            the app no longer has. That is exactly how it reappeared on
+            om-pl-showet and oplev-fixtures. Removing it here means a new page
+            cannot bring it back by omission. `hideCta` and `ctaLabel` stay in
+            the props so callers (and the website's PageShell.tsx) still
+            type-check. */}
       </View>
     </View>
   );
@@ -125,8 +129,6 @@ const styles = StyleSheet.create({
   },
   heroBg: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
   heroOverlay: {
     ...StyleSheet.absoluteFillObject,

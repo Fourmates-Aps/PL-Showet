@@ -249,11 +249,16 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   /* Video */
   const play = async () => {
     /* A spent preview cannot resume — it would advance a quarter of a second and
-       be stopped again by onProgress. Offer the paywall instead, so the play
-       button is never a dead tap. */
+       be stopped again by onProgress.
+
+       This used to offer the paywall instead. With in-app purchase gone,
+       `unlockPreview` is a no-op, so that branch returned without ever starting
+       playback and the play button became the dead tap the old comment was
+       written to prevent. Restart the preview from the beginning instead: it is
+       the only thing left that a tap here can honestly do. */
     if (isPreviewLocked && previewEnded) {
-      unlockPreview();
-      return;
+      setPreviewEnded(false);
+      seek(0);
     }
 
     setIsPlaying(true);
@@ -447,6 +452,27 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   };
 
   const onEnd = () => {
+    /* A non-member is not streaming the episode — `resolvePlayback` hands them
+       a real 30-second preview CLIP, so the file genuinely ends at the preview
+       boundary and `onEnd` fires there.
+
+       The cap in `onProgress` is therefore almost never what stops playback:
+       progress ticks land just under PREVIEW_SECONDS (29.75s on a 250ms
+       interval), `currentTime >= PREVIEW_SECONDS` stays false, and the media
+       ends first. Control fell straight through to the queue below — which is
+       why a signed-in free user saw the episode jump to the next one, or the
+       player close when there was no next, and never saw the lock at all. The
+       signed-out player never had this bug because its own `onEnd` only pauses.
+
+       So: treat the end of a locked preview as the boundary itself, and do not
+       advance the queue or stop the player. */
+    if (isPreviewLocked) {
+      pause();
+      setCurrentTime(PREVIEW_SECONDS);
+      setPreviewEnded(true);
+      return;
+    }
+
     /* Autoplay the next episode in the queue, else stop. */
     const { queue, queueIndex } = (store.getState() as RootState).mediaPlayer;
     const next = queue[queueIndex + 1];

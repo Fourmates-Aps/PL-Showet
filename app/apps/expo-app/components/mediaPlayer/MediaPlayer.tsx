@@ -13,6 +13,7 @@ import Animated, { interpolate, SharedValue, useDerivedValue, useSharedValue, wi
 import { StyleSheet } from "react-native-unistyles";
 import Video, { ResizeMode, VideoMetadata, ViewType } from "react-native-video";
 import { LinearGradient } from "expo-linear-gradient";
+import { IconLock } from "@tabler/icons-react-native";
 import { Icon } from "../icon/Icon";
 import { Pressable } from "../Pressable";
 import { Row } from "../Row";
@@ -44,7 +45,16 @@ interface MediaPlayerProps {
 
 /* Ground for the whole player. `theme.color.background.mediaPlayer` is the old
    purple-800; the site's player sits on near-black. */
-const DARK = "#0E0A16";
+/* #0D0013, not the app's #0E0A16. This has to be the SAME colour `PlayerBackdrop`
+   fades to, because `SCRIM` below fades to it opaquely over that backdrop: with
+   two near-blacks the scrim ended in #0E0A16 while the ground beneath stayed
+   #0D0013, leaving a visible band across the foot of the player exactly where
+   the scrim stopped. Measured off a device screenshot — #0d0b14 above the seam,
+   #0d0010 below it. The signed-out player never had the band because it has no
+   scrim, and it is uniformly #0D0013 top to bottom; this matches it. */
+const DARK = "#0D0013";
+/* The brand accent, used by the members-only lock and banner. */
+const GOLD = "#F2C94C";
 /* Same shape as the theme's mediaPlayer gradient — transparent to solid over the
    lower 60% — just on the new ground, so the artwork fades into it. */
 const SCRIM: readonly [string, string] = [`${DARK}00`, `${DARK}ff`];
@@ -230,7 +240,14 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
         <Dock animatedPosition={animatedPosition} />
         {media && (
           <>
-            <Animated.View style={[styles.imageContainer, { opacity: imageOpacity }]}>
+            {/* `pointerEvents` matters as much as the opacity here. This is
+                `position: absolute, top: 0`, so it covers the exact strip the
+                dock occupies, and it renders AFTER <Dock> — on top of it. Fading
+                it to 0 hides it but does NOT stop it receiving touches in React
+                Native, so while collapsed it silently swallowed every tap meant
+                for the dock, including play/pause. The top bar below already had
+                this guard; this layer never did. */}
+            <Animated.View style={[styles.imageContainer, { opacity: imageOpacity }]} pointerEvents={isOpen ? "auto" : "none"}>
               {shouldDisplayVideo && (
                 <Video
                   ref={videoRef}
@@ -271,9 +288,29 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
                   over a bright frame. Over the flat ground it would just darken
                   a gradient that is already dark at the bottom. */}
               {shouldDisplayVideo && <LinearGradient colors={SCRIM} locations={SCRIM_STOPS} style={styles.gradient} />}
+
+              {/* The padlock for a VIDEO episode. The disc below carries its own
+                  copy, but `shouldDisplayImage` is `!isVideo || isCasting`, so
+                  on a video the disc area is never rendered and that one could
+                  never appear — this covers the frame instead.
+                  `pointerEvents="none"` is deliberate: this container sits over
+                  the dock while collapsed, and anything here that accepts
+                  touches swallows play/pause, which is exactly the bug the
+                  comment above describes. */}
+              {shouldDisplayVideo && previewEnded && (
+                <View style={styles.lockOverlay} pointerEvents="none">
+                  <View style={styles.lockScrim} />
+                  <View style={styles.lockBadge}>
+                    <IconLock size={34} color={GOLD} />
+                  </View>
+                </View>
+              )}
             </Animated.View>
 
-            {isIOS && (
+            {/* Same trap on iOS: `touchable` is an absolute fill starting ~50px
+                down, which overlaps the 64px dock. Only mount it while the
+                player is actually open. */}
+            {isIOS && isOpen && (
               <GestureDetector gesture={singleTap}>
                 <View style={styles.touchable}></View>
               </GestureDetector>
@@ -316,7 +353,14 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
                 title. Video keeps the old bottom-anchored block, because there
                 the frame behind is the subject and the controls belong over its
                 lower edge. */}
-            <Animated.View style={[styles.content, shouldDisplayImage && styles.contentFill, { transform: [{ translateY: controlsPosition }] }]}>
+            {/* `contentFill` is `flex: 1`, so this spans the dock strip too. Its
+                children sit well below it, but guarding the whole layer makes
+                "nothing above the dock takes a touch while collapsed" true by
+                construction rather than by measurement. */}
+            <Animated.View
+              style={[styles.content, shouldDisplayImage && styles.contentFill, { transform: [{ translateY: controlsPosition }] }]}
+              pointerEvents={isOpen ? "auto" : "none"}
+            >
               <Animated.View style={[shouldDisplayImage && styles.fill, { opacity: controlsOpacity }]}>
                 {/* One line at the top of the player: the Audio/Video tabs on
                     the left, "open in a podcast app" on the right. The button
@@ -353,6 +397,19 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
                 {shouldDisplayImage && (
                   <View style={styles.discArea}>
                     <ArtworkDisc artwork={artwork} isPlaying={isPlaying} isMember={isMember} size={discSize} />
+
+                    {/* Padlock over the disc once a non-member's preview is
+                        spent, matching the signed-out player. Not tappable —
+                        the app sells nothing, so it reports what the episode is
+                        rather than offering a way to unlock it. */}
+                    {previewEnded && (
+                      <View style={styles.lockOverlay} pointerEvents="none">
+                        <View style={styles.lockScrim} />
+                        <View style={styles.lockBadge}>
+                          <IconLock size={34} color={GOLD} />
+                        </View>
+                      </View>
+                    )}
                   </View>
                 )}
 
@@ -369,28 +426,32 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
                     </Text>
                   </View>
 
-                  <Pressable style={styles.nowClose} onPress={stop} accessibilityRole="button" accessibilityLabel="Luk afspiller">
+                  {/* Removed: this was a SECOND close button. The gold X in the
+                      top bar already calls `stop`, and once the title became
+                      centred this one sat on top of it. The site's player has
+                      one close, in the top bar — same as now. */}
+                  {/* <Pressable style={styles.nowClose} onPress={stop} accessibilityRole="button" accessibilityLabel="Luk afspiller">
                     <Icon name="X" size="xs" strokeWidth={2} color="tertiary" />
-                  </Pressable>
+                  </Pressable> */}
                 </Row>
               </Animated.View>
 
               <ProgressSlider />
 
-              {/* The site shows this the moment a non-member's 30s preview runs
-                  out; the wording is copied from it. */}
-              {/* IAP disabled: the "Bliv medlem" prompt and its button are
-                  commented out. The banner still states that the preview ended,
-                  which is a fact about playback rather than a sales prompt. */}
+              {/* Shown the moment a non-member's 30-second preview runs out.
+                  It names what the episode is — members-only — instead of the
+                  old "Forhåndsvisningen er slut", which described the player's
+                  state and left the listener guessing why it had stopped. No
+                  button and no "bliv medlem" wording: the app sells nothing. */}
               {previewEnded && (
-                <Row style={styles.previewBanner}>
-                  <View style={styles.previewCopy}>
-                    <Text style={styles.previewTitle}>Forhåndsvisningen er slut</Text>
-                    {/* <Text style={styles.previewSub}>Bliv medlem for at høre hele afsnittet.</Text> */}
+                <Row style={styles.memberOnly}>
+                  <IconLock size={16} color={GOLD} />
+                  <View style={styles.memberOnlyCopy}>
+                    <Text style={styles.memberOnlyTitle}>Kun for medlemmer</Text>
+                    <Text style={styles.memberOnlySub} numberOfLines={2}>
+                      Dette afsnit er forbeholdt medlemmer af PL Klubben.
+                    </Text>
                   </View>
-                  {/* <Pressable style={styles.previewCta} onPress={unlockPreview} accessibilityRole="button">
-                    <Text style={styles.previewCtaText}>Bliv medlem</Text>
-                  </Pressable> */}
                 </Row>
               )}
 
@@ -458,42 +519,58 @@ const styles = StyleSheet.create((theme) => ({
     letterSpacing: 1,
     color: "#0E0A16",
   },
-  previewBanner: {
+  /* Padlock over the disc. Scrim first so the artwork stays visible but
+     recessed, badge on top. */
+  lockOverlay: {
+    ...StyleSheet.absoluteFillObject,
     alignItems: "center",
-    gap: 12,
+    justifyContent: "center",
+  },
+  lockScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(14,10,22,0.62)",
+  },
+  lockBadge: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(14,10,22,0.88)",
+    borderWidth: 1.5,
+    borderColor: "rgba(242,201,76,0.55)",
+  },
+
+  /* Members-only banner, replacing the old "Forhåndsvisningen er slut" row.
+     Gold on a gold-tinted panel, the same treatment as the signed-out player
+     and the home screen's permission bar. */
+  memberOnly: {
+    alignItems: "center",
+    gap: 10,
     marginBottom: theme.spacing.core[100],
     paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     borderRadius: 12,
-    backgroundColor: "rgba(255,255,255,0.06)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
+    borderColor: "rgba(242,201,76,0.28)",
+    backgroundColor: "rgba(242,201,76,0.08)",
   },
-  previewCopy: {
+  memberOnlyCopy: {
     flex: 1,
     minWidth: 0,
   },
-  previewTitle: {
+  memberOnlyTitle: {
     fontFamily: theme.font.family.InterSemiBold,
     fontSize: 14,
-    color: "#FAF9FB",
+    letterSpacing: 0.2,
+    color: GOLD,
   },
-  previewSub: {
+  memberOnlySub: {
     fontFamily: theme.font.family.Inter,
     fontSize: 12,
-    color: "rgba(250,249,251,0.6)",
-    marginTop: 2,
-  },
-  previewCta: {
-    backgroundColor: "#F2C94C",
-    borderRadius: 999,
-    paddingVertical: 9,
-    paddingHorizontal: 16,
-  },
-  previewCtaText: {
-    fontFamily: theme.font.family.InterSemiBold,
-    fontSize: 13,
-    color: "#0E0A16",
+    lineHeight: 16,
+    color: "rgba(250,249,251,0.62)",
+    marginTop: 1,
   },
   nowRow: {
     alignItems: "center",
@@ -506,6 +583,8 @@ const styles = StyleSheet.create((theme) => ({
     flex: 1,
     minWidth: 0,
     alignItems: "center",
+    /* Keeps a long title off the screen edges now that it spans the full row. */
+    paddingHorizontal: theme.spacing.core[100],
   },
   /* Taken out of the flow so the title stays centred on the screen rather than
      centred in the space this button leaves over. */

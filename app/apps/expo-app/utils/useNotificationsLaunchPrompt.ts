@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { AppState } from "react-native";
 import * as ExpoNotifications from "expo-notifications";
 import { useDispatch } from "@/redux";
 import { userActions } from "@/redux/user.slice";
+import { useNotificationsPermission } from "@/utils/useNotificationsPermission";
 import { log } from "@/logging";
 
 /**
@@ -24,6 +26,7 @@ import { log } from "@/logging";
  */
 export function useNotificationsLaunchPrompt() {
   const dispatch = useDispatch();
+  const { checkPermissions } = useNotificationsPermission();
 
   useEffect(() => {
     let cancelled = false;
@@ -54,4 +57,32 @@ export function useNotificationsLaunchPrompt() {
       cancelled = true;
     };
   }, [dispatch]);
+
+  /**
+   * Re-read the permission every time the app comes back to the foreground, and
+   * register or drop the push token when the answer has changed.
+   *
+   * Without this, turning notifications on in the OS Settings app did nothing.
+   * The only other re-check lives on Settings → Notifikationer behind a
+   * `useFocusEffect`, so coming back from the system settings screen left redux
+   * holding the old answer and — because the token is only ever synced from
+   * `handlePermissionResponse` — no Expo push token was registered. The device
+   * looked permitted and still received nothing. That is the exact path the
+   * home-screen permission bar takes once the OS refuses to show its dialog
+   * again (`canAskAgain: false`), which is any device where the question has
+   * been answered before.
+   *
+   * `checkPermissions` only writes a token when `granted` actually flips, so a
+   * foreground with no change costs one `getPermissionsAsync` and no network.
+   * A signed-out user throws "No user id" inside `syncPushToken`, which already
+   * catches and logs it.
+   */
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state !== "active") return;
+      checkPermissions();
+    });
+
+    return () => subscription.remove();
+  }, [checkPermissions]);
 }

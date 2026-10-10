@@ -1,6 +1,6 @@
 import { ComponentType, useEffect, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- mirrors the web app shell, which styles RN primitives directly.
-import { BackHandler, Image, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { BackHandler, Pressable, Text, useWindowDimensions, View } from "react-native";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
@@ -25,6 +25,13 @@ import { useProfile, useUserProfileId } from "@/api/profile";
 import { useSignOut } from "@/auth/signOut";
 // import { useSubscribe } from "@/services/subscription/useSubscribe"; // upgrade bar (commented out)
 import { Avatar } from "@/components/Avatar";
+/* expo-image, not React Native's Image. The crest was the one image left in the
+   app still going through RN's loader, whose iOS decode queue is shared and
+   concurrency-limited — so this 24pt logo waited behind the full-size remote
+   photos the same screens request, and appeared seconds late. The Avatar beside
+   it in this very top bar already used expo-image and always painted at once.
+   Android never showed the problem because its RN images go through Fresco. */
+import { Image } from "@/components/Image";
 import { MediaPlayerBottomSheet as MediaPlayer } from "@/components/mediaPlayer/BottomSheet";
 import { DOCK_TOTAL_HEIGHT } from "@/components/mediaPlayer/constants";
 import { useSelector } from "@/redux";
@@ -76,7 +83,7 @@ const BORDER = "rgba(255,255,255,0.08)";
 const CREST = require("@/assets/images/pllogo.png");
 
 const TOPBAR_HEIGHT = 56;
-const UPGRADE_BAR_HEIGHT = 58;
+/* const UPGRADE_BAR_HEIGHT = 58; — restore with the upgrade bar below. */
 const DRAWER_WIDTH = 300;
 const DRAWER_DURATION = 280;
 /* cubic-bezier(0.4, 0, 0.2, 1) — the same curve the web drawer transitions on. */
@@ -165,7 +172,13 @@ export default function AppLayout() {
     return pathname === p || (p !== "/" && pathname.startsWith(p));
   };
 
-  const upgradeHeight = isMember ? 0 : UPGRADE_BAR_HEIGHT + insets.bottom;
+  /* 0 while the upgrade bar is commented out below (IAP disabled). It used to
+     be `isMember ? 0 : UPGRADE_BAR_HEIGHT + insets.bottom`, which went on
+     reserving 58pt plus the home-indicator inset for a bar that no longer
+     renders — a blank strip at the foot of every tab screen that only free
+     users ever saw, since members already got 0. Restore the conditional along
+     with the bar. */
+  const upgradeHeight = 0;
   const dockHeight = hasDock ? DOCK_TOTAL_HEIGHT : 0;
 
   const renderNavItem = (item: NavItem) => {
@@ -193,7 +206,7 @@ export default function AppLayout() {
           <IconMenu2 size={22} color={CLOUD} />
         </Pressable>
         <Pressable style={styles.topbarBrand} onPress={() => go("/")}>
-          <Image source={CREST} style={styles.topbarCrest} resizeMode="contain" />
+          <Image source={CREST} style={styles.topbarCrest} contentFit="contain" />
           <Text style={styles.topbarWordmark}>PL SHOWET</Text>
         </Pressable>
         {/* Straight to the profile, exactly as the site's avatar does — its
@@ -257,7 +270,7 @@ export default function AppLayout() {
         <View style={styles.sidebarScroll}>
           <View style={styles.sidebarTopRow}>
             <Pressable style={styles.brand} onPress={() => go("/")}>
-              <Image source={CREST} style={styles.brandCrest} resizeMode="contain" />
+              <Image source={CREST} style={styles.brandCrest} contentFit="contain" />
               <View>
                 <Text style={styles.brandLine}>PL</Text>
                 <Text style={styles.brandLine}>SHOWET</Text>

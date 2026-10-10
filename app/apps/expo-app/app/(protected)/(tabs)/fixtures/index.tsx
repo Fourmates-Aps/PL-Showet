@@ -21,7 +21,6 @@ import { useUserProfileId } from "@/api/profile";
 import { Fixture } from "@/components/fixtures/Fixture";
 import { EmptyFixtures } from "@/components/fixtures/FixtureSkeleton";
 import { getWeekdayTitle } from "@/components/fixtures/getWeekdayTitle";
-import { NotificationsNudging } from "@/components/fixtures/NotificationsNudging";
 import { RefreshControl } from "@/components/RefreshControl";
 import { showToast } from "@/components/Toast";
 import { FixturesRound, FixturesStats } from "@/types/Fixtures";
@@ -308,8 +307,12 @@ export default function Fixtures() {
             </View>
           </View>
 
-          {/* Push-permission prompt — no web counterpart, renders nothing once answered. */}
-          <NotificationsNudging />
+          {/* The push-permission prompt used to sit here as a purple `Message`
+              card. It moved to a single-line bar at the top of the home screen
+              (`components/notifications/NotificationsPermissionBanner`): the
+              card was in the old theme, it interrupted the middle of this page,
+              and it reappeared every 14 or 28 days. The new bar is asked once
+              and answered once. */}
 
           {/* Stat cards */}
           {showStats && (

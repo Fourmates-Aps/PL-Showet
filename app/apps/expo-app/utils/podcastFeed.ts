@@ -65,8 +65,18 @@ const androidSubscribeUrls = (feedUrl: string): string[] => {
   ];
 };
 
-/** Label for the button, since "Apple Podcasts" means nothing on Android. */
-export const openInPodcastAppLabel = Platform.OS === "ios" ? "Åbn i Apple Podcasts" : "Åbn i podcast-app";
+/**
+ * Label for the button. It names the app the tap actually opens, because "Åbn i
+ * app" told the listener nothing about where they were being sent.
+ *
+ * iOS names Apple Podcasts, which is the only app it ever opens. Android does
+ * not name one: `androidSubscribeUrls` tries Pocket Casts, then AntennaPod,
+ * then Podcast Addict, then the share sheet, so whichever app is named would be
+ * wrong for everyone who uses one of the others. "din podcast-app" is true on
+ * every Android phone and still tells the listener where the tap leads, which
+ * the old "Åbn i app" did not.
+ */
+export const openInPodcastAppLabel = Platform.OS === "ios" ? "Åbn i Apple Podcasts" : "Åbn i din podcast-app";
 
 /**
  * Opens `feedUrl` in whatever podcast app the listener uses. Never throws: a

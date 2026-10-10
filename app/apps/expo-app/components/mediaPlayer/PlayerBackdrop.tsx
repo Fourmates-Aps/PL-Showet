@@ -1,3 +1,4 @@
+import { View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
 import { StyleSheet } from "react-native-unistyles";
 
@@ -15,8 +16,13 @@ import { StyleSheet } from "react-native-unistyles";
  * that library only draws linear ones. `react-native-svg` is already a
  * dependency, so this costs nothing new.
  */
+/* Wrapped in a plain View for `pointerEvents`: this fills the whole player,
+   including the dock strip, and a plain View is guaranteed to honour the prop
+   where `react-native-svg` forwarding it is not something to rely on. Nothing
+   here is interactive, so it must never take a touch. */
 export const PlayerBackdrop = () => (
-  <Svg style={StyleSheet.absoluteFillObject} pointerEvents="none">
+  <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
+    <Svg style={StyleSheet.absoluteFillObject} pointerEvents="none">
     <Defs>
       {/* cx/cy/rx/ry map one-to-one onto the CSS "120% 80% at 50% 0%". */}
       <RadialGradient id="playerGround" cx="50%" cy="0%" rx="120%" ry="80%">
@@ -25,6 +31,7 @@ export const PlayerBackdrop = () => (
         <Stop offset="1" stopColor="#0D0013" />
       </RadialGradient>
     </Defs>
-    <Rect x="0" y="0" width="100%" height="100%" fill="url(#playerGround)" />
-  </Svg>
+      <Rect x="0" y="0" width="100%" height="100%" fill="url(#playerGround)" />
+    </Svg>
+  </View>
 );

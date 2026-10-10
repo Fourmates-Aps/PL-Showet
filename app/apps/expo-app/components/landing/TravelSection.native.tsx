@@ -85,8 +85,6 @@ const styles = StyleSheet.create({
   },
   bg: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,

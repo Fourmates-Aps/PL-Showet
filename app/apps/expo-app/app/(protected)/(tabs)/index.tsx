@@ -27,6 +27,7 @@ import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
 import { Button } from "@/components/Button";
 import { Message } from "@/components/Message";
 import { MembershipCard } from "@/components/member/MembershipCard";
+import { NotificationsPermissionBanner } from "@/components/notifications/NotificationsPermissionBanner";
 import { Text as ThemedText } from "@/components/text/Text";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
@@ -133,11 +134,12 @@ const EpisodeCard = ({ item, onPlay, isMember }: { item: Episode; onPlay: (item:
             <Text style={styles.premiumBadgeText}>MEDLEMSINDHOLD</Text>
           </View>
         )}
-        {locked && (
-          <View style={styles.lockBadge}>
-            <IconLock size={13} color={GOLD} />
-          </View>
-        )}
+        {/* The padlock that used to sit in the top-right corner of a premium
+            card is gone. It read as "you cannot open this" and discouraged the
+            tap, when in fact anyone can open the episode and hear a 30-second
+            preview. The MEDLEMSINDHOLD crown above already says what the
+            episode is, and the lock now appears where it is actually true —
+            over the disc in the player, once the preview runs out. */}
         {!!dur && (
           <View style={styles.durationPill}>
             <Text style={styles.durationPillText}>{dur}</Text>
@@ -277,6 +279,13 @@ export default function HomeScreen() {
       refreshControl={<RefreshControl refreshing={refreshing || isFetching} onRefresh={throttledRefresh} tintColor={GOLD} />}
     >
       <UpdateBanner />
+
+      {/* Asks for notification permission in one line at the top, once. It
+          replaces the purple nudge card that used to sit in the middle of the
+          Fixtures page; see the component for why the launch-time OS prompt is
+          not enough on its own. Renders nothing when permission is already
+          granted or the question has been answered. */}
+      <NotificationsPermissionBanner />
 
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         {/* ── Header ───────────────────────────────────── */}
