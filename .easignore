@@ -65,6 +65,12 @@ app/local_data.sql
 **/*.jks
 **/*.pem
 **/*.key
+# The Play Console service-account key. `eas submit` reads it from the local
+# disk and sends the credential over its own channel, so it never needs to be
+# inside the project tarball — and a private key has no business on a build
+# machine. Gitignored too (app/apps/expo-app/.gitignore), but that stops
+# applying the moment this file exists.
+**/pl-showet-app-*.json
 
 # ── Never needed in the upload — EAS reinstalls everything fresh ───────────
 **/node_modules
