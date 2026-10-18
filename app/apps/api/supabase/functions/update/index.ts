@@ -30,10 +30,14 @@ Deno.serve(async (req) => {
     const matches = await fetchMatchesByRows(rows);
     const fixtures = getFixtures({ rows, matches });
 
-    await supabaseAdmin
-      .from("fixtures_matches")
-      .upsert(fixtures)
-      .throwOnError();
+    // One match per statement: the AFTER-UPDATE trigger recomputes the whole
+    // round's leaderboard PER match, so a batched upsert runs that heavy recompute
+    // N times in a single statement and hits the statement timeout, rolling the
+    // whole sync back. Upserting one at a time keeps each statement to a single
+    // round recompute. ponytail: sequential loop; batch per-round if N grows huge.
+    for (const fixture of fixtures) {
+      await supabaseAdmin.from("fixtures_matches").upsert(fixture).throwOnError();
+    }
 
     await sendFixturesCorrectResultNotifications(fixtures);
 
