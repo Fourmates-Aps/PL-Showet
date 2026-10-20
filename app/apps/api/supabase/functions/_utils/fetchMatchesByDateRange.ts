@@ -6,17 +6,21 @@ import { parseMatches } from "./parseMatches.ts";
 interface FetchMatchesByDateRangeProps {
   startDate: Date;
   endDate: Date;
+  /** Sportmonks season id to scope the query to (e.g. the active PL season). */
+  seasonSportmonksId?: number;
 }
 
 /** Date range in YYYY-MM-DD format */
 const getDateRange = (startDate: Date, endDate: Date) => getSportmonksDateFormat(startDate) + "/" + getSportmonksDateFormat(endDate);
 
-export const fetchMatchesByDateRange = async ({ startDate, endDate }: FetchMatchesByDateRangeProps): Promise<SportmonksMatch[]> => {
+export const fetchMatchesByDateRange = async ({ startDate, endDate, seasonSportmonksId }: FetchMatchesByDateRangeProps): Promise<SportmonksMatch[]> => {
   const dateRange = getDateRange(startDate, endDate);
 
   const endpoint = `between/${dateRange}`;
 
-  const response = await fetchMatches(endpoint);
+  const filters = seasonSportmonksId ? `fixtureSeasons:${seasonSportmonksId}` : undefined;
+
+  const response = await fetchMatches(endpoint, filters);
 
   if (!response?.data) return [];
 
