@@ -17,10 +17,10 @@ Deno.serve(async (req) => {
 
     const params = await req.json();
 
-    const { club, type, title, body, data } = sendCustomNotificationParamsSchema.parse(params);
+    const { club, type, audience, title, body, data } = sendCustomNotificationParamsSchema.parse(params);
 
     const { data: rows } = await supabaseAdmin
-      .rpc("get_user_ids_for_custom_notification", { club, type })
+      .rpc("get_user_ids_for_custom_notification", { club, type, audience })
       .throwOnError();
 
     const recipients = getRecipients(rows);
@@ -33,7 +33,9 @@ Deno.serve(async (req) => {
       channelId: "default",
     }));
 
-    return await sendNotifications(type, messages);
+    // type is optional for audience broadcasts; label the log row "promotional"
+    // when no preference type was chosen so notifications_logs.type stays set.
+    return await sendNotifications(type ?? "promotional", messages);
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     console.error("Error sending notifications:", error);
