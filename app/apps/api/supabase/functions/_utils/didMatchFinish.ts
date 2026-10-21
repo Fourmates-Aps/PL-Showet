@@ -7,6 +7,7 @@ export const matchFinishedStates = [
   SportmonksMatchState.FULL_TIME_AFTER_PENALTY_SHOOTOUT
 ];
 
+
 export const didMatchFinish = (match: Pick<SportmonksMatch, "state_id"> | Pick<Tables<"fixtures_matches">, "state">) => {
   const state = "state_id" in match ? match.state_id : match.state;
 
