@@ -65,6 +65,7 @@ const clubOptions: ClubCode[] = [
 
 const schema = z.object({
   type: z.union([z.literal('new_episode'), z.literal('promotional'), z.literal('any-user')]),
+  audience: z.union([z.literal('all'), z.literal('paid'), z.literal('free')]).default('all'),
   title: z.string().min(1, 'Title is required').max(25, 'Max 25 characters'),
   body: z.string().min(1, 'Body is required').max(120, 'Max 120 characters'),
   data: z.string().optional().default(''), // JSON string; parsed before submit
@@ -82,6 +83,7 @@ export default function NewNotificationPage() {
     resolver: zodResolver(schema),
     defaultValues: {
       type: 'new_episode',
+      audience: 'all',
       club: 'any-club',
       title: '',
       body: '',
@@ -111,6 +113,7 @@ export default function NewNotificationPage() {
           title: values.title,
           body: values.body,
           data: parsedData,
+          audience: values.audience,
           ...(values.type === 'any-user' ? {} : { type: values.type }),
           ...(values.club === 'any-club' ? {} : { club: values.club }),
         })
@@ -203,6 +206,28 @@ export default function NewNotificationPage() {
                                 {club}
                               </SelectItem>
                             ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name='audience'
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Audience</FormLabel>
+                        <Select onValueChange={field.onChange} value={field.value}>
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder='Select audience' />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value='all'>All users</SelectItem>
+                            <SelectItem value='paid'>Paid (members + legacy)</SelectItem>
+                            <SelectItem value='free'>Free (non-members)</SelectItem>
                           </SelectContent>
                         </Select>
                         <FormMessage />
