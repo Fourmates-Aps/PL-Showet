@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
 import { Stack, usePathname, useRouter, type Href } from "expo-router";
 import {
+  IconBrain,
   IconCalendar,
   IconChevronDown,
   IconChevronRight,
@@ -99,6 +100,7 @@ const PRIMARY_NAV: NavItem[] = [
   { label: "Profil", path: "/", Icon: IconUser },
   { label: "Podcasts", path: "/podcasts", Icon: IconMicrophone },
   { label: "Fixtures", path: "/fixtures", Icon: IconCalendar },
+  { label: "Quiz", path: "/quiz", Icon: IconBrain },
   { label: "Rejser", path: "/rejser", Icon: IconPlane },
   { label: "Shop", path: "/shop", Icon: IconShoppingBag },
 ];
