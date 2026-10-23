@@ -10,6 +10,11 @@ import { Redirect, router } from "expo-router";
 import { Pressable, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 
+// The app's canonical page background (#0E0A16). The shared Screen defaults to
+// the theme's background.primary, which is still the older purple (#2D0539); pass
+// this so the membership card screen matches the rest of the app.
+const APP_BG = "#0E0A16";
+
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
 export default function MembershipCardScreen() {
@@ -19,7 +24,7 @@ export default function MembershipCardScreen() {
   
   if (!userId || isLoading || !profile) {
     return (
-      <Screen center>
+      <Screen center backgroundColor={APP_BG}>
         <Loading />
       </Screen>
     );
@@ -30,7 +35,7 @@ export default function MembershipCardScreen() {
   }
 
   return (
-    <Screen contentContainerStyle={styles.content}>
+    <Screen contentContainerStyle={styles.content} backgroundColor={APP_BG}>
       <View style={styles.header}>
         <Pressable onPress={goBack} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Tilbage">
           <Icon name="ArrowLeft" size="s" color="primary" />
