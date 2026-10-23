@@ -1,4 +1,4 @@
-import { IconClock, IconHeadphones, IconHourglass, IconMicrophone, IconPlayerPlay, IconUsers } from '@tabler/icons-react';
+import { IconActivity, IconBolt, IconClock, IconHeadphones, IconHourglass, IconMicrophone, IconPlayerPlay, IconRepeat, IconUsers } from '@tabler/icons-react';
 import { getPodcastCatalogue, getPodcastEngagement } from '@/lib/podcast-stats';
 import { StatCard } from '@/features/members/components/stat-card';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -56,16 +56,80 @@ export async function PodcastStats() {
           </Card>
         )}
 
-        <div className='grid grid-cols-1 gap-4 lg:grid-cols-3'>
-          <div className='lg:col-span-2'>
-            <ViewsAreaChart data={eng.viewsOverTime} />
-          </div>
+        {/* Reach + playback quality */}
+        <div className='mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+          <StatCard
+            title='Unikke lyttere'
+            value={eng.uniqueViewers != null ? nf(eng.uniqueViewers) : '—'}
+            subtitle={`Seneste ${eng.days} dage`}
+            icon={<IconUsers className='h-5 w-5' />}
+          />
+          <StatCard
+            title='Afspilninger pr. lytter'
+            value={eng.viewsPerViewer != null ? nf(eng.viewsPerViewer) : '—'}
+            subtitle='Gentagelsesgrad'
+            icon={<IconRepeat className='h-5 w-5' />}
+          />
+          <StatCard
+            title='Gns. opstartstid'
+            value={eng.avgStartupSec != null ? `${nf(eng.avgStartupSec)} s` : '—'}
+            subtitle='Tid til første frame'
+            icon={<IconBolt className='h-5 w-5' />}
+          />
+          <StatCard
+            title='Afspilningskvalitet'
+            icon={<IconActivity className='h-5 w-5' />}
+            rows={[
+              { label: 'Buffer-rate', value: eng.rebufferPct != null ? `${nf(eng.rebufferPct)} %` : '—' },
+              { label: 'Fejlrate', value: eng.failurePct != null ? `${nf(eng.failurePct)} %` : '—' }
+            ]}
+          />
+        </div>
+
+        <ViewsAreaChart data={eng.viewsOverTime} />
+
+        <div className='mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3'>
+          <SharePie
+            title='Platform'
+            description='Afspilninger på web vs. app'
+            data={eng.byPlatform.map((s) => ({ label: s.label, value: s.views }))}
+          />
+          <SharePie
+            title='Lydtype'
+            description='Faktiske afspilninger: audio vs. video'
+            data={eng.byContentType.map((s) => ({ label: s.label, value: s.views }))}
+          />
           <SharePie
             title='Medlem vs. gratis'
             description='Afspilninger fordelt på medlemskab'
-            data={eng.byMembership.map((m) => ({ label: m.label, value: m.views }))}
+            data={eng.byMembership.map((s) => ({ label: s.label, value: s.views }))}
           />
         </div>
+
+        <div className='mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2'>
+          <CountBar
+            title='Enheder'
+            description='Afspilninger pr. styresystem'
+            data={eng.byOs.map((s) => ({ label: s.label, count: s.views }))}
+            color='var(--chart-4)'
+          />
+          <CountBar
+            title='Geografi'
+            description='Afspilninger pr. land'
+            data={eng.byCountry.map((s) => ({ label: s.label, count: s.views }))}
+            color='var(--chart-5)'
+          />
+        </div>
+
+        {eng.bySeries.length > 0 && (
+          <div className='mt-4'>
+            <CountBar
+              title='Afspilninger pr. serie'
+              description='Mest afspillede serier i perioden'
+              data={eng.bySeries.map((s) => ({ label: s.label, count: s.views }))}
+            />
+          </div>
+        )}
 
         {/* Top episodes */}
         <Card className='@container/card mt-4'>

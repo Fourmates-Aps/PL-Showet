@@ -1,6 +1,6 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
-import { getBreakdown, getOverall, getViewsTimeseries, muxDataConfigured } from '@/lib/mux-data';
+import { getBreakdown, getMetricValue, getOverall, getViewsTimeseries, muxDataConfigured } from '@/lib/mux-data';
 
 // Server-only data layer for the Podcast Stats page. Called directly from the
 // server component — no HTTP self-call, so there is no host-header/cookie
@@ -135,6 +135,8 @@ export async function getPodcastCatalogue(): Promise<PodcastCatalogueResponse> {
 }
 
 // ── Engagement (Mux Data) ─────────────────────────────────
+type Slice = { label: string; views: number };
+
 export interface PodcastEngagementResponse {
   available: boolean;
   note?: string;
@@ -142,8 +144,18 @@ export interface PodcastEngagementResponse {
   totalViews: number;
   totalWatchHours: number;
   avgListenMinutes: number;
+  uniqueViewers: number | null;
+  viewsPerViewer: number | null;
+  avgStartupSec: number | null; // time-to-first-frame
+  rebufferPct: number | null; // % of time spent rebuffering
+  failurePct: number | null; // playback failure rate
   topEpisodes: { label: string; views: number; watchHours: number }[];
-  byMembership: { label: string; views: number }[];
+  byMembership: Slice[];
+  byPlatform: Slice[]; // web vs native
+  byOs: Slice[];
+  byCountry: Slice[];
+  byContentType: Slice[]; // Audio vs Video (actual plays)
+  bySeries: Slice[];
   viewsOverTime: { date: string; views: number }[];
 }
 
@@ -154,24 +166,65 @@ const emptyEngagement = (days: number, note?: string): PodcastEngagementResponse
   totalViews: 0,
   totalWatchHours: 0,
   avgListenMinutes: 0,
+  uniqueViewers: null,
+  viewsPerViewer: null,
+  avgStartupSec: null,
+  rebufferPct: null,
+  failurePct: null,
   topEpisodes: [],
   byMembership: [],
+  byPlatform: [],
+  byOs: [],
+  byCountry: [],
+  byContentType: [],
+  bySeries: [],
   viewsOverTime: []
 });
+
+const platformLabel = (p: string) =>
+  p === 'pl-showet-web' ? 'Web' : p === 'pl-showet-native' ? 'App' : p || '—';
+const membershipLabel = (m: string) => (m === 'member' ? 'Medlemmer' : m === 'free' ? 'Gratis' : m || '—');
 
 export async function getPodcastEngagement(days = 30): Promise<PodcastEngagementResponse> {
   const window = Math.min(90, Math.max(1, days || 30));
   if (!muxDataConfigured) return emptyEngagement(window, 'Mux-credentials mangler i admin-miljøet.');
 
   try {
-    const [overall, topEpisodes, membership, timeseries] = await Promise.all([
+    const [
+      overall,
+      uniqueViewers,
+      startupMs,
+      rebufferPct,
+      failurePct,
+      topEpisodes,
+      membership,
+      platform,
+      os,
+      country,
+      contentType,
+      series,
+      timeseries
+    ] = await Promise.all([
       getOverall(window),
+      getMetricValue('unique_viewers', window),
+      getMetricValue('video_startup_time', window),
+      getMetricValue('rebuffer_percentage', window),
+      getMetricValue('playback_failure_percentage', window),
       getBreakdown('video_title', window, 10),
       getBreakdown('custom_1', window, 5),
+      getBreakdown('player_name', window, 5),
+      getBreakdown('operating_system', window, 6),
+      getBreakdown('country', window, 8),
+      getBreakdown('video_content_type', window, 3),
+      getBreakdown('video_series', window, 8),
       getViewsTimeseries(window)
     ]);
 
     const toHours = (ms: number) => Math.round(ms / 360000) / 10;
+    const pct = (v: number | null) => (v == null ? null : Math.round(v * 1000) / 10); // fraction → %
+    const slice = (rows: { label: string; views: number }[], map?: (l: string) => string) =>
+      rows.map((r) => ({ label: map ? map(r.label) : r.label, views: r.views }));
+
     return {
       available: true,
       days: window,
@@ -179,15 +232,30 @@ export async function getPodcastEngagement(days = 30): Promise<PodcastEngagement
       totalWatchHours: toHours(overall.totalWatchTimeMs),
       avgListenMinutes:
         overall.totalViews > 0 ? Math.round(overall.totalWatchTimeMs / overall.totalViews / 6000) / 10 : 0,
+      uniqueViewers: uniqueViewers != null ? Math.round(uniqueViewers) : null,
+      viewsPerViewer:
+        uniqueViewers && uniqueViewers > 0 ? Math.round((overall.totalViews / uniqueViewers) * 10) / 10 : null,
+      avgStartupSec: startupMs != null ? Math.round(startupMs / 100) / 10 : null,
+      rebufferPct: pct(rebufferPct),
+      failurePct: pct(failurePct),
       topEpisodes: topEpisodes.map((e) => ({ label: e.label, views: e.views, watchHours: toHours(e.watchTimeMs) })),
-      byMembership: membership.map((m) => ({
-        label: m.label === 'member' ? 'Medlemmer' : m.label === 'free' ? 'Gratis' : m.label,
-        views: m.views
-      })),
+      byMembership: slice(membership, membershipLabel),
+      byPlatform: slice(platform, platformLabel),
+      byOs: slice(os),
+      byCountry: slice(country),
+      byContentType: slice(contentType),
+      bySeries: slice(series),
       viewsOverTime: timeseries
     };
   } catch (err) {
-    console.error('Mux Data fetch failed:', err);
-    return emptyEngagement(window, 'Ingen Mux Data endnu — afspillerne skal instrumenteres først.');
+    // Handled, not fatal — the page renders an empty state. Common causes: the
+    // Mux access token lacks "Mux Data" read permission, Mux Data isn't enabled
+    // on the plan, or the players aren't instrumented yet (no data collected).
+    console.warn('[podcast-stats] Mux Data unavailable:', err instanceof Error ? err.message : err);
+    const msg =
+      err instanceof Error && err.message.includes('401')
+        ? 'Mux-tokenet mangler “Mux Data”-adgang.'
+        : 'Ingen Mux Data endnu — afspillerne skal instrumenteres først.';
+    return emptyEngagement(window, msg);
   }
 }

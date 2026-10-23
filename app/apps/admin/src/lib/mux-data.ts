@@ -3,8 +3,10 @@
 // Mux Data must be enabled on the account AND the players must be instrumented
 // (mux-embed / mux-data-react-native-video) before any data appears here.
 
-const MUX_TOKEN_ID = process.env.MUX_TOKEN_ID;
-const MUX_TOKEN_SECRET = process.env.MUX_TOKEN_SECRET;
+// Dedicated Mux Data API access tokens (read-only reporting), falling back to
+// the Video API tokens if the Data-specific ones aren't set.
+const MUX_TOKEN_ID = process.env.MUX_DATA_TOKEN_ID || process.env.MUX_TOKEN_ID;
+const MUX_TOKEN_SECRET = process.env.MUX_DATA_TOKEN_SECRET || process.env.MUX_TOKEN_SECRET;
 const BASE = 'https://api.mux.com/data/v1';
 
 // Any valid metric id works for the overall/breakdown/timeseries calls — the
@@ -53,6 +55,13 @@ export async function getOverall(days: number) {
     totalViews: r.data.total_views ?? 0,
     totalWatchTimeMs: r.data.total_watch_time ?? 0
   };
+}
+
+/** The headline `value` of any metric (e.g. unique_viewers → count,
+ *  video_startup_time → ms, *_percentage → fraction). Null when unavailable. */
+export async function getMetricValue(metric: string, days: number): Promise<number | null> {
+  const r = await muxGet<{ data: { value: number | null } }>(`/metrics/${metric}/overall`, timeframe(days));
+  return r.data?.value ?? null;
 }
 
 export async function getBreakdown(groupBy: string, days: number, limit = 12) {

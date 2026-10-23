@@ -5,14 +5,20 @@ import { dimension } from "@/theme/dimension";
 import { motion } from "@/theme/motion";
 import { spacing } from "@/theme/spacing";
 import { BottomSheetModal } from "@gorhom/bottom-sheet";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, StyleProp, View, ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Orientation, { useDeviceOrientationChange } from "react-native-orientation-locker";
 import Animated, { interpolate, SharedValue, useDerivedValue, useSharedValue, withTiming } from "react-native-reanimated";
 import { StyleSheet } from "react-native-unistyles";
-import Video, { ResizeMode, VideoMetadata, ViewType } from "react-native-video";
+import { ResizeMode, VideoMetadata, ViewType } from "react-native-video";
 import { LinearGradient } from "expo-linear-gradient";
+import { useUserProfileId } from "@/api/profile";
+import { buildMuxData } from "./muxData";
+// Platform-split: MuxVideo.tsx wraps react-native-video with Mux Data on native;
+// MuxVideo.web.tsx is a plain passthrough (web uses mux-embed in the hook). This
+// keeps the native-only @mux SDK out of the web bundle.
+import { MuxVideo } from "./MuxVideo";
 import { Icon } from "../icon/Icon";
 import { Pressable } from "../Pressable";
 import { Row } from "../Row";
@@ -97,6 +103,15 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
   const isMember = useIsMember();
   const playback = resolvePlayback(media, { video: isVideo, token, entitled: isMember });
   const uri = playback.url;
+
+  /* Mux Data metadata for the current episode (membership-tagged via custom_1).
+     Memoised per episode so a re-render doesn't reset player_init_time. */
+  const viewerId = useUserProfileId();
+  const muxData = useMemo(
+    () => buildMuxData({ media, isMember, viewerId, playerName: "pl-showet-native" }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [media?.id, isVideo, isMember, viewerId],
+  );
 
   /* Playback failed and a fresh token didn't rescue it. Until now this was
      invisible — `onError` only wrote to the console, so a member saw a player
@@ -227,7 +242,7 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
           <>
             <Animated.View style={[styles.imageContainer, { opacity: imageOpacity }]}>
               {shouldDisplayVideo && (
-                <Video
+                <MuxVideo
                   ref={videoRef}
                   paused={true}
                   source={{ uri, metadata }}
@@ -241,6 +256,7 @@ export const MediaPlayer = ({ style, animatedPosition }: MediaPlayerProps) => {
                   ignoreSilentSwitch="ignore"
                   showNotificationControls={!isHighlight}
                   viewType={viewType}
+                  muxData={muxData}
                   {...playerProps}
                 />
               )}

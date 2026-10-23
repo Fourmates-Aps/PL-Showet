@@ -8,7 +8,10 @@ import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { isAppleSafari } from "@/utils/isAppleSafari";
 import { useIsMember } from "@/utils/useUserProfile";
+import { useUserProfileId } from "@/api/profile";
 import { showToast } from "@/components/Toast";
+import { buildMuxData } from "./muxData";
+import mux from "mux-embed";
 import Hls from "hls.js";
 import {
   IconChevronDown,
@@ -618,6 +621,7 @@ const WebPlayerBar = ({
   // slider also reflects the ↑/↓ keyboard shortcuts).
   const [volume, setVolume] = useState(1);
   const [muted, setMuted] = useState(false);
+  const viewerId = useUserProfileId();
   const hlsRef = useRef<Hls | null>(null);
   const readyFiredRef = useRef(false);
   // Outgoing {episode id, position} captured when a source is torn down, so a
@@ -782,6 +786,30 @@ const WebPlayerBar = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [media?.id, isVideo, src]);
+
+  /* Mux Data: one monitor per episode (keyed on media.id, not src) so token
+     refreshes and audio/video swaps don't inflate the view count. The <video>
+     element's own events feed views/watch-time; membership rides on custom_1.
+     No-op until EXPO_PUBLIC_MUX_DATA_ENV_KEY is set. */
+  useEffect(() => {
+    const el = mediaElementRef.current;
+    if (!el || !media) return;
+    const data = buildMuxData({ media, isMember, viewerId, playerName: "pl-showet-web" });
+    if (!data) return;
+    try {
+      mux.monitor(el, { debug: false, data });
+    } catch {
+      /* mux-embed failed to attach — playback is unaffected. */
+    }
+    return () => {
+      try {
+        mux.destroyMonitor(el);
+      } catch {
+        /* no-op */
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [media?.id]);
 
   /* Now-playing card for the OS (iOS lock screen / Control Center, Android
      notification). Without explicit metadata iOS falls back to the site's small
