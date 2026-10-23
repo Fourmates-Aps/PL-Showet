@@ -9,6 +9,7 @@ import { formatTime } from "@/utils/formatTime";
 import {
   IconArrowRight,
   IconBallFootball,
+  IconBrain,
   IconChartBar,
   IconChevronRight,
   IconCrown,
@@ -59,6 +60,7 @@ type Feature = { key: string; Icon: typeof IconTag; title: string; sub: string; 
 const FEATURES: Feature[] = [
   { key: "podcasts", Icon: IconHeadphones, title: "Podcasts", sub: "Lyt til afsnit & serier", href: "/podcasts" },
   { key: "fixtures", Icon: IconBallFootball, title: "Fixtures", sub: "Gæt resultater & vind", href: "/fixtures" },
+  { key: "quiz", Icon: IconBrain, title: "Quiz", sub: "Svar rigtigt & saml point", href: "/quiz" },
   { key: "stillingen", Icon: IconChartBar, title: "Stillingen", sub: "Se den samlede placering", href: "/fixtures/leaderboard" },
   { key: "venneligaer", Icon: IconUsers, title: "Venneligaer", sub: "Dyst mod dine venner", href: "/fixtures/league" },
   { key: "lykkehjul", Icon: IconGift, title: "Lodtrækninger", sub: "Ugentlige præmier", href: "/lykkehjul" },
@@ -161,7 +163,7 @@ export default function HomeCommandCenter() {
   const { data: rawItems = [], isLoading } = useContent();
   const { data: seasonId } = useFixturesActiveSeasonId();
   const { data: round } = useFixturesLatestRound();
-  const { data: stats } = useFixturesStats({ userId: profile?.id, seasonId });
+  const { data: stats } = useFixturesStats({ userId: profile?.id ?? null, seasonId });
   const { data: currentDraw } = useCurrentDraw();
   const { data: participantCount } = useParticipantCount();
 

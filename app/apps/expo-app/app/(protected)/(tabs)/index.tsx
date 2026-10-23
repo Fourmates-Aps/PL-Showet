@@ -1,54 +1,65 @@
 import { useCallback, useMemo, useState } from "react";
-// eslint-disable-next-line no-restricted-imports -- mirrors the web home screen, which styles RN primitives directly.
+// eslint-disable-next-line no-restricted-imports -- native command center mirrors the web home, which styles RN primitives directly.
 import { Image, Platform, Pressable, RefreshControl, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { Href, router } from "expo-router";
+import { router } from "expo-router";
 import {
   IconArrowRight,
+  IconBallFootball,
+  IconBrain,
+  IconChartBar,
   IconChevronRight,
-  IconCrown,
   IconGift,
+  IconHeadphones,
+  IconId,
   IconLock,
   IconPlane,
   IconPlayerPlayFilled,
+  IconShoppingBag,
   IconTag,
+  IconUsers,
 } from "@tabler/icons-react-native";
 import throttle from "lodash.throttle";
 import Constants from "expo-constants";
 import { useUpdates } from "expo-updates";
 import semver from "semver";
 import { useContent } from "@/api/content";
-import { useFixturesLatestRound, useFixturesMatchdays } from "@/api/fixtures";
+import { useCurrentDraw, useParticipantCount } from "@/api/draws";
+import { useFixturesActiveSeasonId, useFixturesLatestRound, useFixturesMatchdays, useFixturesStats } from "@/api/fixtures";
 import { useProfile, useUserProfile, useUserProfileId } from "@/api/profile";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useConfig } from "@/utils/useConfig";
 import { openStoreUrl } from "@/utils/openStoreUrl";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
+import { BrandedLoader } from "@/components/BrandedLoader";
 import { Button } from "@/components/Button";
 import { Message } from "@/components/Message";
 import { MembershipCard } from "@/components/member/MembershipCard";
 import { Text as ThemedText } from "@/components/text/Text";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { formatTime } from "@/utils/formatTime";
-import { webAsset } from "@/utils/webAsset";
-import { antonLineBox } from "@/utils/antonLineBox";
 import { episodeImage } from "@/utils/muxImage";
 
 /**
- * The signed-in home screen, matching plshowet.dk's mobile home: a greeting, the
- * digital membership card (or a locked stand-in), the shortcut cards, then the
- * latest episodes.
+ * The signed-in home screen — the native twin of the web "daily command center"
+ * (`index.web.tsx`): a greeting, the membership card / join CTA, a live KPI row,
+ * the Fixtures + Lodtrækning modules, every feature, then podcasts (secondary).
  *
- * Pull-to-refresh is kept from the previous native home. The website has no
- * equivalent, but removing a gesture people already use would be a loss rather
- * than a match.
+ * Four things carry over from the previous native home because they have no web
+ * counterpart and dropping them would be a regression, not a match:
+ *   • the update banner (OTA restart notice + the store prompt from
+ *     `config.minimumRecommendedVersion`),
+ *   • pull-to-refresh,
+ *   • the fetch-failure retry state,
+ *   • the Fixtures cache prefetch.
+ * All four are invisible in the happy path, so the screen reads like the site.
  *
- * Three things carry over from the old native home because they have no web
- * counterpart at all, and dropping them would be a regression rather than a
- * match: the update banner (OTA restart notice + the store prompt driven by
- * `config.minimumRecommendedVersion`), the fetch-failure retry state, and the
- * Fixtures cache prefetch. All three are invisible in the happy path, so the
- * screen still renders exactly like the site.
+ * Two native-specific choices differ from the web file on purpose:
+ *   • Members keep the full `MembershipCard` (tap → player profile) in place of
+ *     the web's slim "membership strip" — the site has no such component.
+ *   • Tapping an episode loads it into the dock (`mediaPlayer.load`) rather than
+ *     routing to `/episode/[id]`: the sheet lives in the signed-in shell, so
+ *     leaving the shell would hide playback.
  */
 
 const REFRESH_INTERVAL = __DEV__ ? 1000 : 10000; /* 10 seconds, 1 for dev */
@@ -57,108 +68,126 @@ const REFRESH_INTERVAL = __DEV__ ? 1000 : 10000; /* 10 seconds, 1 for dev */
 const isEpisode = (item: TimelineContent): item is Episode => "playback_id" in item && !("episodes" in item);
 const isCollection = (item: TimelineContent): item is Collection => "episodes" in item;
 
-const getThumbnail = (item: Episode): string => episodeImage(item, { time: 0, ext: "png" }) ?? "";
+const episodeThumb = (ep?: Episode): string => (ep ? (episodeImage(ep, { time: 0, ext: "png" }) ?? "") : "");
 
-const getDate = (item: Episode): string | null => {
-  if (!item.created_at) return null;
-  return new Date(item.created_at).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
+const episodeDate = (iso?: string): string => (iso ? new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short" }) : "");
+
+const nextDrawLabel = (drawTime?: string): string =>
+  drawTime ? new Date(drawTime).toLocaleDateString("da-DK", { weekday: "short", day: "numeric", month: "short" }) : "Snart";
+
+const recentEpisodes = (items: TimelineContent[]): Episode[] => {
+  const flat: Episode[] = [];
+  const seen = new Set<number>();
+  for (const item of items) {
+    if (isCollection(item)) {
+      for (const ep of item.episodes) {
+        if (seen.has(ep.id)) continue;
+        seen.add(ep.id);
+        flat.push(ep);
+      }
+    } else if (isEpisode(item) && !seen.has(item.id)) {
+      seen.add(item.id);
+      flat.push(item);
+    }
+  }
+  return flat.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
 };
 
-// ── Shortcut tiles (shared by member/non-member) ─────
-// Members get three tiles so the column fills the height of the membership card
-// beside it; guests get the two paywall teasers.
-type Shortcut = { key: string; Icon: typeof IconTag; title: string; sub: string; href: Href };
+// ── Feature catalogue ─────────────────────────────────────
+type Feature = { key: string; Icon: typeof IconTag; title: string; sub: string; href: string };
 
-const MEMBER_SHORTCUTS: Shortcut[] = [
-  { key: "rabat", Icon: IconTag, title: "Rabatkoder", sub: "Se dine eksklusive medlemsrabatter", href: "/rabatkoder" },
-  {
-    key: "lykke",
-    Icon: IconGift,
-    title: "Ugentlig lodtrækninger",
-    sub: "Vær automatisk med i den ugentlige lodtrækning om fede præmier",
-    href: "/lykkehjul",
-  },
-  { key: "rejser", Icon: IconPlane, title: "Rejser", sub: "Book rejser til eksklusiv medlemspris", href: "/rejser" },
+const FEATURES: Feature[] = [
+  { key: "podcasts", Icon: IconHeadphones, title: "Podcasts", sub: "Lyt til afsnit & serier", href: "/podcasts" },
+  { key: "fixtures", Icon: IconBallFootball, title: "Fixtures", sub: "Gæt resultater & vind", href: "/fixtures" },
+  { key: "quiz", Icon: IconBrain, title: "Quiz", sub: "Svar rigtigt & saml point", href: "/quiz" },
+  { key: "stillingen", Icon: IconChartBar, title: "Stillingen", sub: "Se den samlede placering", href: "/fixtures/leaderboard" },
+  { key: "venneligaer", Icon: IconUsers, title: "Venneligaer", sub: "Dyst mod dine venner", href: "/fixtures/league" },
+  { key: "lykkehjul", Icon: IconGift, title: "Lodtrækninger", sub: "Ugentlige præmier", href: "/lykkehjul" },
+  { key: "rabatkoder", Icon: IconTag, title: "Rabatkoder", sub: "Eksklusive medlemsrabatter", href: "/rabatkoder" },
+  { key: "rejser", Icon: IconPlane, title: "Rejser", sub: "Book til medlemspris", href: "/rejser" },
+  { key: "shop", Icon: IconShoppingBag, title: "Shop", sub: "Officiel merchandise", href: "/shop" },
+  { key: "medlemskort", Icon: IconId, title: "Medlemskort", sub: "Dit digitale kort", href: "/medlemskort" },
 ];
 
-const GUEST_SHORTCUTS: Shortcut[] = [
-  { key: "rabat", Icon: IconLock, title: "Rabatkoder", sub: "Bliv medlem for at få adgang til eksklusive rabatter", href: "/member" },
-  {
-    key: "lykke",
-    Icon: IconLock,
-    title: "Ugentlig lodtrækninger",
-    sub: "Bliv medlem og kom med i de ugentlige lodtrækninger om fede præmier",
-    href: "/lykkehjul",
-  },
-];
-
-const ActionCards = ({ isMember }: { isMember: boolean }) => (
-  <>
-    {(isMember ? MEMBER_SHORTCUTS : GUEST_SHORTCUTS).map(({ key, Icon, title, sub, href }) => (
-      <Pressable key={key} style={styles.actionCard} onPress={() => router.push(href)}>
-        <View style={styles.actionIconWrap}>
-          <Icon size={20} color={GOLD} />
-        </View>
-        <View style={styles.actionTextWrap}>
-          <Text style={styles.actionTitle}>{title}</Text>
-          <Text style={styles.actionSub}>{sub}</Text>
-        </View>
-        <IconChevronRight size={18} color={GOLD} />
+// ── Reusable blocks ───────────────────────────────────────
+const SectionHeader = ({ kicker, title, href }: { kicker: string; title: string; href?: string }) => (
+  <View style={styles.sectionHeaderRow}>
+    <View>
+      <Text style={styles.sectionKicker}>{kicker}</Text>
+      <Text style={styles.sectionTitle}>{title}</Text>
+    </View>
+    {!!href && (
+      <Pressable style={styles.seeAll} onPress={() => router.push(href as never)}>
+        <Text style={styles.seeAllText}>Se alle</Text>
+        <IconArrowRight size={14} color={GOLD} />
       </Pressable>
-    ))}
-  </>
+    )}
+  </View>
 );
 
-// ── Episode card ─────────────────────────────────────────
-const EpisodeCard = ({ item, onPlay, isMember }: { item: Episode; onPlay: (item: Episode) => void; isMember: boolean }) => {
-  const thumb = getThumbnail(item);
-  const dur = formatTime(item.duration);
-  const premium = item.premium;
-  const date = getDate(item);
-  const locked = premium && !isMember;
+const KpiTile = ({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: boolean }) => (
+  <View style={styles.kpi}>
+    <Text style={styles.kpiLabel}>{label}</Text>
+    <Text style={[styles.kpiValue, accent && styles.kpiValueAccent]} numberOfLines={1}>
+      {value}
+    </Text>
+    {!!sub && <Text style={styles.kpiSub}>{sub}</Text>}
+  </View>
+);
 
+const FeatureTile = ({ feature, badge }: { feature: Feature; badge?: string }) => (
+  <Pressable style={styles.feature} onPress={() => router.push(feature.href as never)}>
+    <View style={styles.featureIconWrap}>
+      <feature.Icon size={20} color={GOLD} />
+    </View>
+    <View style={styles.featureBody}>
+      <View style={styles.featureTitleRow}>
+        <Text style={styles.featureTitle}>{feature.title}</Text>
+        {!!badge && (
+          <View style={styles.featureBadge}>
+            <Text style={styles.featureBadgeText}>{badge}</Text>
+          </View>
+        )}
+      </View>
+      <Text style={styles.featureSub} numberOfLines={1}>
+        {feature.sub}
+      </Text>
+    </View>
+    <IconChevronRight size={18} color={GRAY} />
+  </Pressable>
+);
+
+// A phone never hovers, so the play affordance is shown statically rather than
+// on hover (the web file reveals it on hover).
+const EpisodeMini = ({ ep, isMember, onPlay }: { ep: Episode; isMember: boolean; onPlay: (ep: Episode) => void }) => {
+  const thumb = episodeThumb(ep);
+  const locked = !!ep.premium && !isMember;
   return (
-    <Pressable style={styles.card} onPress={() => onPlay(item)}>
-      <View style={styles.cardImageWrap}>
-        {!!thumb && <Image source={{ uri: thumb }} style={styles.cardImage} resizeMode="cover" />}
-        {premium && (
-          <View style={styles.premiumBadge}>
-            <IconCrown size={12} color={DARK} />
-            <Text style={styles.premiumBadgeText}>MEDLEMSINDHOLD</Text>
-          </View>
-        )}
+    <Pressable style={styles.mini} onPress={() => onPlay(ep)}>
+      <View style={styles.miniArt}>
+        {!!thumb && <Image source={{ uri: thumb }} style={styles.miniArtImg} resizeMode="cover" />}
         {locked && (
-          <View style={styles.lockBadge}>
-            <IconLock size={13} color={GOLD} />
+          <View style={styles.miniLock}>
+            <IconLock size={12} color={GOLD} />
           </View>
         )}
-        {!!dur && (
-          <View style={styles.durationPill}>
-            <Text style={styles.durationPillText}>{dur}</Text>
-          </View>
-        )}
-        {/* The web card reveals this on hover or when locked. A phone never
-            hovers, so on the site's mobile view only locked cards show it. */}
-        {locked && (
-          <View style={styles.cardPlay}>
-            <IconPlayerPlayFilled size={13} color={DARK} />
-          </View>
-        )}
+        <View style={styles.miniPlay}>
+          <IconPlayerPlayFilled size={12} color={DARK} />
+        </View>
       </View>
-      <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={1}>
-          {item.title}
-        </Text>
-        {!!date && <Text style={styles.cardMeta}>{date}</Text>}
-      </View>
+      <Text style={styles.miniTitle} numberOfLines={2}>
+        {ep.title}
+      </Text>
+      <Text style={styles.miniMeta}>
+        {episodeDate(ep.created_at)}
+        {ep.duration ? ` · ${formatTime(ep.duration)}` : ""}
+      </Text>
     </Pressable>
   );
 };
 
-/**
- * Was the list header on the old native home. Renders nothing unless there is an
- * update to announce, so the screen matches the site the rest of the time.
- */
+/** Renders nothing unless there is an update to announce, so the screen matches
+ *  the site the rest of the time. */
 const UpdateBanner = () => {
   const { isUpdatePending } = useUpdates();
   const { minimumRecommendedVersion } = useConfig();
@@ -173,7 +202,6 @@ const UpdateBanner = () => {
 
   const version = Constants.expoConfig?.version ?? "0.0.0";
   const shouldDisplayUpdate = minimumRecommendedVersion && semver.gt(minimumRecommendedVersion, version);
-
   if (!shouldDisplayUpdate) return null;
 
   return (
@@ -187,22 +215,26 @@ const UpdateBanner = () => {
   );
 };
 
+// ── Screen ────────────────────────────────────────────────
 export default function HomeScreen() {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
+
   const { data: rawItems = [], isLoading, isFetching, refetch, error } = useContent();
   const { data: profile } = useUserProfile();
-
+  const isMember = useIsMember();
   const mediaPlayer = useMediaPlayer();
 
   /* Prefetch — warms the caches the Fixtures section reads on open. */
   const userProfileId = useUserProfileId();
-  const { data: latestRound } = useFixturesLatestRound();
+  const { data: round } = useFixturesLatestRound();
+  const { data: seasonId } = useFixturesActiveSeasonId();
   useProfile(userProfileId);
-  useFixturesMatchdays({ roundNumber: latestRound?.number, seasonId: latestRound?.season_id, userId: userProfileId });
-  const { width } = useWindowDimensions();
-  const isDesktop = width >= 900;
-  // The shared check — a legacy (Frisbii) member has is_legacy_member=true but
-  // is_member=false, so `!!profile?.is_member` alone reads them as free.
-  const isMember = useIsMember();
+  useFixturesMatchdays({ roundNumber: round?.number, seasonId: round?.season_id, userId: userProfileId });
+
+  const { data: stats } = useFixturesStats({ userId: profile?.id ?? null, seasonId });
+  const { data: currentDraw } = useCurrentDraw();
+  const { data: participantCount } = useParticipantCount();
 
   const [refreshing, setRefreshing] = useState(false);
   const handleRefresh = useCallback(() => {
@@ -211,38 +243,20 @@ export default function HomeScreen() {
   }, [refetch]);
   const throttledRefresh = useMemo(() => throttle(handleRefresh, REFRESH_INTERVAL), [handleRefresh]);
 
-  // Flatten to individual episodes so each card carries its own premium flag — a
-  // collection card badges premium but plays its newest (often free) episode, so
-  // a non-member could reach premium content "in full".
-  const contentItems = useMemo(() => {
-    const flat: Episode[] = [];
-    const seen = new Set<number>();
-    for (const item of rawItems) {
-      if (isCollection(item)) {
-        for (const ep of item.episodes) {
-          if (seen.has(ep.id)) continue;
-          seen.add(ep.id);
-          flat.push(ep);
-        }
-      } else if (isEpisode(item) && !seen.has(item.id)) {
-        seen.add(item.id);
-        flat.push(item);
-      }
-    }
-    const sorted = flat.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
-    // Free users see the four newest PREMIUM episodes — a teaser to convert them;
-    // members get the latest episodes across the board.
-    if (!isMember) return sorted.filter((e) => e.premium).slice(0, 4);
-    return sorted.slice(0, 12);
-  }, [rawItems, isMember]);
+  const episodes = useMemo(() => recentEpisodes(rawItems), [rawItems]);
+  // Conversion lever: non-members see the newest PREMIUM episodes as locked
+  // teasers; members get the latest across the board.
+  const podcastRow = useMemo(() => (isMember ? episodes : episodes.filter((e) => e.premium)).slice(0, 8), [episodes, isMember]);
 
-  /* Playback is unchanged: the episode goes straight to the dock, exactly as the
-     old timeline cards did. (The web routes to /episode/[id] instead, because its
-     player is mounted globally; here the sheet lives in the signed-in shell, so
-     leaving the shell would hide it.) */
-  const handlePlay = (item: Episode) => mediaPlayer.load(item);
+  const handlePlay = (ep: Episode) => mediaPlayer.load(ep);
 
-  if (isLoading) return <View style={styles.page} />;
+  if (isLoading) {
+    return (
+      <View style={[styles.page, styles.loadingPage]}>
+        <BrandedLoader size={84} label="Henter dit overblik" />
+      </View>
+    );
+  }
 
   /* No web counterpart — the site just renders an empty feed. On a phone the
      fetch can fail for connectivity reasons, so the retry is kept. */
@@ -259,9 +273,33 @@ export default function HomeScreen() {
     );
   }
 
-  const displayName = profile?.public_name || profile?.full_name || "Medlem";
+  const latest = stats?.[0];
+  const roundNo = round?.number ?? latest?.round_number;
+  const totalPoints = latest?.total_points;
+  const overallRank = latest?.overall_rank;
+  const roundPoints = latest?.points;
+  const roundRank = latest?.rank;
+  const drawTime = currentDraw?.prize?.draw_time;
+
+  const displayName = profile?.public_name || profile?.full_name || "ven";
   const firstName = displayName.trim().split(/\s+/)[0] || displayName;
   const today = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+
+  // Members see their live stats; non-members see value-props that sell the app
+  // (never a row of empty dashes).
+  const kpis = isMember
+    ? [
+        { label: "Samlede point", value: totalPoints != null ? String(totalPoints) : "—", sub: "Fixtures", accent: true },
+        { label: "Placering", value: overallRank != null ? `#${overallRank}` : "—", sub: "Samlet" },
+        { label: "Aktiv runde", value: roundNo != null ? String(roundNo) : "—", sub: roundPoints != null ? `${roundPoints} point` : "Fixtures" },
+        { label: "Med i lodtrækning", value: participantCount != null ? String(participantCount) : "—", sub: "medlemmer" },
+      ]
+    : [
+        { label: "Podcasts", value: episodes.length ? `${episodes.length}+` : "Mange", sub: "afsnit & serier", accent: true },
+        { label: "Fixtures", value: "Gratis", sub: "gæt & vind" },
+        { label: "Lodtrækning", value: nextDrawLabel(drawTime), sub: "hver uge" },
+        { label: "I klubben", value: participantCount != null ? String(participantCount) : "—", sub: "medlemmer" },
+      ];
 
   return (
     <ScrollView
@@ -277,66 +315,149 @@ export default function HomeScreen() {
         <View style={styles.header}>
           <Text style={styles.eyebrow}>{today}</Text>
           <Text style={styles.h1}>Hej {firstName}</Text>
-          <Text style={styles.subtitle}>
-            {isMember
-              ? "Velkommen tilbage!\nHer er dit medlemskort og dine fordele."
-              : "Velkommen indenfor!\nSpil med i Fixtures & kig dig lidt omkring. Du kan også blive medlem og få adgang til det hele som PL-fan!"}
-          </Text>
         </View>
 
-        {/* ── Membership card + action cards ──────────────── */}
+        {/* ── Membership (members) / Join CTA (guests) ─── */}
         {isMember ? (
-          <View style={[styles.memberTop, isDesktop && styles.memberTopDesktop]}>
-            {/* The card opens your player profile — fixtures stats, followers and the
-                full membership card. The site has no such page, so the sidebar carries
-                no row for it; tapping your own card is the way in, and it adds nothing
-                to the layout the site does not have. */}
-            <Pressable
-              style={[styles.membershipCardWrap, isDesktop && styles.membershipCardWrapDesktop]}
-              onPress={() => router.push("/account")}
-              accessibilityRole="button"
-              accessibilityLabel="Se din profil"
-            >
-              {!!profile && <MembershipCard profile={profile} showQr={false} />}
-            </Pressable>
-            <View style={[styles.memberActions, isDesktop && styles.memberActionsDesktop]}>
-              <ActionCards isMember />
-            </View>
-          </View>
+          <Pressable
+            style={styles.membershipCardWrap}
+            onPress={() => router.push("/account")}
+            accessibilityRole="button"
+            accessibilityLabel="Se din profil"
+          >
+            {!!profile && <MembershipCard profile={profile} showQr={false} />}
+          </Pressable>
         ) : (
-          <View style={[styles.topGrid, isDesktop && styles.topGridDesktop]}>
-            <View style={styles.lockedCard}>
-              <Image source={{ uri: webAsset("/images/pllogo.png") }} style={styles.lockedWatermark} resizeMode="contain" />
-              <View style={styles.lockedIconWrap}>
-                <IconLock size={20} color={GOLD} />
+          <Pressable style={styles.joinCard} onPress={() => router.push("/member" as never)}>
+            <View style={styles.joinBody}>
+              <Text style={styles.joinKicker}>MEDLEMSKAB</Text>
+              <Text style={styles.joinTitle}>Få adgang til det hele</Text>
+              <Text style={styles.joinSub}>Alle afsnit, rabatter, rejser & ugentlige lodtrækninger.</Text>
+            </View>
+            <View style={styles.joinCtaWrap}>
+              <View style={styles.joinCta}>
+                <Text style={styles.joinCtaText}>Bliv medlem</Text>
               </View>
-              <Text style={styles.lockedTitle}>{"Her kunne dit\ndigitale medlemskort være."}</Text>
-              <Text style={styles.lockedSub}>{"Bliv medlem, aktivér dit medlemskort\n& få adgang til alle fordelene som medlem!"}</Text>
-              <Pressable style={styles.lockedCta} onPress={() => router.push("/member")}>
-                <Text style={styles.lockedCtaText}>Bliv medlem</Text>
-              </Pressable>
+              <Text style={styles.joinPrice}>fra 49 kr/md</Text>
             </View>
-
-            <View style={[styles.actionCol, isDesktop && styles.actionColDesktop]}>
-              <ActionCards isMember={false} />
-            </View>
-          </View>
+          </Pressable>
         )}
 
-        {/* ── Section: latest episodes ─────────────────── */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>{isMember ? "Seneste Afsnit" : "Seneste Medlemsindhold"}</Text>
-          <Pressable style={styles.seeAll} onPress={() => router.push("/podcasts")}>
-            <Text style={styles.seeAllText}>Se alle</Text>
-            <IconArrowRight size={14} color={GOLD} />
+        {/* ── KPI row ──────────────────────────────────── */}
+        <View style={styles.kpiRow}>
+          {kpis.map((k) => (
+            <KpiTile key={k.label} label={k.label} value={k.value} sub={k.sub} accent={k.accent} />
+          ))}
+        </View>
+
+        {/* ── Command-center modules ───────────────────── */}
+        <View style={styles.modules}>
+          <Pressable style={[styles.module, styles.moduleFeatured]} onPress={() => router.push("/fixtures" as never)}>
+            <View style={styles.moduleHead}>
+              <Text style={styles.moduleKicker}>DENNE UGE · FIXTURES</Text>
+              <IconArrowRight size={16} color={GOLD} />
+            </View>
+            <Text style={styles.moduleTitle}>{roundNo != null ? `Runde ${roundNo} er i gang` : "Fixtures-spillet"}</Text>
+            <Text style={styles.moduleSub}>
+              {roundRank != null && roundPoints != null
+                ? `Du har ${roundPoints} point i runden — placering #${roundRank}.`
+                : "Gæt resultaterne i denne runde og saml point."}
+            </Text>
+            <View style={styles.modulePills}>
+              <View style={styles.modulePill}>
+                <Text style={styles.modulePillValue}>{roundPoints ?? "—"}</Text>
+                <Text style={styles.modulePillLabel}>Rundepoint</Text>
+              </View>
+              <View style={styles.modulePill}>
+                <Text style={styles.modulePillValue}>{roundRank != null ? `#${roundRank}` : "—"}</Text>
+                <Text style={styles.modulePillLabel}>Rundeplacering</Text>
+              </View>
+            </View>
+            <View style={styles.moduleCta}>
+              <Text style={styles.moduleCtaText}>Spil runden</Text>
+            </View>
+          </Pressable>
+
+          <Pressable style={styles.module} onPress={() => router.push("/lykkehjul" as never)}>
+            <View style={styles.moduleHead}>
+              <Text style={styles.moduleKicker}>UGENTLIG · LODTRÆKNING</Text>
+              <IconArrowRight size={16} color={GOLD} />
+            </View>
+            <Text style={styles.moduleTitle} numberOfLines={2}>
+              {currentDraw?.prize?.title ?? "Ugentlig lodtrækning"}
+            </Text>
+            <Text style={styles.moduleSub}>
+              {isMember
+                ? `Du er automatisk med. Trækkes ${nextDrawLabel(drawTime)}.`
+                : `Bliv medlem og kom med. Trækkes ${nextDrawLabel(drawTime)}.`}
+            </Text>
+            <View style={styles.modulePills}>
+              <View style={styles.modulePill}>
+                <Text style={styles.modulePillValue}>{nextDrawLabel(drawTime)}</Text>
+                <Text style={styles.modulePillLabel}>Næste trækning</Text>
+              </View>
+              <View style={styles.modulePill}>
+                <Text style={styles.modulePillValue}>{participantCount ?? "—"}</Text>
+                <Text style={styles.modulePillLabel}>Deltagere</Text>
+              </View>
+            </View>
+            <View style={styles.moduleCta}>
+              <Text style={styles.moduleCtaText}>Se lodtrækning</Text>
+            </View>
           </Pressable>
         </View>
 
-        <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
-          {contentItems.map((ep) => (
-            <EpisodeCard key={`ep-${ep.id}`} item={ep} onPlay={handlePlay} isMember={isMember} />
-          ))}
+        {/* ── All features ─────────────────────────────── */}
+        <View style={styles.section}>
+          <SectionHeader kicker="UDFORSK" title="Alle funktioner" />
+          <View style={styles.featureGrid}>
+            {FEATURES.map((f) => (
+              <FeatureTile
+                key={f.key}
+                feature={f}
+                badge={
+                  f.key === "stillingen" && overallRank != null
+                    ? `#${overallRank}`
+                    : f.key === "fixtures" && roundNo != null
+                      ? `Runde ${roundNo}`
+                      : f.key === "lykkehjul"
+                        ? nextDrawLabel(drawTime)
+                        : undefined
+                }
+              />
+            ))}
+          </View>
         </View>
+
+        {/* ── Podcasts (secondary) ─────────────────────── */}
+        {podcastRow.length > 0 && (
+          <View style={styles.section}>
+            <SectionHeader
+              kicker={isMember ? "PODCAST" : "MEDLEMSINDHOLD"}
+              title={isMember ? "Seneste afsnit" : "Seneste medlemsindhold"}
+              href={isMember ? "/podcasts" : "/member"}
+            />
+            {!isMember && <Text style={styles.podcastHint}>Afspil de fulde afsnit med et medlemskab.</Text>}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel} style={styles.carouselScroll}>
+              {podcastRow.map((ep) => (
+                <EpisodeMini key={`mini-${ep.id}`} ep={ep} isMember={isMember} onPlay={handlePlay} />
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* ── Upgrade strip (guests) ───────────────────── */}
+        {!isMember && (
+          <View style={styles.upgradeStrip}>
+            <View style={styles.upgradeBody}>
+              <Text style={styles.upgradeTitle}>Få adgang til det hele</Text>
+              <Text style={styles.upgradeSub}>Afsnit, rabatter, rejser & ugentlige lodtrækninger — fra 49 kr/md.</Text>
+            </View>
+            <Pressable style={styles.upgradeCta} onPress={() => router.push("/member" as never)}>
+              <Text style={styles.upgradeCtaText}>Bliv medlem</Text>
+            </Pressable>
+          </View>
+        )}
       </View>
     </ScrollView>
   );
@@ -344,331 +465,184 @@ export default function HomeScreen() {
 
 // ── Styles ────────────────────────────────────────────────
 const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
+const PANEL = "#171320";
+const PANEL_HI = "#1E1829";
+const GOLD = "#E8C65A";
+const GRAY = "#9A93A6";
+const CLOUD = "#F5F3F8";
+const BORDER = "rgba(255,255,255,0.07)";
 
 const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    backgroundColor: DARK,
-  },
-  pageContent: {
-    flexGrow: 1,
-    paddingBottom: 80,
-  },
-  inner: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
-  },
-  banner: {
-    marginTop: 16,
-  },
-  errorScreen: {
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 16,
-    paddingHorizontal: 24,
-  },
-  innerDesktop: {
-    paddingHorizontal: 40,
-    paddingTop: 32,
-  },
+  page: { flex: 1, backgroundColor: DARK },
+  loadingPage: { alignItems: "center", justifyContent: "center", minHeight: 400 },
+  pageContent: { flexGrow: 1, paddingBottom: 96 },
+  inner: { paddingHorizontal: 20, paddingTop: 24, gap: 32 },
+  innerDesktop: { paddingHorizontal: 40, paddingTop: 32, maxWidth: 1200, width: "100%", alignSelf: "center" },
+  banner: { marginTop: 16, marginHorizontal: 20 },
+  errorScreen: { justifyContent: "center", alignItems: "center", gap: 16, paddingHorizontal: 24 },
 
-  // ── Header ───────────────────────────────────────────────
-  header: {
-    marginBottom: 40,
-  },
-  eyebrow: {
-    fontFamily: "InterSemiBold",
-    fontSize: 11,
-    letterSpacing: 1.5,
-    color: GOLD,
-    marginBottom: 4,
-  },
-  h1: {
-    fontFamily: "Anton",
-    fontSize: 34,
-    color: CLOUD,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: "Inter",
-    fontSize: 14,
-    color: GRAY,
-  },
+  // Header
+  header: { gap: 4 },
+  eyebrow: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.4, color: GOLD },
+  h1: { fontFamily: "Anton", fontSize: 30, color: CLOUD },
 
-  // ── Top grid: membership card + action cards ──────────────
-  topGrid: {
-    flexDirection: "column",
-    gap: 24,
-    marginBottom: 48,
-  },
-  topGridDesktop: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 24,
-  },
+  // Section header
+  section: { gap: 16 },
+  sectionHeaderRow: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 },
+  sectionKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD, marginBottom: 4 },
+  sectionTitle: { fontFamily: "Anton", fontSize: 20, letterSpacing: 0.4, color: CLOUD },
+  seeAll: { flexDirection: "row", alignItems: "center", gap: 6 },
+  seeAllText: { fontFamily: "InterSemiBold", fontSize: 12, color: GOLD },
 
-  // ── Member top: embedded membership card + shortcuts ─────
-  memberTop: {
-    flexDirection: "column",
-    gap: 24,
-    marginBottom: 48,
-  },
-  memberTopDesktop: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 28,
-  },
-  membershipCardWrap: {
-    width: "100%",
-    alignItems: "center",
-  },
-  membershipCardWrapDesktop: {
-    width: 340,
-    flexShrink: 0,
-    alignItems: "stretch",
-    justifyContent: "center",
-  },
-  memberActions: {
+  // Membership card (members)
+  membershipCardWrap: { width: "100%", alignItems: "center" },
+
+  // Join CTA (guests)
+  joinCard: {
     flexDirection: "column",
     gap: 16,
-  },
-  memberActionsDesktop: {
-    flex: 1,
-    justifyContent: "space-between",
-    gap: 16,
-  },
-
-  // ── Locked (non-member) membership card ───────────────────
-  lockedCard: {
-    position: "relative",
-    borderRadius: 18,
-    padding: 36,
-    minHeight: 268,
-    justifyContent: "center",
-    overflow: "hidden",
+    backgroundColor: "rgba(232,198,90,0.07)",
     borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#16101f",
-    gap: 8,
-  },
-  lockedWatermark: {
-    position: "absolute",
-    right: -60,
-    top: -40,
-    width: 260,
-    height: 260,
-    opacity: 0.05,
-  },
-  lockedIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: "rgba(242,201,76,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  lockedTitle: {
-    fontFamily: "Anton",
-    fontSize: 22,
-    lineHeight: 28,
-    ...antonLineBox(22, 28, 10),
-    color: CLOUD,
-  },
-  lockedSub: {
-    fontFamily: "Inter",
-    fontSize: 13.5,
-    lineHeight: 21,
-    color: GRAY,
-    marginBottom: 22,
-    maxWidth: 380,
-  },
-  lockedCta: {
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    borderColor: GOLD,
-    borderRadius: 24,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  lockedCtaText: {
-    fontFamily: "InterSemiBold",
-    fontSize: 13,
-    color: GOLD,
-    letterSpacing: 0.5,
-  },
-
-  actionCol: {
-    flexDirection: "column",
-    gap: 16,
-  },
-  actionColDesktop: {
-    flex: 1,
-  },
-  actionCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    backgroundColor: PANEL,
+    borderColor: "rgba(232,198,90,0.32)",
     borderRadius: 16,
     padding: 20,
   },
-  actionIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
+  joinBody: { flexShrink: 1, gap: 4 },
+  joinKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD },
+  joinTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD },
+  joinSub: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: GRAY },
+  joinCtaWrap: { alignItems: "flex-start", gap: 6 },
+  joinCta: { backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 24, paddingVertical: 13 },
+  joinCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.4, color: DARK },
+  joinPrice: { fontFamily: "Inter", fontSize: 11, color: GRAY },
+
+  // KPI row (two columns at phone width)
+  kpiRow: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  kpi: {
+    flexGrow: 1,
+    flexBasis: "45%",
+    minWidth: 140,
+    backgroundColor: PANEL,
     borderWidth: 1,
     borderColor: BORDER,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionTextWrap: {
-    flex: 1,
-  },
-  actionTitle: {
-    fontFamily: "InterSemiBold",
-    fontSize: 15,
-    color: CLOUD,
-    marginBottom: 2,
-  },
-  actionSub: {
-    fontFamily: "Inter",
-    fontSize: 12,
-    color: GRAY,
-  },
-
-  // ── Section header ───────────────────────────────────────
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 22,
-  },
-  sectionTitle: {
-    fontFamily: "Anton",
-    fontSize: 20,
-    letterSpacing: 0.5,
-    color: CLOUD,
-  },
-  seeAll: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 7,
-  },
-  seeAllText: {
-    fontFamily: "InterSemiBold",
-    fontSize: 12,
-    color: GOLD,
-  },
-
-  // ── Grid ─────────────────────────────────────────────────
-  // Single stretched column so cards fill the width, as on the site's phone view.
-  grid: {
-    flexDirection: "column",
-    gap: 16,
-  },
-  gridDesktop: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 24,
-  },
-
-  // ── Card ─────────────────────────────────────────────────
-  card: {
-    backgroundColor: PANEL,
-    borderRadius: 12,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  cardImageWrap: {
-    position: "relative",
-    overflow: "hidden",
-    /* The web file declares `height: 150` but then overrides it in a `_web` block
-       with `aspectRatio: 16/10; height: auto`. `_web` blocks are not
-       breakpoint-scoped, so the browser uses the ratio at phone width too —
-       150px would render these cards noticeably shorter than on the site. */
-    width: "100%",
-    aspectRatio: 16 / 10,
-  },
-  cardImage: {
-    width: "100%",
-    height: "100%",
-  },
-  premiumBadge: {
-    position: "absolute",
-    top: 10,
-    left: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    backgroundColor: GOLD,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 6,
-  },
-  premiumBadgeText: {
-    fontFamily: "Anton",
-    fontSize: 10,
-    color: DARK,
-    letterSpacing: 0.7,
-  },
-  lockBadge: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "rgba(14,10,22,0.85)",
-    borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  durationPill: {
-    position: "absolute",
-    bottom: 10,
-    right: 10,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  durationPillText: {
-    fontFamily: "InterSemiBold",
-    fontSize: 10,
-    color: CLOUD,
-  },
-  cardPlay: {
-    position: "absolute",
-    bottom: 10,
-    left: 10,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: CLOUD,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  cardBody: {
+    borderRadius: 14,
     padding: 16,
   },
-  cardTitle: {
-    fontFamily: "InterSemiBold",
-    fontSize: 15,
-    color: CLOUD,
+  kpiLabel: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 0.6, color: GRAY, marginBottom: 8 },
+  kpiValue: { fontFamily: "Anton", fontSize: 26, color: CLOUD },
+  kpiValueAccent: { color: GOLD },
+  kpiSub: { fontFamily: "Inter", fontSize: 11, color: GRAY, marginTop: 2 },
+
+  // Modules
+  modules: { flexDirection: "column", gap: 16 },
+  module: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 16, padding: 20, gap: 12 },
+  moduleFeatured: { borderColor: "rgba(232,198,90,0.4)", backgroundColor: "#1B1426" },
+  moduleHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  moduleKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.2, color: GOLD },
+  moduleTitle: { fontFamily: "Anton", fontSize: 19, color: CLOUD },
+  moduleSub: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: GRAY },
+  modulePills: { flexDirection: "row", gap: 10 },
+  modulePill: { flex: 1, backgroundColor: PANEL_HI, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 12 },
+  modulePillValue: { fontFamily: "Anton", fontSize: 17, color: GOLD },
+  modulePillLabel: { fontFamily: "Inter", fontSize: 10, letterSpacing: 0.4, color: GRAY, marginTop: 2 },
+  moduleCta: {
+    alignSelf: "flex-start",
+    borderWidth: 1,
+    borderColor: "rgba(232,198,90,0.4)",
+    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    marginTop: 2,
   },
-  cardMeta: {
-    fontFamily: "Inter",
-    fontSize: 11,
-    color: GRAY,
-    marginTop: 4,
+  moduleCtaText: { fontFamily: "InterSemiBold", fontSize: 12, color: GOLD, letterSpacing: 0.4 },
+
+  // Feature grid (single column on phone)
+  featureGrid: { flexDirection: "column", gap: 12 },
+  feature: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 14,
+    padding: 16,
   },
+  featureIconWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 11,
+    backgroundColor: "rgba(232,198,90,0.1)",
+    borderWidth: 1,
+    borderColor: "rgba(232,198,90,0.22)",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  featureBody: { flex: 1 },
+  featureTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  featureTitle: { fontFamily: "InterSemiBold", fontSize: 15, color: CLOUD },
+  featureBadge: { backgroundColor: "rgba(232,198,90,0.14)", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
+  featureBadgeText: { fontFamily: "InterSemiBold", fontSize: 10, color: GOLD, letterSpacing: 0.3 },
+  featureSub: { fontFamily: "Inter", fontSize: 12, color: GRAY, marginTop: 2 },
+
+  // Podcast carousel
+  carouselScroll: { marginHorizontal: -4 },
+  carousel: { gap: 14, paddingHorizontal: 4, paddingVertical: 2 },
+  podcastHint: { fontFamily: "Inter", fontSize: 12.5, color: GRAY, marginTop: -6 },
+  mini: { width: 168 },
+  miniArt: {
+    width: "100%",
+    height: 104,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: PANEL_HI,
+    borderWidth: 1,
+    borderColor: BORDER,
+    position: "relative",
+    marginBottom: 10,
+  },
+  miniArtImg: { width: "100%", height: "100%" },
+  miniLock: {
+    position: "absolute",
+    top: 8,
+    right: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "rgba(14,10,22,0.85)",
+    borderWidth: 1,
+    borderColor: "rgba(232,198,90,0.4)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  miniPlay: {
+    position: "absolute",
+    bottom: 8,
+    left: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: GOLD,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  miniTitle: { fontFamily: "InterSemiBold", fontSize: 13.5, lineHeight: 18, color: CLOUD },
+  miniMeta: { fontFamily: "Inter", fontSize: 11, color: GRAY, marginTop: 4 },
+
+  // Upgrade strip (guests)
+  upgradeStrip: {
+    flexDirection: "column",
+    gap: 14,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: "rgba(232,198,90,0.28)",
+    borderRadius: 16,
+    padding: 20,
+  },
+  upgradeBody: { flexShrink: 1 },
+  upgradeTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, marginBottom: 4 },
+  upgradeSub: { fontFamily: "Inter", fontSize: 13, lineHeight: 20, color: GRAY },
+  upgradeCta: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 999, paddingHorizontal: 22, paddingVertical: 12 },
+  upgradeCtaText: { fontFamily: "Anton", fontSize: 13, letterSpacing: 0.4, color: DARK },
 });
