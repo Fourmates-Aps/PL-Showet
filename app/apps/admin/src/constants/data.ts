@@ -30,6 +30,14 @@ export const navItems: NavItem[] = [
     items: [] // No child items
   },
   {
+    title: 'Podcast Stats',
+    url: '/dashboard/content/stats',
+    icon: 'headphones',
+    shortcut: ['n', 'a'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Podcast Categories',
     url: '/dashboard/content/categories',
     icon: 'media',
