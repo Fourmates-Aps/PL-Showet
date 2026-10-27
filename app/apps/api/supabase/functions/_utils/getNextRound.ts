@@ -49,7 +49,7 @@ export const getNextRound = async ({ latestRound, season, tournament }: GetNextR
   const startDate = incrementDateByDays(currentDate, 1);
   const endDate = incrementDateByDays(currentDate, interval * depth);
 
-  const matches = await fetchMatchesByDateRange({ startDate, endDate });
+  const matches = await fetchMatchesByDateRange({ startDate, endDate, seasonSportmonksId: season.sportmonks_id });
 
   const numberOfMatches = matches.length;
 
