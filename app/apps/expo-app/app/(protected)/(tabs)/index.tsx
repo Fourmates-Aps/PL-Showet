@@ -328,19 +328,17 @@ export default function HomeScreen() {
             {!!profile && <MembershipCard profile={profile} showQr={false} />}
           </Pressable>
         ) : (
-          <Pressable style={styles.joinCard} onPress={() => router.push("/member" as never)}>
+          /* IAP disabled: was a Pressable to /member carrying a "Bliv medlem"
+             button and "fra 49 kr/md". The card stays, so a guest still sees what
+             membership covers, but it no longer sells: no price, no join CTA and
+             no route to the purchase screen. */
+          <View style={styles.joinCard}>
             <View style={styles.joinBody}>
               <Text style={styles.joinKicker}>MEDLEMSKAB</Text>
               <Text style={styles.joinTitle}>Få adgang til det hele</Text>
               <Text style={styles.joinSub}>Alle afsnit, rabatter, rejser & ugentlige lodtrækninger.</Text>
             </View>
-            <View style={styles.joinCtaWrap}>
-              <View style={styles.joinCta}>
-                <Text style={styles.joinCtaText}>Bliv medlem</Text>
-              </View>
-              <Text style={styles.joinPrice}>fra 49 kr/md</Text>
-            </View>
-          </Pressable>
+          </View>
         )}
 
         {/* ── KPI row ──────────────────────────────────── */}
@@ -386,10 +384,12 @@ export default function HomeScreen() {
             <Text style={styles.moduleTitle} numberOfLines={2}>
               {currentDraw?.prize?.title ?? "Ugentlig lodtrækning"}
             </Text>
+            {/* IAP disabled: the guest line read "Bliv medlem og kom med." It now
+                states the fact without prompting a purchase. */}
             <Text style={styles.moduleSub}>
               {isMember
                 ? `Du er automatisk med. Trækkes ${nextDrawLabel(drawTime)}.`
-                : `Bliv medlem og kom med. Trækkes ${nextDrawLabel(drawTime)}.`}
+                : `Kun for medlemmer. Trækkes ${nextDrawLabel(drawTime)}.`}
             </Text>
             <View style={styles.modulePills}>
               <View style={styles.modulePill}>
@@ -446,8 +446,11 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* ── Upgrade strip (guests) ───────────────────── */}
-        {!isMember && (
+        {/* IAP disabled: the guest upgrade strip is commented out whole. It was a
+            pure sales unit - "fra 49 kr/md" and a "Bliv medlem" button - and this
+            app ships no pricing or join CTA on any screen. The podcast row above
+            already marks member-only episodes as locked. */}
+        {/* {!isMember && (
           <View style={styles.upgradeStrip}>
             <View style={styles.upgradeBody}>
               <Text style={styles.upgradeTitle}>Få adgang til det hele</Text>
@@ -457,7 +460,7 @@ export default function HomeScreen() {
               <Text style={styles.upgradeCtaText}>Bliv medlem</Text>
             </Pressable>
           </View>
-        )}
+        )} */}
       </View>
     </ScrollView>
   );
