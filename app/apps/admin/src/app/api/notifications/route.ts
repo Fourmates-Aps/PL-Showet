@@ -74,7 +74,11 @@ export async function POST(request: NextRequest) {
     // Validate request body
     const { z } = await import('zod');
     const schema = z.object({
-      type: z.union([z.literal('new_episode'), z.literal('promotional')]),
+      // Optional: omit to broadcast to everyone in the audience regardless of
+      // their notification-preference toggles.
+      type: z.union([z.literal('new_episode'), z.literal('promotional')]).optional(),
+      // Membership audience: everyone, paying members, or free users.
+      audience: z.union([z.literal('all'), z.literal('paid'), z.literal('free')]).optional().default('all'),
       title: z.string().min(1, 'Title is required').max(25, 'Max 25 characters'),
       body: z.string().min(1, 'Body is required').max(120, 'Max 120 characters'),
       data: z.record(z.string(), z.any()).optional().default({}),

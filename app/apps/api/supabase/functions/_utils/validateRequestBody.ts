@@ -84,7 +84,11 @@ export type ValidateRequestResponse = ReturnType<typeof validateRequestBody>;
 
 export const sendCustomNotificationParamsSchema = z.object({
   club: publicClubSchema.optional(),
-  type: z.union([z.literal("new_episode"), z.literal("promotional")]),
+  // Optional: omit to broadcast to everyone in the audience regardless of their
+  // notification-preference toggles (the "every user" option).
+  type: z.union([z.literal("new_episode"), z.literal("promotional")]).optional(),
+  // Membership audience filter: everyone, paying members, or free users.
+  audience: z.union([z.literal("all"), z.literal("paid"), z.literal("free")]).optional().default("all"),
   title: z.string(),
   body: z.string(),
   data: z.record(z.string(), z.any()).optional(),

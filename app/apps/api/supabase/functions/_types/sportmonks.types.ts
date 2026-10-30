@@ -21,18 +21,25 @@ const SportmonksMatchStateSchema = z.enum({
   WALKOVER: 14,
 });
 
+// Only `short_code` and `meta.location` are consumed (see getParticipants). The
+// rest is decorative Sportmonks metadata the app never reads — and Sportmonks
+// returns null for several of these on some clubs (e.g. `founded`/`venue_id` on
+// newly promoted teams). Requiring them as non-null made one null field reject
+// the ENTIRE response, so `parseMatches` threw and round generation (and the
+// match-state `update` function) aborted every run. Keep the consumed fields
+// strict; make everything else nullish so unused metadata can never abort a run.
 export const SportmonksMatchParticipantsSchema = z.object({
-  sport_id: z.number(),
-  country_id: z.number(),
-  venue_id: z.number(),
-  gender: z.string(),
-  name: z.string(),
+  sport_id: z.number().nullish(),
+  country_id: z.number().nullish(),
+  venue_id: z.number().nullish(),
+  gender: z.string().nullish(),
+  name: z.string().nullish(),
   short_code: z.string().nullable(),
-  image_path: z.string(),
-  founded: z.number(),
-  type: z.string(),
-  placeholder: z.boolean(),
-  last_played_at: z.string(),
+  image_path: z.string().nullish(),
+  founded: z.number().nullish(),
+  type: z.string().nullish(),
+  placeholder: z.boolean().nullish(),
+  last_played_at: z.string().nullish(),
   meta: z.object({
     location: z.string(),
   }),
