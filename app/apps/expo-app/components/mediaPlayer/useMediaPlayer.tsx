@@ -7,6 +7,7 @@ import { track } from "@/tracking";
 import { isAndroid, isIOS } from "@/utils/isIOS";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { useIsMember } from "@/utils/useUserProfile";
+import { resumePositionFor } from "@/utils/playbackPosition";
 import { wait } from "@/utils/wait";
 import { BottomSheetMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { createContext, RefObject, useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -15,6 +16,7 @@ import {
   OnAudioFocusChangedData,
   OnBufferData,
   OnExternalPlaybackChangeData,
+  OnLoadData,
   OnPictureInPictureStatusChangedData,
   OnPlaybackStateChangedData,
   OnProgressData,
@@ -372,7 +374,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     setIsLoading(shouldPlayOnLoadRef.current);
   };
 
-  const onLoad = () => {
+  const onLoad = (data?: OnLoadData) => {
     const state = store.getState() as RootState;
     const { id } = state.mediaPlayer.media ?? {};
 
@@ -380,9 +382,14 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
     setIsLoading(false);
 
-    const time = state.mediaPlayer.currentTime[id];
+    /* Pick up where this episode was left. `resumePositionFor` returns null for
+       a position not worth returning to — barely started, or so near the end
+       that the episode counts as finished — and the player then starts at 0.
+       The duration only arrives with this event, which is why the check lives
+       here rather than in `load`. */
+    const resumeAt = resumePositionFor(state.mediaPlayer.currentTime[id], data?.duration);
 
-    seek(time);
+    if (resumeAt !== null) seek(resumeAt);
 
     if (shouldPlayOnLoadRef?.current || isPlaying) {
       play();

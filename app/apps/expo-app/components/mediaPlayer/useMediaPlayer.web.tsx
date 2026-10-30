@@ -7,6 +7,7 @@ import { requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { isAppleSafari } from "@/utils/isAppleSafari";
+import { resumePositionFor } from "@/utils/playbackPosition";
 import { useIsMember } from "@/utils/useUserProfile";
 import { useUserProfileId } from "@/api/profile";
 import { showToast } from "@/components/Toast";
@@ -528,9 +529,16 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
           // fresh load falls back to the persisted position. The ref wins because
           // the swap corrupts the stored value to 0 (see pendingResumeRef).
           const pending = pendingResumeRef.current;
-          const stored = id ? state.mediaPlayer.currentTime[id] : undefined;
-          const resumeAt = typeof pending === "number" && pending > 0 ? pending : stored;
           pendingResumeRef.current = null;
+          /* A swap resumes exactly, with no "is this worth resuming?" test: the
+             listener never left, they changed track. Only a fresh load applies
+             the shared rules, so an episode barely started, or already at its
+             outro, opens from the beginning instead. */
+          const stored = id ? state.mediaPlayer.currentTime[id] : undefined;
+          const resumeAt =
+            typeof pending === "number" && pending > 0
+              ? pending
+              : resumePositionFor(stored, mediaElementRef.current?.duration);
           if (typeof resumeAt === "number" && resumeAt > 0) seek(resumeAt);
           if (shouldPlayOnLoadRef.current) play();
         }}

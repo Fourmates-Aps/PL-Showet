@@ -18,6 +18,7 @@ import {
 } from "@tabler/icons-react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
+import { useResumePosition } from "@/utils/useResumePosition";
 import type { Episode } from "@/types/Content";
 import { previewSeconds, resolvePlayback } from "@/utils/getPlaybackUri";
 import { antonLineBox } from "@/utils/antonLineBox";
@@ -141,10 +142,20 @@ export const VideoPlayer = ({ episode, onClose, entitled = false, onError, embed
   const showPaywall = previewEnded || (playback.mode === "unavailable" && isPreview);
   const isPlaying = wantsPlay && !isLoading;
 
+  /* Resume where this episode was left. A preview opts out: the clip is only a
+     few seconds long, so a stored position would sit at its very end and raise
+     the paywall the instant the overlay opened. */
+  const resume = useResumePosition(episode.id, !isPreview);
+
   useFocusEffect(
     useCallback(() => {
-      return () => setWantsPlay(false);
-    }, []),
+      return () => {
+        setWantsPlay(false);
+        /* `track` only writes every few seconds, so capture the exact second
+           here rather than rounding back to the last tick. */
+        resume.flush();
+      };
+    }, [resume]),
   );
 
   const seekTo = (raw: number) => {
@@ -211,6 +222,15 @@ export const VideoPlayer = ({ episode, onClose, entitled = false, onError, embed
             setDuration(e.duration);
             setIsLoading(false);
             setHasLoaded(true);
+
+            /* Null when there is nothing worth resuming, and the video then
+               starts at 0. */
+            const resumeAt = resume.read(e.duration);
+
+            if (resumeAt !== null) {
+              videoRef.current?.seek(resumeAt);
+              setCurrent(resumeAt);
+            }
           }}
           onBuffer={(e) => setIsLoading(e.isBuffering)}
           onProgress={(e) => {
@@ -223,6 +243,9 @@ export const VideoPlayer = ({ episode, onClose, entitled = false, onError, embed
               return;
             }
             if (!scrubbingRef.current) setCurrent(t);
+
+            /* Remember the position; `track` throttles the writes. */
+            resume.track(t);
           }}
           onEnd={() => setWantsPlay(false)}
           onError={() => {

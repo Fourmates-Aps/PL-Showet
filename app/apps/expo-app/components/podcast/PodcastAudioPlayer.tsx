@@ -7,6 +7,7 @@ import { useFocusEffect } from "expo-router";
 import { IconLock, IconPlayerPauseFilled, IconPlayerPlayFilled, IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
+import { useResumePosition } from "@/utils/useResumePosition";
 import type { Episode } from "@/types/Content";
 import { previewSeconds, resolvePlayback } from "@/utils/getPlaybackUri";
 import { episodeImage } from "@/utils/muxImage";
@@ -80,6 +81,13 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
 
   const cap = previewSeconds(episode);
   const isPreviewLocked = !entitled && !!episode.premium;
+
+  /* Resume. This player is mounted fresh each time the screen opens
+     (`app/player/[id].tsx` keys it by episode id), so the position cannot live
+     in component state. A preview-locked episode opts out: the clip is only
+     ~30s, so a stored position would sit in its final seconds and raise the
+     paywall the moment the screen appeared. */
+  const resume = useResumePosition(episode.id, !isPreviewLocked);
   const seekMax = isPreviewLocked ? cap : duration || 0;
   const artwork = episodeImage(episode);
   /* A video episode plays its video track here too, so the public player screen
@@ -106,8 +114,14 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
      backgrounded page can never keep talking over the next one. */
   useFocusEffect(
     useCallback(() => {
-      return () => setWantsPlay(false);
-    }, []),
+      return () => {
+        setWantsPlay(false);
+        /* Write the exact spot on the way out: `track` only saves every few
+           seconds, so without this, leaving the screen would round the position
+           back to the last tick. */
+        resume.flush();
+      };
+    }, [resume]),
   );
 
   /* Artwork motion is `ArtworkDisc`'s job now — it runs the same sonar, spin
@@ -170,6 +184,15 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
             onLoad={(e) => {
               setDuration(e.duration);
               setIsLoading(false);
+
+              /* Pick up where this episode was left. Returns null when there is
+                 nothing worth resuming, and the stream then starts at 0. */
+              const resumeAt = resume.read(e.duration);
+
+              if (resumeAt !== null) {
+                videoRef.current?.seek(resumeAt);
+                setProgress(resumeAt);
+              }
             }}
             onBuffer={(e) => setIsLoading(e.isBuffering)}
             onProgress={(e) => {
@@ -183,6 +206,9 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
               }
               /* While dragging, the playhead must not yank the thumb back. */
               if (!scrubbingRef.current) setProgress(t);
+
+              /* Remember the position; `track` throttles the writes. */
+              resume.track(t);
             }}
             onEnd={() => setWantsPlay(false)}
             onError={() => setIsLoading(false)}

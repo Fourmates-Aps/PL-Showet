@@ -11,6 +11,7 @@ import {
 import { CSSProperties, useCallback, useEffect, useRef, useState } from "react";
 import { useFocusEffect } from "expo-router";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
+import { useResumePosition } from "@/utils/useResumePosition";
 import type { Episode } from "@/types/Content";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { previewSeconds, requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
@@ -50,6 +51,9 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
   const hlsRef = useRef<Hls | null>(null);
   const previewEndedRef = useRef(false);
 
+  /* One seek per source attach: `onLoadedMetadata` can fire more than once. */
+  const resumeAppliedRef = useRef(false);
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState(0);
@@ -66,7 +70,21 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
 
   const cap = previewSeconds(episode);
   const isPreviewLocked = !entitled && !!episode.premium;
+
+  /* Resume, mirroring the native twin. A preview-locked episode opts out: the
+     clip is only ~30s, so a stored position would sit in its final seconds and
+     raise the paywall as soon as the card opened. */
+  const resume = useResumePosition(episode.id, !isPreviewLocked);
   const seekMax = isPreviewLocked ? cap : duration || 0;
+
+  /* Save the exact spot when the player goes away — a route change, or the
+     visitor navigating off /oplev-podcasts. `onTimeUpdate` only writes every
+     few seconds, so without this the position rounds back to the last tick.
+     Closing the tab outright skips React cleanup and loses at most those few
+     seconds, which is a fair trade against a write on every frame. */
+  useEffect(() => {
+    return () => resume.flush();
+  }, [resume]);
   /* The preview clip's frame for premium rows: their own public playback id stops
      serving images once it is revoked. */
   const artwork = episodeImage(episode);
@@ -214,6 +232,9 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     setIsLoading(true);
     setProgress(0);
     setPreviewEnded(false);
+    /* A new source means a new chance to resume; `onLoadedMetadata` fires once
+       per attach and this flag keeps it to one seek per source. */
+    resumeAppliedRef.current = false;
 
     // Use native HLS ONLY on Apple/WebKit, where it truly works and where hls.js
     // trips CORS on Mux chunks and OOM-crashes iOS. Everywhere else, native
@@ -307,6 +328,21 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
           setDuration((e.target as HTMLAudioElement).duration);
           updatePositionState();
         }}
+        onLoadedMetadata={(e) => {
+          /* Pick up where this episode was left. Skipped for a preview-locked
+             episode on purpose: the clip is only ~30s, so a stored position
+             would land in its final seconds and raise the paywall at once. */
+          if (resumeAppliedRef.current || isPreviewLocked) return;
+          resumeAppliedRef.current = true;
+
+          const el = e.target as HTMLAudioElement;
+          const resumeAt = resume.read(el.duration);
+
+          if (resumeAt !== null) {
+            el.currentTime = resumeAt;
+            setProgress(resumeAt);
+          }
+        }}
         onTimeUpdate={(e) => {
           const el = e.target as HTMLAudioElement;
           const t = el.currentTime;
@@ -321,6 +357,9 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
           // While the user is scrubbing, don't let the playhead yank the thumb back.
           if (!scrubbing) setProgress(t);
           updatePositionState();
+
+          /* Remember the position; `track` throttles the writes. */
+          resume.track(t);
         }}
       />
 

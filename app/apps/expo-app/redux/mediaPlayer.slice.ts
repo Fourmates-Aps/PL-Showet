@@ -30,10 +30,12 @@ const mediaPlayerSlice = createSlice({
     load(state, { payload: data }: PayloadAction<Content>) {
       state.media = data;
     },
+    /* Closing the player keeps the position. This used to write -1, which made
+       the X button mean "forget where I was" while merely navigating away
+       remembered it — two ways out of the same screen with opposite results.
+       Both now resume; `resumePositionFor` decides whether a stored second is
+       worth returning to. */
     stop(state) {
-      if (state.media?.id) {
-        Object.assign(state.currentTime, { [state.media.id]: -1 });
-      }
       state.media = null;
       state.queue = [];
       state.queueIndex = 0;
@@ -41,6 +43,12 @@ const mediaPlayerSlice = createSlice({
     setCurrentTime(state, { payload }: PayloadAction<number>) {
       if (!state.media?.id) return;
       state.currentTime[state.media.id] = payload;
+    },
+    /* The same map, addressed by id rather than by "whatever is loaded". The
+       public players never dispatch `load`, so `state.media` is null for them
+       and `setCurrentTime` above would silently drop every write. */
+    setPositionFor(state, { payload }: PayloadAction<{ id: number; time: number }>) {
+      state.currentTime[payload.id] = payload.time;
     },
     setSpeed(state, { payload }: PayloadAction<number>) {
       state.speed = payload;
