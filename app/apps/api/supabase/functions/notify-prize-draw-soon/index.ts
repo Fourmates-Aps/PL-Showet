@@ -77,7 +77,12 @@ Deno.serve(async (req) => {
       to: recipient.token,
       title: "Lodtrækningen er i morgen 🎁",
       body: `I morgen trækker vi lod om ${prize.title}. Du er automatisk med som medlem.`,
-      data: { url: "/lykkehjul" },
+      /* No deep link on purpose. `useNotificationObserver` pushes `data.url`
+         with no route guard, and the 2.12.x store builds have neither
+         `/lykkehjul` (added 11 Aug 2026) nor `+not-found.native.tsx`, so a tap
+         would crash them. Tapping now simply opens the app — current builds on
+         the home tab, older ones on the forced-update screen. Restore the link
+         once the observer ignores routes the build does not have. */
       channelId: "default",
     }));
 
