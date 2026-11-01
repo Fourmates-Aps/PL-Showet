@@ -33,3 +33,5 @@ export const cardTypeName: Record<CardType, string> = {
   discover: "Discover",
   jcb: "JCB",
 };
+
+
