@@ -126,6 +126,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Fixtures Corrections',
+    url: '/dashboard/fixtures/corrections',
+    icon: 'userPen',
+    shortcut: ['n', 'c'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Membership Benefits',
     url: '/dashboard/membership/benefits',
     icon: 'gift',
