@@ -22,6 +22,7 @@ export type MatchPrediction = {
   predHome: number | null;
   predAway: number | null;
   points: number | null;
+  motw: boolean;
 };
 
 export type CorrectionResult = {
@@ -76,7 +77,7 @@ export async function getRounds(seasonId: string): Promise<RoundOption[]> {
 export async function getRoundPredictions(userId: string, seasonId: string, roundNumber: number): Promise<MatchPrediction[]> {
   const { data: matches } = await supabaseAdmin
     .from('fixtures_matches')
-    .select('id, home, away, starts_at, state, home_score, away_score')
+    .select('id, home, away, starts_at, state, home_score, away_score, motw')
     .eq('season_id', seasonId)
     .eq('round_number', roundNumber)
     .order('starts_at', { ascending: true });
@@ -106,6 +107,7 @@ export async function getRoundPredictions(userId: string, seasonId: string, roun
       predHome: sub?.home_score ?? null,
       predAway: sub?.away_score ?? null,
       points: sub?.points ?? null,
+      motw: !!m.motw,
     };
   });
 }
@@ -116,6 +118,7 @@ export async function applyCorrection(
   home: number,
   away: number,
   adminEmail: string,
+  reason: string,
 ): Promise<CorrectionResult> {
   const { data, error } = await supabaseAdmin.rpc('admin_correct_submission', {
     _user_id: userId,
@@ -123,6 +126,7 @@ export async function applyCorrection(
     _home: home,
     _away: away,
     _admin_email: adminEmail,
+    _reason: reason,
   });
   if (error) throw new Error(error.message);
   const row = (Array.isArray(data) ? data[0] : data) as any;
@@ -134,4 +138,54 @@ export async function applyCorrection(
     newAway: row?.new_away,
     newPoints: row?.new_points,
   };
+}
+
+export type CorrectionLogEntry = {
+  id: string;
+  adminEmail: string;
+  memberName: string;
+  match: string;
+  oldHome: number | null;
+  oldAway: number | null;
+  oldPoints: number | null;
+  newHome: number | null;
+  newAway: number | null;
+  newPoints: number | null;
+  reason: string | null;
+  createdAt: string;
+};
+
+/** Recent corrections for the audit viewer, enriched with member name + match teams. */
+export async function recentCorrections(limit = 25): Promise<CorrectionLogEntry[]> {
+  const { data: log } = await supabaseAdmin
+    .from('fixtures_correction_log')
+    .select('id, admin_email, user_id, match_id, old_home, old_away, old_points, new_home, new_away, new_points, reason, created_at')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+  const rows = (log as any[]) ?? [];
+  if (!rows.length) return [];
+
+  const userIds = Array.from(new Set(rows.map((r) => r.user_id)));
+  const matchIds = Array.from(new Set(rows.map((r) => r.match_id)));
+  const [{ data: profiles }, { data: matches }] = await Promise.all([
+    supabaseAdmin.from('profiles').select('id, public_name, full_name').in('id', userIds),
+    supabaseAdmin.from('fixtures_matches').select('id, home, away').in('id', matchIds),
+  ]);
+  const nameById = new Map((profiles ?? []).map((p: any) => [p.id, p.public_name || p.full_name || '—']));
+  const matchById = new Map((matches ?? []).map((m: any) => [m.id, `${m.home} – ${m.away}`]));
+
+  return rows.map((r) => ({
+    id: r.id,
+    adminEmail: r.admin_email,
+    memberName: nameById.get(r.user_id) ?? '—',
+    match: matchById.get(r.match_id) ?? '—',
+    oldHome: r.old_home,
+    oldAway: r.old_away,
+    oldPoints: r.old_points,
+    newHome: r.new_home,
+    newAway: r.new_away,
+    newPoints: r.new_points,
+    reason: r.reason,
+    createdAt: r.created_at,
+  }));
 }

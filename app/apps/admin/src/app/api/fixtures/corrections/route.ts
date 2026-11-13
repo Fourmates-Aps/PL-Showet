@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { currentUser } from '@clerk/nextjs/server';
 import { z } from 'zod';
 import { adminGuard } from '@/lib/adminAuth';
-import { applyCorrection, getActiveSeason, getRoundPredictions, getRounds, lookupUser } from '@/lib/fixtures-corrections';
+import { applyCorrection, getActiveSeason, getRoundPredictions, getRounds, lookupUser, recentCorrections } from '@/lib/fixtures-corrections';
 
+// GET ?log=1             → { log }  (recent corrections)
 // GET ?email=…           → { user, season, rounds }
 // GET ?userId=…&round=N  → { predictions }
 export async function GET(request: NextRequest) {
@@ -16,6 +17,11 @@ export async function GET(request: NextRequest) {
   const round = searchParams.get('round');
 
   try {
+    if (searchParams.get('log')) {
+      const log = await recentCorrections(25);
+      return NextResponse.json({ log });
+    }
+
     const season = await getActiveSeason();
     if (!season) return NextResponse.json({ error: 'Ingen aktiv sæson' }, { status: 400 });
 
@@ -42,9 +48,10 @@ const bodySchema = z.object({
   matchId: z.string().uuid(),
   home: z.number().int().min(0).max(99),
   away: z.number().int().min(0).max(99),
+  reason: z.string().trim().min(1).max(500),
 });
 
-// POST { userId, matchId, home, away } → apply correction + rescore
+// POST { userId, matchId, home, away, reason } → apply correction + rescore
 export async function POST(request: NextRequest) {
   const denied = await adminGuard();
   if (denied) return denied;
@@ -61,7 +68,7 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const result = await applyCorrection(parsed.userId, parsed.matchId, parsed.home, parsed.away, adminEmail);
+    const result = await applyCorrection(parsed.userId, parsed.matchId, parsed.home, parsed.away, adminEmail, parsed.reason);
     return NextResponse.json({ result });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : 'Kunne ikke rette' }, { status: 500 });
