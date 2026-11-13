@@ -35,6 +35,11 @@
       "source": "/grupperejse",
       "destination": "https://www.travelsense.dk/1317-manchester-united-leeds-united-pl-showet-grupperejse",
       "permanent": true
+    },
+    {
+      "source": "/julefrokost",
+      "destination": "https://oldirishpub.dk/da/copenhagen-v-tivoli/product/pl-showets-julefrokost",
+      "permanent": true
     }
     
   ]

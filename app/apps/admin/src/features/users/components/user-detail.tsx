@@ -13,7 +13,17 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { UserDetail, UserUpdate } from '@/features/users/types';
+
+// Keep in sync with PROMO_DURATIONS in @/lib/revenuecat (server-only, not importable here).
+const GRANT_DURATIONS: { value: string; label: string }[] = [
+  { value: 'monthly', label: '1 måned' },
+  { value: 'three_month', label: '3 måneder' },
+  { value: 'six_month', label: '6 måneder' },
+  { value: 'yearly', label: '1 år' },
+  { value: 'lifetime', label: 'For evigt' },
+];
 
 const FIELDS: { key: keyof UserUpdate; label: string; type?: string }[] = [
   { key: 'full_name', label: 'Full name' },
@@ -46,6 +56,8 @@ export function UserDetailView({ id }: { id: string }) {
   const [isMember, setIsMember] = useState(false);
   const [isLegacy, setIsLegacy] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [duration, setDuration] = useState('yearly');
+  const [granting, setGranting] = useState(false);
 
   const load = () => {
     setLoading(true);
@@ -67,6 +79,25 @@ export function UserDetailView({ id }: { id: string }) {
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(load, [id]);
+
+  const membershipAction = async (payload: { action: 'grant'; duration: string } | { action: 'revoke' }) => {
+    setGranting(true);
+    try {
+      const r = await fetch(`/api/users/${id}/membership`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(json.error || 'RevenueCat request failed');
+      toast.success(payload.action === 'grant' ? 'Medlemskab tildelt' : 'Medlemskab trukket tilbage');
+      load(); // refetch: updates is_member switch + live RC status
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Fejl');
+    } finally {
+      setGranting(false);
+    }
+  };
 
   const dirty = useMemo(() => {
     if (!detail) return false;
@@ -235,6 +266,41 @@ export function UserDetailView({ id }: { id: string }) {
                 </div>
               ) : (
                 <p className='text-muted-foreground text-sm'>No active entitlement.</p>
+              )}
+            </div>
+
+            <Separator />
+
+            <div>
+              <p className='mb-1 text-sm font-medium'>Grant membership (comp)</p>
+              <p className='text-muted-foreground mb-2 text-xs'>
+                Grants a durable <strong>pl_klubben</strong> promotional entitlement in RevenueCat and sets the member
+                active immediately — no need to open the RevenueCat dashboard.
+              </p>
+              <div className='flex flex-wrap items-center gap-2'>
+                <Select value={duration} onValueChange={setDuration}>
+                  <SelectTrigger className='w-40'>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {GRANT_DURATIONS.map((d) => (
+                      <SelectItem key={d.value} value={d.value}>
+                        {d.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button disabled={granting} onClick={() => membershipAction({ action: 'grant', duration })}>
+                  {granting ? 'Arbejder…' : 'Tildel'}
+                </Button>
+                {rc.active && (
+                  <Button variant='outline' disabled={granting} onClick={() => membershipAction({ action: 'revoke' })}>
+                    Fjern promo
+                  </Button>
+                )}
+              </div>
+              {!rc.available && (
+                <p className='text-muted-foreground mt-2 text-xs'>REVENUECAT_API_KEY ikke konfigureret — tildeling er deaktiveret.</p>
               )}
             </div>
           </CardContent>
