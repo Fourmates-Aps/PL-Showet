@@ -40,16 +40,16 @@ export default function Hairplant() {
       <View style={[styles.inner, isWide && styles.innerWide]}>
         {/* Brand */}
         <View style={styles.brandWrap}>
-          <Text style={styles.wordmark}>hairplant</Text>
+          <Text style={[styles.wordmark, isWide && styles.wordmarkWide]}>hairplant</Text>
           <Text style={styles.partner}>OFFICIEL PL SHOWET-PARTNER</Text>
         </View>
 
         {/* Hero — vote */}
-        <Pressable style={styles.hero} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
+        <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
           <Image source={{ uri: webAsset(IMG.hero) }} style={styles.heroImg} resizeMode="cover" />
           <LinearGradient colors={["rgba(8,8,10,0.55)", "rgba(8,8,10,0.82)"]} style={styles.heroScrim} />
-          <View style={styles.heroBody}>
-            <Text style={styles.heroTitle}>
+          <View style={[styles.heroBody, isWide && styles.heroBodyWide]}>
+            <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>
               STEM PÅ{"\n"}
               <Text style={styles.heroAccent}>UGENS & MÅNEDENS SPILLER</Text> &{"\n"}
               VIND EN MYSTERY BOX!
@@ -63,12 +63,12 @@ export default function Hairplant() {
         {/* Book a time (cream) */}
         <View style={styles.bookWrap}>
           <Pressable style={styles.book} onPress={() => openHref(LINKS.book)} accessibilityRole="button">
-            <View style={styles.bookIcon}>
-              <IconCalendarEvent size={isWide ? 96 : 78} color={SLATE} strokeWidth={1.6} />
+            <View style={[styles.bookIcon, isWide && styles.bookIconWide]}>
+              <IconCalendarEvent size={isWide ? 92 : 60} color={SLATE} strokeWidth={1.6} />
             </View>
             <View style={styles.bookBody}>
-              <Text style={styles.bookTitle}>BOOK EN TID I DAG!</Text>
-              <Text style={styles.bookSub}>TIL EN GRATIS & UFORPLIGTENDE SNAK MED TEAM HAIRPLANT!</Text>
+              <Text style={[styles.bookTitle, isWide && styles.bookTitleWide]}>BOOK EN TID I DAG!</Text>
+              <Text style={[styles.bookSub, isWide && styles.bookSubWide]}>TIL EN GRATIS & UFORPLIGTENDE SNAK MED TEAM HAIRPLANT!</Text>
             </View>
           </Pressable>
           <View style={styles.arrowBadge}>
@@ -78,14 +78,14 @@ export default function Hairplant() {
 
         {/* Jersey offer (forest) */}
         <View style={styles.offer}>
-          <Image source={{ uri: webAsset(IMG.beforeAfter) }} style={styles.offerPhoto} resizeMode="cover" />
+          <Image source={{ uri: webAsset(IMG.beforeAfter) }} style={[styles.offerPhoto, isWide && styles.offerPhotoWide]} resizeMode="cover" />
           <View style={styles.offerBody}>
-            <Text style={styles.offerTitle}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
+            <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
             <Text style={styles.offerSub}>
               TIL EN VÆRDI AF OP TIL <Text style={styles.offerStrong}>2000 KRONER</Text> NÅR DU BESTILLER DIN HÅRTRANSPLANTATION!
             </Text>
           </View>
-          <Image source={{ uri: webAsset(IMG.jersey) }} style={styles.offerJersey} resizeMode="cover" />
+          <Image source={{ uri: webAsset(IMG.jersey) }} style={[styles.offerJersey, isWide && styles.offerJerseyWide]} resizeMode="cover" />
         </View>
 
         {/* Two tiles */}
@@ -93,12 +93,12 @@ export default function Hairplant() {
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.karinger)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.karinger) }} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
-            <Text style={styles.tileLabel}>KÅRINGER</Text>
+            <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>KÅRINGER</Text>
           </Pressable>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.om)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.om) }} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
-            <Text style={styles.tileLabel}>OM{"\n"}HAIRPLANT</Text>
+            <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>OM{"\n"}HAIRPLANT</Text>
           </Pressable>
         </View>
       </View>

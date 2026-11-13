@@ -40,16 +40,16 @@ export default function Hairplant() {
       <View style={[styles.inner, isWide && styles.innerWide]}>
         {/* Brand */}
         <View style={styles.brandWrap}>
-          <Text style={styles.wordmark}>hairplant</Text>
+          <Text style={[styles.wordmark, isWide && styles.wordmarkWide]}>hairplant</Text>
           <Text style={styles.partner}>OFFICIEL PL SHOWET-PARTNER</Text>
         </View>
 
         {/* Hero — vote */}
-        <Pressable style={styles.hero} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
+        <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
           <Image source={{ uri: webAsset(IMG.hero) }} style={styles.heroImg} resizeMode="cover" />
           <LinearGradient colors={["rgba(8,8,10,0.55)", "rgba(8,8,10,0.82)"]} style={styles.heroScrim} />
-          <View style={styles.heroBody}>
-            <Text style={styles.heroTitle}>
+          <View style={[styles.heroBody, isWide && styles.heroBodyWide]}>
+            <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>
               STEM PÅ{"\n"}
               <Text style={styles.heroAccent}>UGENS & MÅNEDENS SPILLER</Text> &{"\n"}
               VIND EN MYSTERY BOX!
@@ -63,12 +63,12 @@ export default function Hairplant() {
         {/* Book a time (cream) */}
         <View style={styles.bookWrap}>
           <Pressable style={styles.book} onPress={() => openHref(LINKS.book)} accessibilityRole="button">
-            <View style={styles.bookIcon}>
-              <IconCalendarEvent size={isWide ? 96 : 78} color={SLATE} strokeWidth={1.6} />
+            <View style={[styles.bookIcon, isWide && styles.bookIconWide]}>
+              <IconCalendarEvent size={isWide ? 92 : 60} color={SLATE} strokeWidth={1.6} />
             </View>
             <View style={styles.bookBody}>
-              <Text style={styles.bookTitle}>BOOK EN TID I DAG!</Text>
-              <Text style={styles.bookSub}>TIL EN GRATIS & UFORPLIGTENDE SNAK MED TEAM HAIRPLANT!</Text>
+              <Text style={[styles.bookTitle, isWide && styles.bookTitleWide]}>BOOK EN TID I DAG!</Text>
+              <Text style={[styles.bookSub, isWide && styles.bookSubWide]}>TIL EN GRATIS & UFORPLIGTENDE SNAK MED TEAM HAIRPLANT!</Text>
             </View>
           </Pressable>
           <View style={styles.arrowBadge}>
@@ -78,14 +78,14 @@ export default function Hairplant() {
 
         {/* Jersey offer (forest) */}
         <View style={styles.offer}>
-          <Image source={{ uri: webAsset(IMG.beforeAfter) }} style={styles.offerPhoto} resizeMode="cover" />
+          <Image source={{ uri: webAsset(IMG.beforeAfter) }} style={[styles.offerPhoto, isWide && styles.offerPhotoWide]} resizeMode="cover" />
           <View style={styles.offerBody}>
-            <Text style={styles.offerTitle}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
+            <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
             <Text style={styles.offerSub}>
               TIL EN VÆRDI AF OP TIL <Text style={styles.offerStrong}>2000 KRONER</Text> NÅR DU BESTILLER DIN HÅRTRANSPLANTATION!
             </Text>
           </View>
-          <Image source={{ uri: webAsset(IMG.jersey) }} style={styles.offerJersey} resizeMode="cover" />
+          <Image source={{ uri: webAsset(IMG.jersey) }} style={[styles.offerJersey, isWide && styles.offerJerseyWide]} resizeMode="cover" />
         </View>
 
         {/* Two tiles */}
@@ -93,12 +93,12 @@ export default function Hairplant() {
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.karinger)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.karinger) }} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
-            <Text style={styles.tileLabel}>KÅRINGER</Text>
+            <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>KÅRINGER</Text>
           </Pressable>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.om)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.om) }} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
-            <Text style={styles.tileLabel}>OM{"\n"}HAIRPLANT</Text>
+            <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>OM{"\n"}HAIRPLANT</Text>
           </Pressable>
         </View>
       </View>
@@ -121,40 +121,47 @@ const styles = StyleSheet.create({
 
   // Brand
   brandWrap: { alignItems: "center", gap: 6, paddingVertical: 8 },
-  wordmark: { fontFamily: "Anton", fontSize: 34, letterSpacing: 0.5, color: CLOUD },
-  partner: { fontFamily: "InterSemiBold", fontSize: 13, letterSpacing: 1, color: CLOUD, textTransform: "uppercase" },
+  wordmark: { fontFamily: "Anton", fontSize: 28, letterSpacing: 0.5, color: CLOUD },
+  wordmarkWide: { fontSize: 34 },
+  partner: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 1, color: CLOUD, textTransform: "uppercase", textAlign: "center" },
 
   // Hero
   hero: {
-    minHeight: 340,
+    minHeight: 280,
     borderRadius: 22,
     overflow: "hidden",
     justifyContent: "flex-end",
     _web: { cursor: "pointer" as never, boxShadow: "0 20px 46px -20px rgba(0,0,0,0.85)" as never },
   },
+  heroWide: { minHeight: 360 },
   heroImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   heroScrim: { ...StyleSheet.absoluteFillObject },
-  heroBody: { padding: 24, gap: 18 },
-  heroTitle: { fontFamily: "Anton", fontSize: 34, lineHeight: 38, letterSpacing: 0.4, color: CLOUD, textTransform: "uppercase" },
+  heroBody: { padding: 18, gap: 14 },
+  heroBodyWide: { padding: 28, gap: 20 },
+  heroTitle: { fontFamily: "Anton", fontSize: 23, lineHeight: 27, letterSpacing: 0.3, color: CLOUD, textTransform: "uppercase" },
+  heroTitleWide: { fontSize: 34, lineHeight: 38, letterSpacing: 0.4 },
   heroAccent: { color: GOLD },
-  heroCta: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 999, paddingVertical: 14, paddingHorizontal: 32 },
-  heroCtaText: { fontFamily: "Anton", fontSize: 16, letterSpacing: 1, color: INK },
+  heroCta: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 28 },
+  heroCtaText: { fontFamily: "Anton", fontSize: 15, letterSpacing: 1, color: INK },
 
   // Book card
   bookWrap: { position: "relative", marginBottom: 6 },
   book: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 14,
     backgroundColor: GOLD,
     borderRadius: 22,
-    padding: 22,
+    padding: 18,
     _web: { cursor: "pointer" as never, boxShadow: "0 18px 40px -22px rgba(0,0,0,0.7)" as never },
   },
-  bookIcon: { width: 110, alignItems: "center", justifyContent: "center" },
-  bookBody: { flex: 1, gap: 8 },
-  bookTitle: { fontFamily: "Anton", fontSize: 26, lineHeight: 28, letterSpacing: 0.4, color: INK, textTransform: "uppercase" },
-  bookSub: { fontFamily: "Anton", fontSize: 18, lineHeight: 22, letterSpacing: 0.3, color: INK, textTransform: "uppercase" },
+  bookIcon: { width: 72, alignItems: "center", justifyContent: "center" },
+  bookIconWide: { width: 110 },
+  bookBody: { flex: 1, gap: 6 },
+  bookTitle: { fontFamily: "Anton", fontSize: 21, lineHeight: 23, letterSpacing: 0.3, color: INK, textTransform: "uppercase" },
+  bookTitleWide: { fontSize: 26, lineHeight: 28 },
+  bookSub: { fontFamily: "Anton", fontSize: 14, lineHeight: 18, letterSpacing: 0.2, color: INK, textTransform: "uppercase" },
+  bookSubWide: { fontSize: 18, lineHeight: 22 },
   arrowBadge: {
     position: "absolute",
     bottom: -18,
@@ -177,15 +184,18 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: GOLD_BORDER,
     borderRadius: 22,
-    padding: 16,
+    padding: 14,
     _web: { boxShadow: "0 18px 40px -22px rgba(0,0,0,0.7)" as never },
   },
-  offerPhoto: { width: 110, height: 150, borderRadius: 14, backgroundColor: "#0E0A16" },
-  offerBody: { flex: 1, gap: 8 },
-  offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 26, letterSpacing: 0.4, color: GOLD, textTransform: "uppercase" },
-  offerSub: { fontFamily: "InterSemiBold", fontSize: 13, lineHeight: 19, color: CLOUD, textTransform: "uppercase" },
-  offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 15 },
-  offerJersey: { width: 76, height: 150, borderRadius: 12 },
+  offerPhoto: { width: 90, height: 128, borderRadius: 12, backgroundColor: "#0E0A16" },
+  offerPhotoWide: { width: 110, height: 150, borderRadius: 14 },
+  offerBody: { flex: 1, gap: 6 },
+  offerTitle: { fontFamily: "Anton", fontSize: 19, lineHeight: 22, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
+  offerTitleWide: { fontSize: 24, lineHeight: 26, letterSpacing: 0.4 },
+  offerSub: { fontFamily: "InterSemiBold", fontSize: 12, lineHeight: 17, color: CLOUD, textTransform: "uppercase" },
+  offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 14 },
+  offerJersey: { width: 62, height: 128, borderRadius: 10 },
+  offerJerseyWide: { width: 76, height: 150, borderRadius: 12 },
 
   // Tiles
   tiles: { flexDirection: "row", gap: 14 },
@@ -205,12 +215,13 @@ const styles = StyleSheet.create({
   tileScrim: { ...StyleSheet.absoluteFillObject },
   tileLabel: {
     fontFamily: "Anton",
-    fontSize: 26,
-    lineHeight: 28,
-    letterSpacing: 0.5,
+    fontSize: 21,
+    lineHeight: 23,
+    letterSpacing: 0.4,
     color: CLOUD,
     textTransform: "uppercase",
     textAlign: "center",
     zIndex: 2,
   },
+  tileLabelWide: { fontSize: 26, lineHeight: 28, letterSpacing: 0.5 },
 });
