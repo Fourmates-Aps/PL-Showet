@@ -17,7 +17,7 @@ import { webAsset } from "@/utils/webAsset";
 
 // Destinations not yet wired — fill these in to light up the tile/button.
 const LINKS = {
-  playerVote: "", // "Stem nu" → hairplant player-of-the-week vote (route/URL, coming)
+  playerVote: "/hairplant", // → hairplant partner page
   events: "", // Events tile → events page (route or URL)
 };
 
