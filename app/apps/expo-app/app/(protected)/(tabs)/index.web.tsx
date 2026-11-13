@@ -315,7 +315,7 @@ const styles = StyleSheet.create({
     ...CARD_SHADOW,
     _web: { cursor: "pointer" as never, boxShadow: "0 20px 46px -20px rgba(0,0,0,0.85)" as never },
   },
-  voteBody: { flex: 1, gap: 7, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: 520 },
+  voteBody: { flex: 1, gap: 7, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "56%" },
   voteKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD },
   voteTitle: { fontFamily: "Anton", fontSize: 23, lineHeight: 27, color: CLOUD },
   voteSub: { fontFamily: "Inter", fontSize: 13, lineHeight: 19, color: MUTED },

@@ -246,7 +246,15 @@ const styles = StyleSheet.create({
 
   hi: { fontFamily: "Anton", fontSize: 26, color: CLOUD, letterSpacing: 0.3 },
 
-  hero: { backgroundColor: "rgba(20,15,30,0.22)", borderWidth: 1, borderColor: GOLD_BORDER, borderRadius: 20, padding: 20, gap: 10, ...CARD_SHADOW },
+  hero: {
+    backgroundColor: "rgba(20,15,30,0.22)",
+    borderWidth: 1,
+    borderColor: GOLD_BORDER,
+    borderRadius: 20,
+    padding: 20,
+    gap: 10,
+    ...CARD_SHADOW,
+  },
   heroHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   heroKicker: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.4, color: GOLD },
   heroEmpty: { fontFamily: "Inter", fontSize: 14, color: MUTED, lineHeight: 21, paddingVertical: 4 },
@@ -287,7 +295,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     ...CARD_SHADOW,
   },
-  voteBody: { flex: 1, gap: 7, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: 520 },
+  voteBody: { flex: 1, gap: 7, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "56%" },
   voteKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD },
   voteTitle: { fontFamily: "Anton", fontSize: 23, lineHeight: 27, color: CLOUD },
   voteSub: { fontFamily: "Inter", fontSize: 13, lineHeight: 19, color: MUTED },
