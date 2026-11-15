@@ -21,8 +21,9 @@ const LINKS = {
   events: "", // Events tile → events page (route or URL)
 };
 
-// Placeholder media from the existing platform; swap for final/hairplant assets later.
-const HAIRPLANT_IMG = "/images/app/2025-08-14-transfer-showet.jpeg";
+// Hairplant partner banner assets (real media; cut-out via rembg, official wordmark from hairplant.dk).
+const HOSTS_CUTOUT = "/images/hairplant/hosts-cutout.png";
+const HAIRPLANT_LOGO = "/images/hairplant/hairplant-wordmark-white.png";
 
 const openHref = (href: string) => {
   if (!href) return;
@@ -168,24 +169,30 @@ export default function Home() {
             )}
           </Pressable>
 
-          {/* Hairplant sponsor vote banner (platform gold/dark theme) */}
+          {/* Hairplant sponsor vote banner — pitch card + cut-out hosts (platform gold/dark) */}
           <Pressable style={styles.vote} onPress={() => openHref(LINKS.playerVote)} disabled={!LINKS.playerVote} accessibilityRole="button">
-            <View style={styles.voteBody}>
-              <Text style={styles.voteKicker}>UGENS & MÅNEDENS SPILLER</Text>
-              <Text style={styles.voteTitle}>Stem i PL — og vind præmier</Text>
-              <Text style={styles.voteSub}>Vær med til at kåre spillerne. I samarbejde med hairplant.</Text>
-              <View style={styles.voteCta}>
-                <Text style={styles.voteCtaText}>{LINKS.playerVote ? "Stem nu" : "Åbner snart"}</Text>
-              </View>
-            </View>
-            <View style={styles.voteArt}>
-              <Image source={{ uri: webAsset(HAIRPLANT_IMG) }} style={styles.voteImg} resizeMode="cover" />
+            <View style={styles.voteBg} pointerEvents="none">
+              <LinearGradient colors={["#1B1524", "#0E0A16"]} style={StyleSheet.absoluteFill} />
               <LinearGradient
-                colors={["rgba(20,15,30,0.9)", "rgba(20,15,30,0)"]}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={styles.voteArtScrim}
+                colors={["rgba(232,198,90,0.16)", "rgba(232,198,90,0)"]}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 0.7 }}
+                style={StyleSheet.absoluteFill}
               />
+            </View>
+            <Image source={{ uri: webAsset(HOSTS_CUTOUT) }} style={[styles.voteHosts, isWide && styles.voteHostsWide]} resizeMode="contain" />
+            <View style={styles.voteBody}>
+              <Text style={[styles.voteTitle, isWide && styles.voteTitleWide]}>
+                STEM PÅ{"\n"}
+                <Text style={styles.voteAccent}>UGENS & MÅNEDENS SPILLER</Text>
+                {"\n"}I PL & VIND PRÆMIER!
+              </Text>
+              <View style={styles.voteCtaRow}>
+                <View style={styles.voteCta}>
+                  <Text style={styles.voteCtaText}>{LINKS.playerVote ? "STEM NU" : "ÅBNER SNART"}</Text>
+                </View>
+                <Image source={{ uri: webAsset(HAIRPLANT_LOGO) }} style={styles.voteLogo} resizeMode="contain" />
+              </View>
             </View>
           </Pressable>
 
@@ -286,24 +293,24 @@ const styles = StyleSheet.create({
   heroNote: { fontFamily: "Inter", fontSize: 13, color: MUTED },
 
   vote: {
-    flexDirection: "row",
-    minHeight: 150,
-    backgroundColor: "#140F1E",
+    position: "relative",
+    minHeight: 160,
     borderWidth: 1,
     borderColor: GOLD_BORDER,
     borderRadius: 18,
-    overflow: "hidden",
     ...CARD_SHADOW,
   },
-  voteBody: { flex: 1, gap: 7, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "56%" },
-  voteKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD },
-  voteTitle: { fontFamily: "Anton", fontSize: 23, lineHeight: 27, color: CLOUD },
-  voteSub: { fontFamily: "Inter", fontSize: 13, lineHeight: 19, color: MUTED },
-  voteCta: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 22, marginTop: 6 },
-  voteCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.4, color: INK },
-  voteArt: { position: "absolute", top: 0, bottom: 0, right: 0, width: "44%" },
-  voteImg: { width: "100%", height: "100%" },
-  voteArtScrim: { position: "absolute", top: 0, bottom: 0, left: 0, width: "55%" },
+  voteBg: { ...StyleSheet.absoluteFillObject, borderRadius: 18, overflow: "hidden", backgroundColor: "#121018" },
+  voteHosts: { position: "absolute", right: 2, bottom: 0, height: 186, width: 168, zIndex: 1 },
+  voteHostsWide: { right: 20, height: 224, width: 202 },
+  voteBody: { flex: 1, gap: 14, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "58%" },
+  voteTitle: { fontFamily: "Anton", fontSize: 20, lineHeight: 23, letterSpacing: 0.3, color: CLOUD, textTransform: "uppercase" },
+  voteTitleWide: { fontSize: 26, lineHeight: 29 },
+  voteAccent: { color: GOLD },
+  voteCtaRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  voteCta: { backgroundColor: GOLD, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 26 },
+  voteCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.6, color: INK },
+  voteLogo: { width: 72, height: 20 },
 
   quiz: {
     flexDirection: "row",

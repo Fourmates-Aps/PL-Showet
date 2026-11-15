@@ -20,8 +20,9 @@ const LINKS = {
   events: "", // Events tile → events page (route or URL)
 };
 
-// Placeholder media from the existing platform; swap for final/hairplant assets later.
-const HAIRPLANT_IMG = "/images/app/2025-08-14-transfer-showet.jpeg";
+// Hairplant partner banner assets (real media; cut-out via rembg, official wordmark from hairplant.dk).
+const HOSTS_CUTOUT = "/images/hairplant/hosts-cutout.png";
+const HAIRPLANT_LOGO = "/images/hairplant/hairplant-wordmark-white.png";
 
 const DESKTOP = 900; // matches the shell's sidebar breakpoint
 const SIDEBAR_W = 256; // shell sidebar width — the sticky bar clears it on desktop
@@ -172,24 +173,24 @@ export default function Home() {
             )}
           </Pressable>
 
-          {/* Hairplant sponsor vote banner (platform gold/dark theme) */}
+          {/* Hairplant sponsor vote banner — pitch-style card + cut-out hosts (platform gold/dark) */}
           <Pressable style={styles.vote} onPress={() => openHref(LINKS.playerVote)} disabled={!LINKS.playerVote} accessibilityRole="button">
+            {/* Clipped pitch background (dark + gold floodlight glows) */}
+            <View style={styles.voteBg} pointerEvents="none" />
+            {/* Cut-out hosts — pops above the card top on the right */}
+            <Image source={{ uri: webAsset(HOSTS_CUTOUT) }} style={[styles.voteHosts, isDesktop && styles.voteHostsWide]} resizeMode="contain" />
             <View style={styles.voteBody}>
-              <Text style={styles.voteKicker}>UGENS & MÅNEDENS SPILLER</Text>
-              <Text style={styles.voteTitle}>Stem i PL — og vind præmier</Text>
-              <Text style={styles.voteSub}>Vær med til at kåre spillerne. I samarbejde med hairplant.</Text>
-              <View style={styles.voteCta}>
-                <Text style={styles.voteCtaText}>{LINKS.playerVote ? "Stem nu" : "Åbner snart"}</Text>
+              <Text style={[styles.voteTitle, isDesktop && styles.voteTitleWide]}>
+                STEM PÅ{"\n"}
+                <Text style={styles.voteAccent}>UGENS & MÅNEDENS SPILLER</Text>
+                {"\n"}I PL & VIND PRÆMIER!
+              </Text>
+              <View style={styles.voteCtaRow}>
+                <View style={styles.voteCta}>
+                  <Text style={styles.voteCtaText}>{LINKS.playerVote ? "STEM NU" : "ÅBNER SNART"}</Text>
+                </View>
+                <Image source={{ uri: webAsset(HAIRPLANT_LOGO) }} style={styles.voteLogo} resizeMode="contain" />
               </View>
-            </View>
-            <View style={styles.voteArt}>
-              <Image source={{ uri: webAsset(HAIRPLANT_IMG) }} style={styles.voteImg} resizeMode="cover" />
-              <LinearGradient
-                colors={["rgba(20,15,30,0.85)", "rgba(20,15,30,0)"]}
-                start={{ x: 0, y: 0.5 }}
-                end={{ x: 1, y: 0.5 }}
-                style={styles.voteArtScrim}
-              />
             </View>
           </Pressable>
 
@@ -303,27 +304,38 @@ const styles = StyleSheet.create({
   heroCtaText: { fontFamily: "Anton", fontSize: 15, letterSpacing: 0.6, color: GOLD, textTransform: "uppercase" },
   heroNote: { fontFamily: "Inter", fontSize: 13, color: MUTED },
 
-  // Hairplant vote banner (gold/dark)
+  // Hairplant vote banner — pitch card + cut-out hosts (gold/dark)
   vote: {
-    flexDirection: "row",
-    minHeight: 150,
-    backgroundColor: "#140F1E",
+    position: "relative",
+    minHeight: 160,
     borderWidth: 1,
     borderColor: GOLD_BORDER,
     borderRadius: 18,
-    overflow: "hidden",
     ...CARD_SHADOW,
-    _web: { cursor: "pointer" as never, boxShadow: "0 20px 46px -20px rgba(0,0,0,0.85)" as never },
+    _web: { cursor: "pointer" as never, overflow: "visible" as never, boxShadow: "0 20px 46px -20px rgba(0,0,0,0.85)" as never },
   },
-  voteBody: { flex: 1, gap: 7, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "56%" },
-  voteKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD },
-  voteTitle: { fontFamily: "Anton", fontSize: 23, lineHeight: 27, color: CLOUD },
-  voteSub: { fontFamily: "Inter", fontSize: 13, lineHeight: 19, color: MUTED },
-  voteCta: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 999, paddingVertical: 10, paddingHorizontal: 22, marginTop: 6 },
-  voteCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.4, color: INK },
-  voteArt: { position: "absolute", top: 0, bottom: 0, right: 0, width: "44%" },
-  voteImg: { width: "100%", height: "100%" },
-  voteArtScrim: { position: "absolute", top: 0, bottom: 0, left: 0, width: "55%" },
+  // Clipped background: dark base + gold floodlight glows (echoes a lit pitch, on-theme).
+  voteBg: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 18,
+    backgroundColor: "#121018",
+    overflow: "hidden",
+    _web: {
+      backgroundImage:
+        "radial-gradient(70% 90% at 12% -15%, rgba(232,198,90,0.20), rgba(232,198,90,0) 60%), radial-gradient(70% 90% at 88% -15%, rgba(232,198,90,0.16), rgba(232,198,90,0) 60%), linear-gradient(180deg, #17121F 0%, #0E0A16 100%)" as never,
+    } as never,
+  },
+  // Cut-out hosts, bottom-anchored on the right, taller than the card so heads pop above its top edge.
+  voteHosts: { position: "absolute", right: 2, bottom: 0, height: 186, width: 168, zIndex: 1 },
+  voteHostsWide: { right: 20, height: 224, width: 202 },
+  voteBody: { flex: 1, gap: 14, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "58%" },
+  voteTitle: { fontFamily: "Anton", fontSize: 20, lineHeight: 23, letterSpacing: 0.3, color: CLOUD, textTransform: "uppercase" },
+  voteTitleWide: { fontSize: 26, lineHeight: 29 },
+  voteAccent: { color: GOLD },
+  voteCtaRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  voteCta: { backgroundColor: GOLD, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 26 },
+  voteCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.6, color: INK },
+  voteLogo: { width: 72, height: 20 },
 
   // PL-Quizzen
   quiz: {

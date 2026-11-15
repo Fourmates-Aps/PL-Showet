@@ -16,11 +16,11 @@ const LINKS = {
 
 // Placeholder media from the existing platform; swap for hairplant's assets later.
 const IMG = {
-  hero: "/images/app/become-member.jpg",
-  beforeAfter: "/images/app/agger.jpg",
-  jersey: "/images/app/jersey.jpg",
-  karinger: "/images/app/win-shirts.jpg",
-  om: "/images/team.jpg",
+  hero: "/images/hairplant/stadium.jpg",
+  beforeAfter: "/images/hairplant/before-after.jpg",
+  jersey: "/images/hairplant/jerseys.png",
+  karinger: "/images/hairplant/fans.jpg",
+  om: "/images/hairplant/team-hairplant.jpg",
 };
 
 const DESKTOP = 760;
@@ -40,14 +40,28 @@ export default function Hairplant() {
       <View style={[styles.inner, isWide && styles.innerWide]}>
         {/* Brand */}
         <View style={styles.brandWrap}>
-          <Text style={[styles.wordmark, isWide && styles.wordmarkWide]}>hairplant</Text>
+          <Image
+            source={{ uri: webAsset("/images/hairplant/hairplant-wordmark-white.png") }}
+            style={[styles.wordmark, isWide && styles.wordmarkWide]}
+            resizeMode="contain"
+          />
           <Text style={styles.partner}>OFFICIEL PL SHOWET-PARTNER</Text>
         </View>
 
         {/* Hero — vote */}
         <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
           <Image source={{ uri: webAsset(IMG.hero) }} style={styles.heroImg} resizeMode="cover" />
-          <LinearGradient colors={["rgba(8,8,10,0.55)", "rgba(8,8,10,0.82)"]} style={styles.heroScrim} />
+          <LinearGradient
+            colors={["rgba(8,8,10,0.2)", "rgba(8,8,10,0.86)", "rgba(8,8,10,0.98)"]}
+            locations={[0, 0.5, 1]}
+            style={styles.heroScrim}
+          />
+          <LinearGradient
+            colors={["rgba(8,8,10,0.85)", "rgba(8,8,10,0)"]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 0.9, y: 0.5 }}
+            style={styles.heroScrim}
+          />
           <View style={[styles.heroBody, isWide && styles.heroBodyWide]}>
             <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>
               STEM PÅ{"\n"}
@@ -123,8 +137,8 @@ const styles = StyleSheet.create({
 
   // Brand
   brandWrap: { alignItems: "center", gap: 6, paddingVertical: 8 },
-  wordmark: { fontFamily: "Anton", fontSize: 28, letterSpacing: 0.5, color: CLOUD },
-  wordmarkWide: { fontSize: 34 },
+  wordmark: { width: 150, height: 41 },
+  wordmarkWide: { width: 182, height: 50 },
   partner: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 1, color: CLOUD, textTransform: "uppercase", textAlign: "center" },
 
   // Hero
