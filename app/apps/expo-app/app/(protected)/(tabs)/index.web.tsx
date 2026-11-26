@@ -38,12 +38,12 @@ const openHref = (href: string) => {
 
 type Feature = { key: string; label: string; img: string; href: string };
 const FEATURES: Feature[] = [
-  { key: "podcasts", label: "Podcasts", img: "/images/app/2025-08-14-transfer-showet.jpeg", href: "/podcasts" },
-  { key: "rejser", label: "Rejser", img: "/images/app/plane-sunset.jpg", href: "/rejser" },
-  { key: "shop", label: "Shop", img: "/images/pls-fits.png", href: "/shop" },
-  { key: "events", label: "Events", img: "/images/team.jpg", href: LINKS.events },
-  { key: "lodtraekninger", label: "Lodtrækninger", img: "/images/app/mystery-box-alt.jpg", href: "/lykkehjul" },
-  { key: "rabatter", label: "Rabatter", img: "/images/oldirishpub.png", href: "/rabatkoder" },
+  { key: "podcasts", label: "Podcasts", img: "/images/app/feat-podcasts.jpg", href: "/podcasts" },
+  { key: "rejser", label: "Rejser", img: "/images/app/feat-rejser.jpg", href: "/rejser" },
+  { key: "shop", label: "Shop", img: "/images/app/feat-shop.jpg", href: "/shop" },
+  { key: "events", label: "Events", img: "/images/app/feat-events.jpg", href: LINKS.events },
+  { key: "lodtraekninger", label: "Lodtrækninger", img: "/images/hairplant/jerseys.png", href: "/lykkehjul" },
+  { key: "rabatter", label: "Rabatter", img: "/images/app/become-member-3.jpg", href: "/rabatkoder" },
 ];
 
 const FeatureTile = ({ feature, desktop }: { feature: Feature; desktop: boolean }) => {
@@ -56,9 +56,9 @@ const FeatureTile = ({ feature, desktop }: { feature: Feature; desktop: boolean 
       accessibilityRole="button"
     >
       <Image source={{ uri: webAsset(feature.img) }} style={styles.tileImg} resizeMode="cover" />
-      <LinearGradient colors={["rgba(10,7,16,0.1)", "rgba(10,7,16,0.55)", "rgba(10,7,16,0.94)"]} style={styles.tileScrim} />
+      <LinearGradient colors={["rgba(10,7,16,0.12)", "rgba(10,7,16,0.5)", "rgba(10,7,16,0.12)"]} locations={[0, 0.5, 1]} style={styles.tileScrim} />
       <View style={styles.tileFoot}>
-        <Text style={styles.tileLabel} numberOfLines={2}>
+        <Text style={[styles.tileLabel, desktop && styles.tileLabelDesktop]} numberOfLines={2}>
           {feature.label}
         </Text>
         {soon && (
@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: "hidden",
     backgroundColor: SLATE,
-    justifyContent: "flex-end",
+    justifyContent: "center",
     ...CARD_SHADOW,
     _web: { cursor: "pointer" as never, boxShadow: "0 16px 34px -18px rgba(0,0,0,0.8)" as never },
   },
@@ -354,8 +354,17 @@ const styles = StyleSheet.create({
   tileSoon: { _web: { cursor: "default" as never } },
   tileImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   tileScrim: { ...StyleSheet.absoluteFillObject },
-  tileFoot: { flexDirection: "row", alignItems: "center", gap: 8, padding: 16, zIndex: 2 },
-  tileLabel: { fontFamily: "Anton", fontSize: 21, color: CLOUD, letterSpacing: 0.4, textTransform: "uppercase" },
+  tileFoot: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, zIndex: 2 },
+  tileLabel: {
+    fontFamily: "Anton",
+    fontSize: 21,
+    color: CLOUD,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    textAlign: "center",
+    _web: { textShadow: "0 2px 16px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.9)" as never },
+  },
+  tileLabelDesktop: { fontSize: 30, letterSpacing: 0.8 },
   soonTag: { backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   soonTagText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 0.4, color: CLOUD },
 
