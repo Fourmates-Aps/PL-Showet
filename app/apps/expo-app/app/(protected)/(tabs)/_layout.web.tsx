@@ -17,6 +17,7 @@ import {
   IconPlane,
   IconSettings,
   IconShoppingBag,
+  IconTrophy,
   IconUser,
   IconX,
 } from "@tabler/icons-react-native";
@@ -46,6 +47,7 @@ const PRIMARY_NAV: NavItem[] = [
   { label: "Quiz", path: "/quiz", Icon: IconBrain },
   { label: "Rejser", path: "/rejser", Icon: IconPlane },
   { label: "Shop", path: "/shop", Icon: IconShoppingBag },
+  { label: "Ugens spiller", path: "/hairplant/player-of-the-week", Icon: IconTrophy },
 ];
 
 const SECONDARY_NAV: NavItem[] = [

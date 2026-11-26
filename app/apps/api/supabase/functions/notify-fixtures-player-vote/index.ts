@@ -28,7 +28,7 @@ Deno.serve(async (req) => {
     const copy =
       phase === "close"
         ? { title: "Ugens spiller er kåret 🏆", body: "Afstemningen er lukket – se hvem der blev ugens spiller!", url: "/karinger" }
-        : { title: "Ugens spiller 🏆", body: "Afstemningen er åben! Stem på ugens spiller – du har 24 timer.", url: "/player-vote" };
+        : { title: "Ugens spiller 🏆", body: "Afstemningen er åben! Stem på ugens spiller – du har 24 timer.", url: "/hairplant/player-of-the-week" };
 
     // get_user_ids_for_player_vote is new; not in the generated edge types yet.
     const { data: rows } = await supabaseAdmin

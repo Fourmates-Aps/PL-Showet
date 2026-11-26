@@ -200,11 +200,11 @@ export default function PlayerVote() {
 }
 
 const INK = "#0E0A16";
-const SLATE = "#171320";
-const GOLD = "#E8C65A";
+const SLATE = "#1E3233";
+const GOLD = "#DADC9D";
 const CLOUD = "#F5F3F8";
 const MUTED = "#9A93A6";
-const GOLD_BORDER = "rgba(232,198,90,0.38)";
+const GOLD_BORDER = "rgba(218,220,157,0.32)";
 const BORDER = "rgba(255,255,255,0.08)";
 
 const styles = StyleSheet.create({
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   },
   cardMobile: { flex: 1, maxWidth: "48%" },
   cardDesktop: { flex: 1, maxWidth: "32%" },
-  cardSelected: { borderColor: GOLD, backgroundColor: "#1F1A2B", _web: { boxShadow: "0 0 0 1px rgba(232,198,90,0.4)" as never } },
+  cardSelected: { borderColor: GOLD, backgroundColor: "#24423F", _web: { boxShadow: "0 0 0 1px rgba(218,220,157,0.45)" as never } },
 
   watermark: {
     position: "absolute",

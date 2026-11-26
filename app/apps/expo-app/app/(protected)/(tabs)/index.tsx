@@ -166,7 +166,7 @@ export default function Home() {
             <View style={styles.voteBody}>
               <Text style={[styles.voteTitle, isWide && styles.voteTitleWide]}>
                 STEM PÅ{"\n"}
-                <Text style={styles.voteAccent}>UGENS & MÅNEDENS SPILLER</Text>
+                <Text style={styles.voteAccent}>UGENS SPILLER</Text>
                 {"\n"}I PL & VIND PRÆMIER!
               </Text>
               <View style={styles.voteCtaRow}>

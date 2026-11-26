@@ -3,13 +3,13 @@ import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View 
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { IconArrowDown, IconCalendarEvent } from "@tabler/icons-react-native";
+import { IconArrowDown } from "@tabler/icons-react-native";
 import { webAsset } from "@/utils/webAsset";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
 const LINKS = {
-  vote: "/player-vote", // "Stem nu" → player-of-the-week vote
-  book: "", // "Book en tid" → hairplant booking flow
+  vote: "/hairplant/player-of-the-week", // "Stem nu" → player of the week vote
+  book: "https://hairplant.dk/da", // "Book en tid" → native opens partner booking site (web uses the embed popup)
   karinger: "/karinger", // winners / kåringer page
   om: "", // about hairplant
 };
@@ -18,7 +18,7 @@ const LINKS = {
 const IMG = {
   hero: "/images/hairplant/stadium.jpg",
   beforeAfter: "/images/hairplant/before-after.jpg",
-  jersey: "/images/hairplant/jerseys.png",
+  jersey: "/images/hairplant/jerseys-two.jpg",
   karinger: "/images/hairplant/fans.jpg",
   om: "/images/hairplant/team-hairplant.jpg",
 };
@@ -30,6 +30,24 @@ const openHref = (href: string) => {
   if (href.startsWith("/")) router.push(href as never);
   else Linking.openURL(href);
 };
+
+// Filled calendar illustration (dark teal on the olive card) — matches the mockup.
+const CalendarGraphic = ({ wide }: { wide: boolean }) => (
+  <View style={styles.cal}>
+    <View style={styles.calRings}>
+      <View style={styles.calRing} />
+      <View style={styles.calRing} />
+    </View>
+    <View style={[styles.calBody, wide && styles.calBodyWide]}>
+      <View style={[styles.calHeader, wide && styles.calHeaderWide]} />
+      <View style={styles.calGrid}>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <View key={i} style={[styles.calCell, wide && styles.calCellWide, (i === 5 || i === 9) && styles.calCellActive]} />
+        ))}
+      </View>
+    </View>
+  </View>
+);
 
 export default function Hairplant() {
   const { width } = useWindowDimensions();
@@ -52,12 +70,12 @@ export default function Hairplant() {
         <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
           <Image source={{ uri: webAsset(IMG.hero) }} style={styles.heroImg} resizeMode="cover" />
           <LinearGradient
-            colors={["rgba(8,8,10,0.2)", "rgba(8,8,10,0.86)", "rgba(8,8,10,0.98)"]}
+            colors={["rgba(31,54,51,0.28)", "rgba(22,41,41,0.44)", "rgba(13,24,25,0.58)"]}
             locations={[0, 0.5, 1]}
             style={styles.heroScrim}
           />
           <LinearGradient
-            colors={["rgba(8,8,10,0.85)", "rgba(8,8,10,0)"]}
+            colors={["rgba(13,24,25,0.82)", "rgba(13,24,25,0)"]}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 0.9, y: 0.5 }}
             style={styles.heroScrim}
@@ -65,7 +83,7 @@ export default function Hairplant() {
           <View style={[styles.heroBody, isWide && styles.heroBodyWide]}>
             <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>
               STEM PÅ{"\n"}
-              <Text style={styles.heroAccent}>UGENS & MÅNEDENS SPILLER</Text> &{"\n"}
+              <Text style={styles.heroAccent}>UGENS SPILLER</Text> &{"\n"}
               VIND EN MYSTERY BOX!
             </Text>
             <View style={styles.heroCta}>
@@ -78,7 +96,7 @@ export default function Hairplant() {
         <View style={styles.bookWrap}>
           <Pressable style={styles.book} onPress={() => openHref(LINKS.book)} accessibilityRole="button">
             <View style={[styles.bookIcon, isWide && styles.bookIconWide]}>
-              <IconCalendarEvent size={isWide ? 92 : 60} color={SLATE} strokeWidth={1.6} />
+              <CalendarGraphic wide={isWide} />
             </View>
             <View style={styles.bookBody}>
               <Text style={[styles.bookTitle, isWide && styles.bookTitleWide]}>BOOK EN TID I DAG!</Text>
@@ -106,12 +124,12 @@ export default function Hairplant() {
         <View style={styles.tiles}>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.karinger)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.karinger) }} style={styles.tileImg} resizeMode="cover" />
-            <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
+            <LinearGradient colors={["rgba(26,47,46,0.4)", "rgba(16,30,31,0.68)"]} style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>KÅRINGER</Text>
           </Pressable>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.om)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.om) }} style={styles.tileImg} resizeMode="cover" />
-            <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
+            <LinearGradient colors={["rgba(26,47,46,0.4)", "rgba(16,30,31,0.68)"]} style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>OM{"\n"}HAIRPLANT</Text>
           </Pressable>
         </View>
@@ -157,8 +175,8 @@ const styles = StyleSheet.create({
   // Book card
   bookWrap: { position: "relative", marginBottom: 6 },
   book: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: GOLD, borderRadius: 22, padding: 18, ...CARD_SHADOW },
-  bookIcon: { width: 72, alignItems: "center", justifyContent: "center" },
-  bookIconWide: { width: 110 },
+  bookIcon: { width: 88, alignItems: "center", justifyContent: "center" },
+  bookIconWide: { width: 132 },
   bookBody: { flex: 1, gap: 6 },
   bookTitle: { fontFamily: "Anton", fontSize: 21, lineHeight: 23, letterSpacing: 0.3, color: INK, textTransform: "uppercase" },
   bookTitleWide: { fontSize: 26, lineHeight: 28 },
@@ -189,15 +207,15 @@ const styles = StyleSheet.create({
     padding: 14,
     ...CARD_SHADOW,
   },
-  offerPhoto: { width: 90, height: 128, borderRadius: 12, backgroundColor: "#0E0A16" },
-  offerPhotoWide: { width: 110, height: 150, borderRadius: 14 },
+  offerPhoto: { width: 128, height: 118, borderRadius: 12, backgroundColor: "#0E0A16" },
+  offerPhotoWide: { width: 164, height: 150, borderRadius: 14 },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 19, lineHeight: 22, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
   offerTitleWide: { fontSize: 24, lineHeight: 26, letterSpacing: 0.4 },
   offerSub: { fontFamily: "InterSemiBold", fontSize: 12, lineHeight: 17, color: CLOUD, textTransform: "uppercase" },
   offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 14 },
-  offerJersey: { width: 62, height: 128, borderRadius: 10 },
-  offerJerseyWide: { width: 76, height: 150, borderRadius: 12 },
+  offerJersey: { width: 72, height: 118, borderRadius: 10 },
+  offerJerseyWide: { width: 90, height: 150, borderRadius: 12 },
 
   // Tiles
   tiles: { flexDirection: "row", gap: 14 },
@@ -215,6 +233,19 @@ const styles = StyleSheet.create({
   },
   tileImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   tileScrim: { ...StyleSheet.absoluteFillObject },
+
+  // Calendar illustration
+  cal: { alignItems: "center" },
+  calRings: { flexDirection: "row", gap: 14, marginBottom: -5, zIndex: 2 },
+  calRing: { width: 5, height: 11, borderRadius: 3, backgroundColor: SLATE },
+  calBody: { width: 76, height: 68, borderRadius: 13, borderWidth: 3, borderColor: SLATE, overflow: "hidden", backgroundColor: "transparent" },
+  calBodyWide: { width: 112, height: 100, borderRadius: 16, borderWidth: 3.5 },
+  calHeader: { height: 16, backgroundColor: SLATE },
+  calHeaderWide: { height: 22 },
+  calGrid: { flex: 1, flexDirection: "row", flexWrap: "wrap", padding: 7, gap: 5, alignContent: "flex-start" },
+  calCell: { width: 10, height: 8, borderRadius: 2, backgroundColor: "rgba(30,50,51,0.4)" },
+  calCellWide: { width: 16, height: 12, borderRadius: 3 },
+  calCellActive: { backgroundColor: SLATE },
   tileLabel: {
     fontFamily: "Anton",
     fontSize: 21,

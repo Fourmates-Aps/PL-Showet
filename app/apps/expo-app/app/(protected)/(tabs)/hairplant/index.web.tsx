@@ -1,14 +1,15 @@
+import { useEffect, useRef } from "react";
 // eslint-disable-next-line no-restricted-imports -- partner page styles RN primitives directly (matches sibling web screens).
 import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { IconArrowDown, IconCalendarEvent } from "@tabler/icons-react-native";
+import { IconArrowDown } from "@tabler/icons-react-native";
 import { webAsset } from "@/utils/webAsset";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
 const LINKS = {
-  vote: "/player-vote", // "Stem nu" → player-of-the-week vote
+  vote: "/hairplant/player-of-the-week", // "Stem nu" → player of the week vote
   book: "", // "Book en tid" → hairplant booking flow
   karinger: "/karinger", // winners / kåringer page
   om: "", // about hairplant
@@ -18,7 +19,7 @@ const LINKS = {
 const IMG = {
   hero: "/images/hairplant/stadium.jpg",
   beforeAfter: "/images/hairplant/before-after.jpg",
-  jersey: "/images/hairplant/jerseys.png",
+  jersey: "/images/hairplant/jerseys-two.jpg",
   karinger: "/images/hairplant/fans.jpg",
   om: "/images/hairplant/team-hairplant.jpg",
 };
@@ -31,9 +32,40 @@ const openHref = (href: string) => {
   else Linking.openURL(href);
 };
 
+// Filled calendar illustration (dark teal on the olive card) — matches the mockup.
+const CalendarGraphic = ({ wide }: { wide: boolean }) => (
+  <View style={styles.cal}>
+    <View style={styles.calRings}>
+      <View style={styles.calRing} />
+      <View style={styles.calRing} />
+    </View>
+    <View style={[styles.calBody, wide && styles.calBodyWide]}>
+      <View style={[styles.calHeader, wide && styles.calHeaderWide]} />
+      <View style={styles.calGrid}>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <View key={i} style={[styles.calCell, wide && styles.calCellWide, (i === 5 || i === 9) && styles.calCellActive]} />
+        ))}
+      </View>
+    </View>
+  </View>
+);
+
+// hairplant's booking widget (loads once, binds to [data-hairplant-booking]).
+const HAIRPLANT_EMBED = "https://hairplant.dk/embed.js?v=1";
+
 export default function Hairplant() {
   const { width } = useWindowDimensions();
   const isWide = width >= DESKTOP;
+  // Hidden <button> the widget binds to; tapping the BOOK card clicks it → popup opens.
+  const bookingRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (document.querySelector(`script[src="${HAIRPLANT_EMBED}"]`)) return;
+    const s = document.createElement("script");
+    s.src = HAIRPLANT_EMBED;
+    s.async = true;
+    document.body.appendChild(s);
+  }, []);
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
@@ -50,22 +82,11 @@ export default function Hairplant() {
 
         {/* Hero — vote */}
         <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
-          <Image source={{ uri: webAsset(IMG.hero) }} style={styles.heroImg} resizeMode="cover" />
-          <LinearGradient
-            colors={["rgba(8,8,10,0.2)", "rgba(8,8,10,0.86)", "rgba(8,8,10,0.98)"]}
-            locations={[0, 0.5, 1]}
-            style={styles.heroScrim}
-          />
-          <LinearGradient
-            colors={["rgba(8,8,10,0.85)", "rgba(8,8,10,0)"]}
-            start={{ x: 0, y: 0.5 }}
-            end={{ x: 0.9, y: 0.5 }}
-            style={styles.heroScrim}
-          />
+          <View style={styles.heroBg} />
           <View style={[styles.heroBody, isWide && styles.heroBodyWide]}>
             <Text style={[styles.heroTitle, isWide && styles.heroTitleWide]}>
               STEM PÅ{"\n"}
-              <Text style={styles.heroAccent}>UGENS & MÅNEDENS SPILLER</Text> &{"\n"}
+              <Text style={styles.heroAccent}>UGENS SPILLER</Text> &{"\n"}
               VIND EN MYSTERY BOX!
             </Text>
             <View style={styles.heroCta}>
@@ -74,11 +95,22 @@ export default function Hairplant() {
           </View>
         </Pressable>
 
+        {/* hairplant booking widget trigger (hidden; the card clicks it) */}
+        <button
+          ref={bookingRef}
+          data-hairplant-booking=""
+          data-partner="pl-showet"
+          data-mode="popup"
+          aria-hidden
+          tabIndex={-1}
+          style={{ position: "absolute", width: 1, height: 1, padding: 0, border: 0, opacity: 0, overflow: "hidden", pointerEvents: "none" }}
+        />
+
         {/* Book a time (cream) */}
         <View style={styles.bookWrap}>
-          <Pressable style={styles.book} onPress={() => openHref(LINKS.book)} accessibilityRole="button">
+          <Pressable style={styles.book} onPress={() => bookingRef.current?.click()} accessibilityRole="button">
             <View style={[styles.bookIcon, isWide && styles.bookIconWide]}>
-              <IconCalendarEvent size={isWide ? 92 : 60} color={SLATE} strokeWidth={1.6} />
+              <CalendarGraphic wide={isWide} />
             </View>
             <View style={styles.bookBody}>
               <Text style={[styles.bookTitle, isWide && styles.bookTitleWide]}>BOOK EN TID I DAG!</Text>
@@ -106,12 +138,12 @@ export default function Hairplant() {
         <View style={styles.tiles}>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.karinger)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.karinger) }} style={styles.tileImg} resizeMode="cover" />
-            <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
+            <View style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>KÅRINGER</Text>
           </Pressable>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.om)} accessibilityRole="button">
             <Image source={{ uri: webAsset(IMG.om) }} style={styles.tileImg} resizeMode="cover" />
-            <LinearGradient colors={["rgba(8,8,10,0.25)", "rgba(8,8,10,0.75)"]} style={styles.tileScrim} />
+            <View style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>OM{"\n"}HAIRPLANT</Text>
           </Pressable>
         </View>
@@ -149,6 +181,18 @@ const styles = StyleSheet.create({
   },
   heroWide: { minHeight: 360 },
   heroImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  // Stadium blended into the hairplant teal (same technique as the home banner):
+  // a strong teal wash + a left-dark gradient over the photo, so the text reads.
+  heroBg: {
+    ...StyleSheet.absoluteFillObject,
+    _web: {
+      backgroundImage:
+        `linear-gradient(90deg, rgba(13,24,25,0.86) 0%, rgba(16,30,31,0.28) 58%, rgba(20,38,39,0.08) 100%), linear-gradient(180deg, rgba(31,54,51,0.46) 0%, rgba(14,26,27,0.68) 100%), url("${IMG.hero}")` as never,
+      backgroundSize: "auto, auto, cover" as never,
+      backgroundPosition: "center, center, center 35%" as never,
+      backgroundRepeat: "no-repeat" as never,
+    } as never,
+  },
   heroScrim: { ...StyleSheet.absoluteFillObject },
   heroBody: { padding: 18, gap: 14 },
   heroBodyWide: { padding: 28, gap: 20 },
@@ -169,8 +213,8 @@ const styles = StyleSheet.create({
     padding: 18,
     _web: { cursor: "pointer" as never, boxShadow: "0 18px 40px -22px rgba(0,0,0,0.7)" as never },
   },
-  bookIcon: { width: 72, alignItems: "center", justifyContent: "center" },
-  bookIconWide: { width: 110 },
+  bookIcon: { width: 88, alignItems: "center", justifyContent: "center" },
+  bookIconWide: { width: 132 },
   bookBody: { flex: 1, gap: 6 },
   bookTitle: { fontFamily: "Anton", fontSize: 21, lineHeight: 23, letterSpacing: 0.3, color: INK, textTransform: "uppercase" },
   bookTitleWide: { fontSize: 26, lineHeight: 28 },
@@ -201,15 +245,16 @@ const styles = StyleSheet.create({
     padding: 14,
     _web: { boxShadow: "0 18px 40px -22px rgba(0,0,0,0.7)" as never },
   },
-  offerPhoto: { width: 90, height: 128, borderRadius: 12, backgroundColor: "#0E0A16" },
-  offerPhotoWide: { width: 110, height: 150, borderRadius: 14 },
+  // Landscape box ~matches the before/after photo aspect (1000x870) so cover shows BOTH heads clearly.
+  offerPhoto: { width: 128, height: 118, borderRadius: 12, backgroundColor: "#0E0A16" },
+  offerPhotoWide: { width: 164, height: 150, borderRadius: 14 },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 19, lineHeight: 22, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
   offerTitleWide: { fontSize: 24, lineHeight: 26, letterSpacing: 0.4 },
   offerSub: { fontFamily: "InterSemiBold", fontSize: 12, lineHeight: 17, color: CLOUD, textTransform: "uppercase" },
   offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 14 },
-  offerJersey: { width: 62, height: 128, borderRadius: 10 },
-  offerJerseyWide: { width: 76, height: 150, borderRadius: 12 },
+  offerJersey: { width: 72, height: 118, borderRadius: 10 },
+  offerJerseyWide: { width: 90, height: 150, borderRadius: 12 },
 
   // Tiles
   tiles: { flexDirection: "row", gap: 14 },
@@ -226,7 +271,23 @@ const styles = StyleSheet.create({
     _web: { cursor: "pointer" as never, boxShadow: "0 16px 34px -20px rgba(0,0,0,0.75)" as never },
   },
   tileImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  tileScrim: { ...StyleSheet.absoluteFillObject },
+  tileScrim: {
+    ...StyleSheet.absoluteFillObject,
+    _web: { backgroundImage: "linear-gradient(180deg, rgba(26,47,46,0.4) 0%, rgba(16,30,31,0.68) 100%)" as never },
+  },
+
+  // Calendar illustration
+  cal: { alignItems: "center" },
+  calRings: { flexDirection: "row", gap: 14, marginBottom: -5, zIndex: 2 },
+  calRing: { width: 5, height: 11, borderRadius: 3, backgroundColor: SLATE },
+  calBody: { width: 76, height: 68, borderRadius: 13, borderWidth: 3, borderColor: SLATE, overflow: "hidden", backgroundColor: "transparent" },
+  calBodyWide: { width: 112, height: 100, borderRadius: 16, borderWidth: 3.5 },
+  calHeader: { height: 16, backgroundColor: SLATE },
+  calHeaderWide: { height: 22 },
+  calGrid: { flex: 1, flexDirection: "row", flexWrap: "wrap", padding: 7, gap: 5, alignContent: "flex-start" },
+  calCell: { width: 10, height: 8, borderRadius: 2, backgroundColor: "rgba(30,50,51,0.4)" },
+  calCellWide: { width: 16, height: 12, borderRadius: 3 },
+  calCellActive: { backgroundColor: SLATE },
   tileLabel: {
     fontFamily: "Anton",
     fontSize: 21,
