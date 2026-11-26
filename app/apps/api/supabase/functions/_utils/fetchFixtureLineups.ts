@@ -34,3 +34,24 @@ export const fetchFixturesLineupsMulti = async (sportmonksIds: number[]) => {
 
   return await response.json();
 };
+
+/**
+ * A team's FULL squad — every registered player, whether or not they featured
+ * in the round's match. With a seasonId it pulls that exact season's roster
+ * (`/squads/seasons/{seasonId}/teams/{id}`, i.e. the 2026/27 squad); without
+ * one it falls back to the team's current squad. `include=player` brings each
+ * player's name/image/position. This is what makes the vote cover "all players,
+ * played or not".
+ */
+export const fetchTeamSquad = async (teamId: number, seasonId?: number) => {
+  const path = seasonId ? `squads/seasons/${seasonId}/teams/${teamId}` : `squads/teams/${teamId}`;
+  const url = `${SPORTMONKS_BASE_URL}/${path}?api_token=${SPORTMONKS_API_KEY}&include=player`;
+
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    handleError("Fetching team squad", response.statusText);
+  }
+
+  return await response.json();
+};
