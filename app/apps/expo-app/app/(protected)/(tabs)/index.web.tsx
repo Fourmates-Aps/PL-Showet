@@ -4,14 +4,12 @@ import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View 
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { IconArrowRight, IconPlayerPlayFilled, IconX } from "@tabler/icons-react-native";
+import { IconArrowRight, IconX } from "@tabler/icons-react-native";
 import { useUserProfile, useUserProfileId } from "@/api/profile";
-import { useIsMember } from "@/utils/useUserProfile";
-import { useFixturesActiveSeasonId, useFixturesLatestRound, useFixturesStats, useFixturesMatchdays } from "@/api/fixtures";
+import { useFixturesLatestRound, useFixturesMatchdays } from "@/api/fixtures";
 import { useCurrentDraw } from "@/api/draws";
 import { BrandedLoader } from "@/components/BrandedLoader";
 import { Fixture } from "@/components/fixtures/Fixture";
-import { getWeekdayTitle } from "@/components/fixtures/getWeekdayTitle";
 import { webAsset } from "@/utils/webAsset";
 
 // Destinations not yet wired — fill these in to light up the tile/button.
@@ -23,6 +21,11 @@ const LINKS = {
 // Hairplant partner banner assets (real media; cut-out via rembg, official wordmark from hairplant.dk).
 const HOSTS_CUTOUT = "/images/hairplant/hosts-cutout.png";
 const HAIRPLANT_LOGO = "/images/hairplant/hairplant-wordmark-white.png";
+const HP_STADIUM = "/images/hairplant/stadium.jpg";
+// Hairplant partner brand palette (sampled from their mockup / hairplant.dk).
+const HP_DARK = "#1E3233";
+const HP_OLIVE = "#DADC9D";
+const HP_BORDER = "rgba(218,220,157,0.3)";
 
 const DESKTOP = 900; // matches the shell's sidebar breakpoint
 const SIDEBAR_W = 256; // shell sidebar width — the sticky bar clears it on desktop
@@ -99,10 +102,7 @@ export default function Home() {
   const isDesktop = width >= DESKTOP;
 
   const { data: profile, isLoading } = useUserProfile();
-  const isMember = useIsMember();
-  const { data: seasonId } = useFixturesActiveSeasonId();
   const { data: round } = useFixturesLatestRound();
-  const { data: stats } = useFixturesStats({ userId: profile?.id ?? null, seasonId });
   const { data: currentDraw } = useCurrentDraw();
 
   const userId = useUserProfileId();
@@ -111,8 +111,8 @@ export default function Home() {
     seasonId: round?.season_id,
     userId,
   });
-  // Home teaser: first 3 matches of the round, non-interactive (whole card → Fixtures).
-  const previewMatches = matchdays.flatMap(([, day]) => day).slice(0, 3);
+  // Home teaser: first matches of the round (3 on desktop, 2 on mobile), non-interactive (whole card → Fixtures).
+  const previewMatches = matchdays.flatMap(([, day]) => day).slice(0, isDesktop ? 3 : 2);
 
   const [drawClosed, setDrawClosed] = useState(false);
 
@@ -125,8 +125,6 @@ export default function Home() {
   }
 
   const firstName = (profile?.public_name || profile?.full_name || "ven").trim().split(/\s+/)[0];
-  const latest = stats?.[0];
-  const roundNo = round?.number;
   const drawTime = currentDraw?.prize?.draw_time;
   const drawTitle = currentDraw?.prize?.title ?? "Ugentlig lodtrækning";
 
@@ -136,41 +134,24 @@ export default function Home() {
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
           <Text style={styles.hi}>Hej {firstName}</Text>
 
-          {/* Fixtures hero — top 3 matches, whole card redirects to Fixtures */}
+          {/* Fixtures hero — top 3 match bars only, whole card redirects to Fixtures */}
           <Pressable style={styles.hero} onPress={() => router.push("/fixtures" as never)} accessibilityRole="button">
-            <View style={styles.heroHead}>
-              <Text style={styles.heroKicker}>{roundNo != null ? `RUNDE ${roundNo} · FIXTURES` : "FIXTURES"}</Text>
-              <IconArrowRight size={16} color={GOLD} />
-            </View>
             {previewMatches.length > 0 ? (
-              <>
-                <View style={styles.matchdayHeader}>
-                  <View style={styles.matchdayLine} />
-                  <Text style={styles.matchdayTitle}>{getWeekdayTitle(new Date(previewMatches[0].starts_at), previewMatches.length)}</Text>
-                  <View style={styles.matchdayLine} />
-                </View>
-                <View pointerEvents="none" style={styles.preview}>
-                  {previewMatches.map((f) => (
-                    <View key={f.id} style={styles.matchRow}>
-                      <Fixture match={f} userId={userId} isOverview />
-                    </View>
-                  ))}
-                </View>
-              </>
+              <View pointerEvents="none" style={styles.preview}>
+                {previewMatches.map((f) => (
+                  <View key={f.id} style={styles.matchRow}>
+                    <Fixture match={f} userId={userId} isOverview />
+                  </View>
+                ))}
+              </View>
             ) : (
               <Text style={styles.heroEmpty}>Gæt resultaterne i denne runde og saml point.</Text>
             )}
             <View pointerEvents="none" style={styles.heroCtaWrap}>
               <View style={styles.heroCta}>
-                <IconPlayerPlayFilled size={15} color={GOLD} />
                 <Text style={styles.heroCtaText}>Spil Fixtures</Text>
               </View>
             </View>
-            {isMember && latest?.points != null && (
-              <Text style={styles.heroNote}>
-                Du har {latest.points} point i runden{latest.rank != null ? ` — placering #${latest.rank}` : ""}.
-              </Text>
-            )}
           </Pressable>
 
           {/* Hairplant sponsor vote banner — pitch-style card + cut-out hosts (platform gold/dark) */}
@@ -295,7 +276,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(10,7,16,0.92)",
     borderWidth: 1.5,
     borderColor: GOLD,
-    borderRadius: 999,
+    borderRadius: 10,
     paddingVertical: 11,
     paddingHorizontal: 24,
     ...GOLD_SHADOW,
@@ -309,20 +290,23 @@ const styles = StyleSheet.create({
     position: "relative",
     minHeight: 160,
     borderWidth: 1,
-    borderColor: GOLD_BORDER,
+    borderColor: HP_BORDER,
     borderRadius: 18,
     ...CARD_SHADOW,
     _web: { cursor: "pointer" as never, overflow: "visible" as never, boxShadow: "0 20px 46px -20px rgba(0,0,0,0.85)" as never },
   },
-  // Clipped background: dark base + gold floodlight glows (echoes a lit pitch, on-theme).
+  // Clipped background: hairplant teal + faint olive floodlight glows (echoes a lit pitch).
   voteBg: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: 18,
-    backgroundColor: "#121018",
+    backgroundColor: HP_DARK,
     overflow: "hidden",
     _web: {
       backgroundImage:
-        "radial-gradient(70% 90% at 12% -15%, rgba(232,198,90,0.20), rgba(232,198,90,0) 60%), radial-gradient(70% 90% at 88% -15%, rgba(232,198,90,0.16), rgba(232,198,90,0) 60%), linear-gradient(180deg, #17121F 0%, #0E0A16 100%)" as never,
+        `radial-gradient(70% 90% at 12% -15%, rgba(218,220,157,0.16), rgba(218,220,157,0) 60%), radial-gradient(70% 90% at 88% -15%, rgba(218,220,157,0.12), rgba(218,220,157,0) 60%), linear-gradient(180deg, rgba(39,68,63,0.86) 0%, rgba(21,40,42,0.93) 100%), url("${HP_STADIUM}")` as never,
+      backgroundSize: "auto, auto, auto, cover" as never,
+      backgroundPosition: "center, center, center, 50% 32%" as never,
+      backgroundRepeat: "no-repeat" as never,
     } as never,
   },
   // Cut-out hosts, bottom-anchored on the right, taller than the card so heads pop above its top edge.
@@ -331,10 +315,10 @@ const styles = StyleSheet.create({
   voteBody: { flex: 1, gap: 14, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "58%" },
   voteTitle: { fontFamily: "Anton", fontSize: 20, lineHeight: 23, letterSpacing: 0.3, color: CLOUD, textTransform: "uppercase" },
   voteTitleWide: { fontSize: 26, lineHeight: 29 },
-  voteAccent: { color: GOLD },
+  voteAccent: { color: HP_OLIVE },
   voteCtaRow: { flexDirection: "row", alignItems: "center", gap: 16 },
-  voteCta: { backgroundColor: GOLD, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 26 },
-  voteCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.6, color: INK },
+  voteCta: { backgroundColor: HP_OLIVE, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 26 },
+  voteCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.6, color: HP_DARK },
   voteLogo: { width: 72, height: 20 },
 
   // PL-Quizzen

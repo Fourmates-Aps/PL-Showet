@@ -41,7 +41,7 @@ export default function Hairplant() {
         {/* Brand */}
         <View style={styles.brandWrap}>
           <Image
-            source={{ uri: webAsset("/images/hairplant/hairplant-wordmark-white.png") }}
+            source={{ uri: webAsset("/images/hairplant/hairplant-wordmark-olive.png") }}
             style={[styles.wordmark, isWide && styles.wordmarkWide]}
             resizeMode="contain"
           />
@@ -121,11 +121,11 @@ export default function Hairplant() {
 }
 
 const DARK = "#0E0A16";
-const GOLD = "#E8C65A";
-const SLATE = "#171320";
-const INK = "#0E0A16";
+const GOLD = "#DADC9D";
+const SLATE = "#1E3233";
+const INK = "#1E3233";
 const CLOUD = "#F5F3F8";
-const GOLD_BORDER = "rgba(232,198,90,0.38)";
+const GOLD_BORDER = "rgba(218,220,157,0.32)";
 
 const CARD_SHADOW = { shadowColor: "#000", shadowOffset: { width: 0, height: 14 }, shadowOpacity: 0.45, shadowRadius: 22, elevation: 10 };
 
