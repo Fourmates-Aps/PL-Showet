@@ -10,7 +10,7 @@ import { webAsset } from "@/utils/webAsset";
 const LINKS = {
   vote: "/player-vote", // "Stem nu" → player-of-the-week vote
   book: "", // "Book en tid" → hairplant booking flow
-  karinger: "", // winners / kåringer page
+  karinger: "/karinger", // winners / kåringer page
   om: "", // about hairplant
 };
 

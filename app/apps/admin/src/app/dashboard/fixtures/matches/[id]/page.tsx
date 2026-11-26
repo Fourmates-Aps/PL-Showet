@@ -116,7 +116,7 @@ export default async function MatchDetailPage(props: PageProps) {
   }
 
   return (
-    <PageContainer scrollable={false}>
+    <PageContainer scrollable>
       <div className='flex flex-1 flex-col space-y-4'>
         <div className='flex items-start justify-between'>
           <Heading title={`${match.home} vs. ${match.away}`} description={fixturesMatchStateToReadableFormat[match.state] ?? match.state} />

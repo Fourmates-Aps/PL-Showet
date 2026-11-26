@@ -1337,6 +1337,19 @@ export type Database = {
           password: string
         }[]
       }
+      get_player_vote_winners: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          club: string
+          image_url: string | null
+          jersey_number: number | null
+          name: string
+          player_id: string
+          round_id: string
+          round_number: number
+          votes: number
+        }[]
+      }
       get_round_player_vote_stats: {
         Args: { _round_id: string }
         Returns: {

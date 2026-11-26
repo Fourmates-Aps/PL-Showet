@@ -8,6 +8,7 @@ import {
   FixturesRoundPlayer,
   FunctionsArgs,
   PlayerVoteStat,
+  PlayerVoteWinner,
 } from "@/types/Fixtures";
 import { didMatchStart } from "@/utils/didMatchStart";
 import { InfiniteData, QueryKey, useInfiniteQuery, UseInfiniteQueryResult, useMutation, useQuery } from "@tanstack/react-query";
@@ -972,5 +973,15 @@ export const useActivePlayerVoteRound = () =>
 
       const round = rounds?.[0];
       return round ? { roundId: round.id, open: round.player_vote_open } : null;
+    },
+  });
+
+/** Player-of-the-Week winners ("kåringer"): top-voted player per round with votes. */
+export const usePlayerVoteWinners = () =>
+  useQuery({
+    queryKey: ["fixtures_player_vote_winners"] as QueryKey,
+    queryFn: async (): Promise<PlayerVoteWinner[]> => {
+      const { data } = await supabase.rpc("get_player_vote_winners").throwOnError();
+      return (data ?? []) as PlayerVoteWinner[];
     },
   });

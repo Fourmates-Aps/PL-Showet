@@ -27,6 +27,7 @@ type FixturesQueryKey =
   | "fixtures_round_players"
   | "fixtures_player_vote_stats"
   | "fixtures_player_vote_round"
+  | "fixtures_player_vote_winners"
   | "fixtures_dashboard";
 
 type SubscriptionQueryKey = "subscription_management_url" | "subscription_entitlements" | "legacy_subscription" | "spotify_link";
