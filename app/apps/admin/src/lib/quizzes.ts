@@ -12,6 +12,7 @@ export type QuizStatus = 'draft' | 'published' | 'graded';
 export interface QuizListItem {
   id: string;
   title: string;
+  image: string | null;
   status: QuizStatus;
   starts_at: string;
   deadline: string;
@@ -48,7 +49,7 @@ export interface QuizEdit {
 export async function listQuizzes(): Promise<QuizListItem[]> {
   const { data: quizzes, error } = await sb
     .from('quizzes')
-    .select('id, title, status, starts_at, deadline, graded_at')
+    .select('id, title, image, status, starts_at, deadline, graded_at')
     .order('created_at', { ascending: false });
   if (error) throw new Error(error.message);
 
@@ -68,6 +69,7 @@ export async function listQuizzes(): Promise<QuizListItem[]> {
   return (quizzes ?? []).map((q) => ({
     id: q.id as string,
     title: q.title as string,
+    image: (q.image as string) ?? null,
     status: q.status as QuizStatus,
     starts_at: q.starts_at as string,
     deadline: q.deadline as string,
@@ -121,11 +123,24 @@ export async function getQuizForEdit(id: string): Promise<QuizEdit | null> {
   };
 }
 
+export interface QuizQuestionStat {
+  prompt: string;
+  order_index: number;
+  reached: number; // players who started this question
+  answered: number; // locked with a pick
+  correct: number;
+  wrong: number;
+  noAnswer: number; // locked, ran out of time with no pick
+  correctPct: number; // correct / answered
+}
 export interface QuizResults {
   title: string;
   status: QuizStatus;
+  questionCount: number;
+  participants: number; // answered at least one question
+  completed: number; // locked every question
   leaderboard: { user_id: string; name: string | null; points: number; correct_count: number; total_questions: number }[];
-  questionStats: { prompt: string; answers: number; correctPct: number }[];
+  questionStats: QuizQuestionStat[];
 }
 
 export async function getQuizResults(id: string): Promise<QuizResults | null> {
@@ -144,19 +159,44 @@ export async function getQuizResults(id: string): Promise<QuizResults | null> {
     : { data: [] as any[] };
   const name = new Map((profiles ?? []).map((p) => [p.id as string, (p.public_name as string) ?? null]));
 
-  // Per-question answer counts + correct %.
   const { data: questions } = await sb.from('quiz_questions').select('id, prompt, order_index').eq('quiz_id', id).order('order_index');
-  const { data: subs } = await sb.from('quiz_submissions').select('question_id, points').eq('quiz_id', id);
-  const questionStats = (questions ?? []).map((q) => {
+  const { data: subs } = await sb
+    .from('quiz_submissions')
+    .select('question_id, user_id, option_id, is_correct, locked_at')
+    .eq('quiz_id', id);
+  const qCount = (questions ?? []).length;
+
+  // Per-player locked count → participants + completed.
+  const lockedByUser = new Map<string, number>();
+  (subs ?? []).forEach((s) => {
+    if (s.locked_at) lockedByUser.set(s.user_id as string, (lockedByUser.get(s.user_id as string) ?? 0) + 1);
+  });
+  const participants = lockedByUser.size;
+  const completed = qCount > 0 ? Array.from(lockedByUser.values()).filter((n) => n >= qCount).length : 0;
+
+  const questionStats: QuizQuestionStat[] = (questions ?? []).map((q) => {
     const rows = (subs ?? []).filter((s) => s.question_id === q.id);
-    const answers = rows.length;
-    const correct = rows.filter((s) => (s.points as number) > 0).length;
-    return { prompt: q.prompt as string, answers, correctPct: answers ? Math.round((correct / answers) * 100) : 0 };
+    const locked = rows.filter((s) => s.locked_at);
+    const answered = locked.filter((s) => s.option_id);
+    const correct = locked.filter((s) => s.is_correct).length;
+    return {
+      prompt: q.prompt as string,
+      order_index: q.order_index as number,
+      reached: rows.length,
+      answered: answered.length,
+      correct,
+      wrong: answered.length - correct,
+      noAnswer: locked.length - answered.length,
+      correctPct: answered.length ? Math.round((correct / answered.length) * 100) : 0
+    };
   });
 
   return {
     title: quiz.title as string,
     status: quiz.status as QuizStatus,
+    questionCount: qCount,
+    participants,
+    completed,
     leaderboard: (stats ?? []).map((s) => ({
       user_id: s.user_id as string,
       name: name.get(s.user_id as string) ?? null,
@@ -198,6 +238,4 @@ const callRpc = async (fn: string, quizId: string, extra: Record<string, unknown
 
 export const publishQuiz = (id: string) => callRpc('publish_quiz', id);
 export const closeQuizEarly = (id: string) => callRpc('close_quiz_early', id);
-export const gradeQuiz = (id: string) => callRpc('grade_quiz', id);
-export const regradeQuiz = (id: string) => callRpc('grade_quiz', id, { _regrade: true });
 export const deleteQuiz = (id: string) => callRpc('delete_quiz', id);

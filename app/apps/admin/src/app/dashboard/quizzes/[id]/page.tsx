@@ -18,8 +18,8 @@ export default async function EditQuizPage({ params }: { params: Promise<{ id: s
     <PageContainer scrollable>
       <div className='flex w-full flex-col space-y-4'>
         <Heading
-          title={quiz.status === 'draft' ? 'Rediger quiz' : quiz.title}
-          description={quiz.status === 'draft' ? 'Udkast — rediger og udgiv' : 'Udgivet quiz'}
+          title={quiz.status === 'draft' ? 'Edit quiz' : quiz.title}
+          description={quiz.status === 'draft' ? 'Draft — edit and publish' : 'Published quiz'}
         />
         <Separator />
         <QuizEditor initial={quiz} />

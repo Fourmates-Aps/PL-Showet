@@ -61,6 +61,26 @@ do $$ begin
 exception when others then null;
 end $$;
 
+-- ── One-time overall backfill under the new "completed quiz" rule ───────────
+-- quizzes_played now means "every question locked", not "answered at least one".
+-- Recompute EVERY overall row at deploy so the leaderboard is uniform instead of
+-- drifting (old rows otherwise keep the old count until each user next finishes a
+-- quiz). total_points/correct_total stay as points actually earned.
+delete from public.quiz_overall_stats;
+insert into public.quiz_overall_stats (user_id, total_points, quizzes_played, correct_total)
+select pq.user_id,
+       coalesce(sum(pq.points), 0),
+       count(*) filter (where pq.locked_q >= pq.total_q and pq.total_q > 0),
+       coalesce(sum(pq.correct_count), 0)
+from (
+  select st.user_id, st.quiz_id, st.points, st.correct_count,
+         (select count(*) from public.quiz_questions q where q.quiz_id = st.quiz_id) as total_q,
+         (select count(*) from public.quiz_submissions s
+            where s.quiz_id = st.quiz_id and s.user_id = st.user_id and s.locked_at is not null) as locked_q
+  from public.quiz_stats st
+) pq
+group by pq.user_id;
+
 -- ── Stats roll-up helper ─────────────────────────────────────────────────────
 -- Recompute (never increment) this user's per-quiz stats from their submissions.
 -- When _include_overall, also recompute their overall row; quizzes_played counts
@@ -291,8 +311,13 @@ begin
   order by q.order_index;
 end $$;
 
--- ── Retire the old write path; grant the new one ────────────────────────────
+-- ── Retire the old write + batch-grade path; grant the new one ──────────────
 drop function if exists public.submit_answer(uuid, uuid);
+-- Batch grading is replaced by live per-question scoring. Drop the cron worker
+-- first (it depends on grade_quiz), then grade_quiz itself, so no admin action
+-- can re-score a quiz at the old +2.
+drop function if exists public.grade_due_quizzes();
+drop function if exists public.grade_quiz(uuid, boolean);
 
 revoke all on function public.quiz_rollup_user_stats(uuid, uuid, boolean) from public, anon, authenticated;
 revoke all on function public.quiz_autolock_expired(uuid, uuid) from public, anon, authenticated;

@@ -15,7 +15,7 @@ export default async function QuizzesPage() {
   return (
     <PageContainer scrollable>
       <div className='flex w-full flex-col space-y-4'>
-        <Heading title='Quizzes' description='Lav quizzer, luk ved deadline og bedøm — +2 point pr. rigtigt svar' />
+        <Heading title='Quizzes' description='Build timed quizzes — each question has its own countdown, +1 point per correct answer, scored live.' />
         <Separator />
         <QuizzesList quizzes={quizzes} />
       </div>

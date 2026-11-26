@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- mirrors the app's other screens, which style RN primitives directly.
-import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import * as ScreenCapture from "expo-screen-capture";
 import { router, useLocalSearchParams } from "expo-router";
-import { IconArrowLeft, IconCheck, IconClockHour3, IconX } from "@tabler/icons-react-native";
+import { IconArrowLeft, IconCheck, IconClockHour3, IconEyeOff, IconX } from "@tabler/icons-react-native";
+import { isWeb } from "@/utils/isIOS";
 import {
   useQuiz,
   useQuizProgress,
@@ -92,9 +94,70 @@ export default function QuizPlayScreen() {
   const [remaining, setRemaining] = useState<number | null>(null);
   const [reveal, setReveal] = useState<QuizLockResult | null>(null);
   const [imgReady, setImgReady] = useState(false);
+  const [startError, setStartError] = useState(false);
+  const [retryKey, setRetryKey] = useState(0);
+  const [obscured, setObscured] = useState(false);
   const lockingRef = useRef(false);
 
   const current = questions[curIndex];
+
+  // ── Anti-cheat ──────────────────────────────────────────────────────────
+  // Block screen capture while the quiz is on screen (Android: FLAG_SECURE →
+  // screenshots + recordings blocked, app hidden in the app switcher). Native
+  // only — the web module throws UnavailabilityError. Released on unmount.
+  useEffect(() => {
+    if (isWeb) return;
+    ScreenCapture.preventScreenCaptureAsync().catch(() => {});
+    const sub = ScreenCapture.addScreenshotListener(() => {
+      // iOS can't block screenshots (OS limitation) — detect and warn instead.
+      Alert.alert("Screenshots er slået fra", "Du kan ikke tage screenshots eller optage skærmen under en quiz.");
+    });
+    return () => {
+      sub.remove();
+      ScreenCapture.allowScreenCaptureAsync().catch(() => {});
+    };
+  }, []);
+
+  // Web: block copy / cut / right-click / text-selection so questions can't be
+  // lifted into an AI. (RN Text is already non-selectable on native.)
+  useEffect(() => {
+    if (!isWeb || typeof document === "undefined") return;
+    const block = (e: Event) => e.preventDefault();
+    const events = ["copy", "cut", "contextmenu", "selectstart"];
+    events.forEach((ev) => document.addEventListener(ev, block));
+    return () => events.forEach((ev) => document.removeEventListener(ev, block));
+  }, []);
+
+  // Web screenshot DETERRENT (the OS itself can't be blocked from a web page):
+  // blank the quiz the moment the tab/window loses focus — so a screen-share, a
+  // recording, or an alt-tab-to-an-AI-then-screenshot captures a hidden screen.
+  // Also catch the Windows PrintScreen key and wipe the clipboard.
+  useEffect(() => {
+    if (!isWeb || typeof document === "undefined") return;
+    const onVis = () => setObscured(document.hidden);
+    const hide = () => setObscured(true);
+    const show = () => setObscured(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "PrintScreen") {
+        setObscured(true);
+        try {
+          navigator.clipboard?.writeText("");
+        } catch {
+          /* clipboard may be blocked */
+        }
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("blur", hide);
+    window.addEventListener("focus", show);
+    window.addEventListener("keyup", onKey);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("blur", hide);
+      window.removeEventListener("focus", show);
+      window.removeEventListener("keyup", onKey);
+    };
+  }, []);
 
   // Prefetch the single quiz image before any timer starts (fair play).
   useEffect(() => {
@@ -137,6 +200,7 @@ export default function QuizPlayScreen() {
     setSelected(null);
     setReveal(null);
     setRemaining(null);
+    setStartError(false);
     lockingRef.current = false;
     let cancelled = false;
     startQ
@@ -151,15 +215,19 @@ export default function QuizPlayScreen() {
         }
         setRemaining(res.remaining_seconds);
       })
-      .catch(() => {
-        // e.g. the question was already locked elsewhere — skip to the next.
-        if (!cancelled) advance();
+      .catch((e) => {
+        if (cancelled) return;
+        // Only the benign "already locked" race advances; a transient failure must
+        // NOT skip the question (that would cascade through the rest of the quiz).
+        const msg = e instanceof Error ? e.message : String(e);
+        if (/already locked/i.test(msg)) advance();
+        else setStartError(true);
       });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, curIndex, current?.id]);
+  }, [phase, curIndex, current?.id, retryKey]);
 
   const doLock = useCallback(() => {
     if (lockingRef.current || !current) return;
@@ -233,7 +301,8 @@ export default function QuizPlayScreen() {
   }
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+    <>
+      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
       <View style={styles.inner}>
         <Header />
 
@@ -291,7 +360,23 @@ export default function QuizPlayScreen() {
               })}
             </View>
 
-            {!reveal ? (
+            {startError ? (
+              <>
+                <View style={[styles.revealRow, styles.revealZero]}>
+                  <Text style={styles.revealLabel}>Kunne ikke starte spørgsmålet. Tjek forbindelsen.</Text>
+                </View>
+                <Pressable
+                  style={styles.primaryBtn}
+                  onPress={() => {
+                    setStartError(false);
+                    setRetryKey((k) => k + 1);
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.primaryBtnText}>Prøv igen</Text>
+                </Pressable>
+              </>
+            ) : !reveal ? (
               <Pressable
                 style={[styles.primaryBtn, (!selected || remaining === null) && styles.btnDisabled]}
                 disabled={!selected || remaining === null}
@@ -337,12 +422,31 @@ export default function QuizPlayScreen() {
           </>
         )}
       </View>
-    </ScrollView>
+      </ScrollView>
+      {obscured && (
+        <View style={styles.obscure}>
+          <IconEyeOff size={40} color={CLOUD} />
+          <Text style={styles.obscureTitle}>Indhold skjult</Text>
+          <Text style={styles.obscureBody}>Bliv på quizzen — indholdet vises igen, når vinduet er i fokus. Tiden kører videre.</Text>
+        </View>
+      )}
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: DARK },
+  page: { flex: 1, backgroundColor: DARK, _web: { userSelect: "none" } as never },
+  obscure: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    padding: 32,
+    backgroundColor: "rgba(10,7,16,0.98)",
+    _web: { position: "fixed", zIndex: 99999, backdropFilter: "blur(16px)" } as never,
+  },
+  obscureTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD },
+  obscureBody: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", lineHeight: 20, maxWidth: 320 },
   pageContent: { flexGrow: 1, paddingBottom: 90 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: DARK, paddingVertical: 80 },
   inner: { paddingHorizontal: 20, paddingTop: 20, maxWidth: 720, width: "100%", alignSelf: "center" },
