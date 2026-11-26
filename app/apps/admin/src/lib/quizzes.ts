@@ -30,6 +30,7 @@ export interface QuizQuestionEdit {
   id?: string;
   prompt: string;
   order_index: number;
+  time_limit_seconds: number;
   options: QuizOptionEdit[];
 }
 export interface QuizEdit {
@@ -87,7 +88,7 @@ export async function getQuizForEdit(id: string): Promise<QuizEdit | null> {
 
   const { data: questions } = await sb
     .from('quiz_questions')
-    .select('id, prompt, order_index')
+    .select('id, prompt, order_index, time_limit_seconds')
     .eq('quiz_id', id)
     .order('order_index');
   const qids = (questions ?? []).map((q) => q.id as string);
@@ -107,6 +108,7 @@ export async function getQuizForEdit(id: string): Promise<QuizEdit | null> {
       id: q.id as string,
       prompt: q.prompt as string,
       order_index: q.order_index as number,
+      time_limit_seconds: (q.time_limit_seconds as number) ?? 30,
       options: (options ?? [])
         .filter((o) => o.question_id === q.id)
         .map((o) => ({

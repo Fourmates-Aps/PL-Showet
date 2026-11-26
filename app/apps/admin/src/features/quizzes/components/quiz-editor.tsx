@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { IconCheck, IconPlus, IconTrash } from '@tabler/icons-react';
@@ -14,7 +14,7 @@ import { Separator } from '@/components/ui/separator';
 import type { QuizEdit } from '@/lib/quizzes';
 
 type Opt = { label: string; is_correct: boolean };
-type Q = { prompt: string; options: Opt[] };
+type Q = { prompt: string; time_limit_seconds: number; options: Opt[] };
 
 const toLocal = (iso?: string | null) => {
   if (!iso) return '';
@@ -25,6 +25,7 @@ const toLocal = (iso?: string | null) => {
 
 const blankQuestion = (): Q => ({
   prompt: '',
+  time_limit_seconds: 30,
   options: [
     { label: '', is_correct: true },
     { label: '', is_correct: false }
@@ -37,14 +38,38 @@ export function QuizEditor({ initial }: { initial: QuizEdit | null }) {
 
   const [title, setTitle] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
+  const [image, setImage] = useState(initial?.image ?? '');
+  const [uploading, setUploading] = useState(false);
   const [startsAt, setStartsAt] = useState(toLocal(initial?.starts_at) || toLocal(new Date().toISOString()));
   const [deadline, setDeadline] = useState(toLocal(initial?.deadline));
   const [questions, setQuestions] = useState<Q[]>(
-    initial?.questions.map((q) => ({ prompt: q.prompt, options: q.options.map((o) => ({ label: o.label, is_correct: o.is_correct })) })) ?? [
-      blankQuestion()
-    ]
+    initial?.questions.map((q) => ({
+      prompt: q.prompt,
+      time_limit_seconds: q.time_limit_seconds ?? 30,
+      options: q.options.map((o) => ({ label: o.label, is_correct: o.is_correct }))
+    })) ?? [blankQuestion()]
   );
   const [busy, setBusy] = useState(false);
+
+  async function onImage(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/quizzes/upload', { method: 'POST', body: fd });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || 'Upload fejlede');
+      setImage(json.data.url as string);
+      toast.success('Billede uploadet');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Upload fejlede');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  }
 
   const mutate = (fn: (qs: Q[]) => Q[]) => setQuestions((qs) => fn(structuredClone(qs)));
 
@@ -52,16 +77,18 @@ export function QuizEditor({ initial }: { initial: QuizEdit | null }) {
     setBusy(true);
     try {
       if (!startsAt || !deadline) throw new Error('Angiv start og deadline');
+      if (!image) throw new Error('Tilføj et billede til quizzen');
       const payload = {
         id: initial?.id ?? null,
         title,
         description: description || null,
-        image: null,
+        image,
         starts_at: new Date(startsAt).toISOString(),
         deadline: new Date(deadline).toISOString(),
         questions: questions.map((q, qi) => ({
           prompt: q.prompt,
           order_index: qi,
+          time_limit_seconds: q.time_limit_seconds,
           options: q.options.map((o, oi) => ({ label: o.label, order_index: oi, is_correct: o.is_correct }))
         }))
       };
@@ -119,6 +146,23 @@ export function QuizEditor({ initial }: { initial: QuizEdit | null }) {
             <Label>Beskrivelse</Label>
             <Textarea value={description} disabled={readOnly} rows={2} onChange={(e) => setDescription(e.target.value)} />
           </div>
+          <div className='space-y-2'>
+            <Label>Billede (påkrævet)</Label>
+            {image ? (
+              <div className='space-y-2'>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={image} alt='Quiz-billede' className='h-40 w-full rounded-md border object-cover' />
+                {!readOnly && (
+                  <Button size='sm' variant='outline' onClick={() => setImage('')}>
+                    Skift billede
+                  </Button>
+                )}
+              </div>
+            ) : (
+              !readOnly && <Input type='file' accept='image/*' disabled={uploading} onChange={onImage} />
+            )}
+            {uploading && <p className='text-muted-foreground text-sm'>Uploader…</p>}
+          </div>
           <div className='grid grid-cols-1 gap-4 sm:grid-cols-2'>
             <div className='space-y-2'>
               <Label>Starter</Label>
@@ -149,6 +193,20 @@ export function QuizEditor({ initial }: { initial: QuizEdit | null }) {
               placeholder='Spørgsmålstekst'
               onChange={(e) => mutate((qs) => ((qs[qi].prompt = e.target.value), qs))}
             />
+            <div className='flex items-center gap-2'>
+              <Label className='whitespace-nowrap text-sm'>Tid (sek.)</Label>
+              <Input
+                type='number'
+                min={10}
+                max={120}
+                className='w-28'
+                disabled={readOnly}
+                value={q.time_limit_seconds}
+                onChange={(e) =>
+                  mutate((qs) => ((qs[qi].time_limit_seconds = Math.max(10, Math.min(120, Number(e.target.value) || 30))), qs))
+                }
+              />
+            </div>
             <div className='space-y-2'>
               {q.options.map((o, oi) => (
                 <div key={oi} className='flex items-center gap-2'>

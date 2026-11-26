@@ -32,7 +32,33 @@ export interface QuizQuestion {
   id: string;
   prompt: string;
   order_index: number;
+  time_limit_seconds: number;
   options: QuizOption[];
+}
+
+export interface QuizStartResult {
+  deadline: string;
+  remaining_seconds: number;
+  expired: boolean;
+}
+
+export interface QuizLockResult {
+  correct_option_id: string | null;
+  points_awarded: number;
+  current_total_score: number;
+  is_correct: boolean;
+}
+
+export interface QuizProgressRow {
+  question_id: string;
+  order_index: number;
+  locked: boolean;
+  your_option_id: string | null;
+  is_correct: boolean | null;
+  correct_option_id: string | null;
+  points: number | null;
+  started_at: string | null;
+  deadline: string | null;
 }
 
 export interface QuizListItem {
@@ -142,7 +168,7 @@ export const useQuiz = (id?: string) =>
 
       const { data: questions } = await sb
         .from("quiz_questions")
-        .select("id, prompt, order_index")
+        .select("id, prompt, order_index, time_limit_seconds")
         .eq("quiz_id", id)
         .order("order_index", { ascending: true });
 
@@ -171,42 +197,46 @@ export const useQuiz = (id?: string) =>
     },
   });
 
-/** Autosave an answer through the authoritative RPC, with an optimistic flip of
- *  the local selection so the tap feels instant. */
-export const useSubmitAnswer = (quizId: string) =>
-  useMutation({
-    mutationFn: async ({ questionId, optionId }: { questionId: string; optionId: string }) => {
-      const { error } = await sb.rpc("submit_answer", { _question_id: questionId, _option_id: optionId });
+/** The viewer's per-question progress: which are locked, their pick + revealed
+ *  correctness, and the server deadline of the in-progress one. Drives resume. */
+export const useQuizProgress = (quizId?: string, enabled = true) =>
+  useQuery({
+    queryKey: ["quiz", "progress", quizId],
+    enabled: !!quizId && enabled,
+    staleTime: 0,
+    queryFn: async (): Promise<QuizProgressRow[]> => {
+      const { data, error } = await sb.rpc("quiz_my_progress", { _quiz_id: quizId });
       if (error) throw error;
-    },
-    onMutate: async ({ questionId, optionId }) => {
-      await queryClient.cancelQueries({ queryKey: ["quiz", "detail", quizId] });
-      const prev = queryClient.getQueryData<QuizDetail>(["quiz", "detail", quizId]);
-      queryClient.setQueryData<QuizDetail>(["quiz", "detail", quizId], (d) =>
-        d ? { ...d, answers: { ...d.answers, [questionId]: optionId } } : d,
-      );
-      return { prev };
-    },
-    onError: (_e, _v, ctx) => {
-      if (ctx?.prev) queryClient.setQueryData(["quiz", "detail", quizId], ctx.prev);
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: ["quiz", "detail", quizId] });
-      queryClient.invalidateQueries({ queryKey: ["quiz", "list"] });
+      return (data ?? []) as QuizProgressRow[];
     },
   });
 
-/** Graded-only reveal: each question with the correct option, the viewer's pick
- *  and the points they earned. The RPC raises until the quiz is graded. */
-export const useQuizResult = (quizId?: string, enabled = true) =>
-  useQuery({
-    queryKey: ["quiz", "result", quizId],
-    enabled: !!quizId && enabled,
-    staleTime: 5 * 60_000,
-    queryFn: async (): Promise<QuizResultRow[]> => {
-      const { data, error } = await sb.rpc("get_quiz_result", { _quiz_id: quizId });
+/** Start a question: the server stamps start + deadline and returns the seconds
+ *  left (authoritative; the client counts down from this, not its own clock). */
+export const useStartQuestion = (quizId: string) =>
+  useMutation({
+    mutationFn: async (questionId: string): Promise<QuizStartResult> => {
+      const { data, error } = await sb.rpc("quiz_start_question", { _question_id: questionId });
       if (error) throw error;
-      return (data ?? []) as QuizResultRow[];
+      return data as QuizStartResult;
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["quiz", "progress", quizId] }),
+  });
+
+/** Submit the held pick (or null on timeout) → lock + score + reveal, atomically.
+ *  Idempotent server-side, so the timeout-fire and a manual tap can't double-score. */
+export const useSubmitAndLock = (quizId: string) =>
+  useMutation({
+    mutationFn: async ({ questionId, optionId }: { questionId: string; optionId: string | null }): Promise<QuizLockResult> => {
+      const { data, error } = await sb.rpc("quiz_submit_and_lock", { _question_id: questionId, _option_id: optionId });
+      if (error) throw error;
+      return data as QuizLockResult;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["quiz", "progress", quizId] });
+      queryClient.invalidateQueries({ queryKey: ["quiz", "leaderboard"] });
+      queryClient.invalidateQueries({ queryKey: ["quiz", "standing"] });
+      queryClient.invalidateQueries({ queryKey: ["quiz", "list"] });
     },
   });
 

@@ -26,13 +26,14 @@ const questionSchema = z.object({
   id: z.string().optional(),
   prompt: z.string().min(1),
   order_index: z.number().int(),
+  time_limit_seconds: z.number().int().min(10, 'Timer skal være 10–120 sek.').max(120, 'Timer skal være 10–120 sek.'),
   options: z.array(optionSchema)
 });
 const saveSchema = z.object({
   id: z.string().nullable(),
   title: z.string().min(1, 'Titel er påkrævet'),
   description: z.string().nullable().optional(),
-  image: z.string().nullable().optional(),
+  image: z.string().min(1, 'Billede er påkrævet'),
   starts_at: z.string(),
   deadline: z.string(),
   questions: z.array(questionSchema)

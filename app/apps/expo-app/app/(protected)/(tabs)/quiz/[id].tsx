@@ -1,10 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- mirrors the app's other screens, which style RN primitives directly.
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { router, useLocalSearchParams } from "expo-router";
-import { IconArrowLeft, IconCheck, IconClockHour3, IconHourglassHigh, IconX } from "@tabler/icons-react-native";
-import { useQuiz, useQuizResult, useSubmitAnswer, type QuizDetail } from "@/api/quizzes";
+import { IconArrowLeft, IconCheck, IconClockHour3, IconX } from "@tabler/icons-react-native";
+import {
+  useQuiz,
+  useQuizProgress,
+  useStartQuestion,
+  useSubmitAndLock,
+  type QuizLockResult,
+  type QuizProgressRow,
+} from "@/api/quizzes";
 import { webAsset } from "@/utils/webAsset";
 
 const DARK = "#0E0A16";
@@ -16,37 +23,14 @@ const BORDER = "rgba(255,255,255,0.08)";
 const GREEN = "#4ADE80";
 const RED = "#F87171";
 
-type Mode = "open" | "awaiting" | "graded";
+type Phase = "intro" | "playing" | "done";
 
-const modeOf = (quiz: QuizDetail, now: number): Mode => {
-  if (quiz.status === "graded") return "graded";
-  return new Date(quiz.deadline).getTime() > now ? "open" : "awaiting";
+const mmss = (s: number) => {
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, "0")}`;
 };
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-const Countdown = ({ target }: { target: number }) => {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  const ms = Math.max(0, target - now);
-  const d = Math.floor(ms / 86_400_000);
-  const h = Math.floor((ms % 86_400_000) / 3_600_000);
-  const m = Math.floor((ms % 3_600_000) / 60_000);
-  const s = Math.floor((ms % 60_000) / 1000);
-  const label = d > 0 ? `${d}d ${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(h)}:${pad(m)}:${pad(s)}`;
-  return (
-    <View style={styles.headChip}>
-      <IconClockHour3 size={14} color={GOLD} />
-      <Text style={styles.headChipText}>Lukker om {label}</Text>
-    </View>
-  );
-};
-
-/** One option row. Visual state depends on the quiz mode and (when graded) the
- *  reveal: correct in green, a wrong pick in red, the viewer's pick outlined. */
 const OptionRow = ({
   label,
   selected,
@@ -81,12 +65,10 @@ const OptionRow = ({
           },
         ]}
       >
-        {correct ? (
+        {correct || selected ? (
           <IconCheck size={14} color={DARK} strokeWidth={3} />
         ) : wrongPick ? (
           <IconX size={14} color={DARK} strokeWidth={3} />
-        ) : selected ? (
-          <IconCheck size={14} color={DARK} strokeWidth={3} />
         ) : null}
       </View>
       <Text style={[styles.optionLabel, (correct || wrongPick || selected) && { color: CLOUD }]}>{label}</Text>
@@ -98,38 +80,125 @@ export default function QuizPlayScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const quizId = String(id);
   const { data: quiz, isLoading } = useQuiz(quizId);
+  const { data: progress = [] } = useQuizProgress(quizId);
+  const startQ = useStartQuestion(quizId);
+  const lockQ = useSubmitAndLock(quizId);
 
-  const [now, setNow] = useState(Date.now());
+  const questions = useMemo(() => quiz?.questions ?? [], [quiz]);
+
+  const [phase, setPhase] = useState<Phase>("intro");
+  const [curIndex, setCurIndex] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
+  const [reveal, setReveal] = useState<QuizLockResult | null>(null);
+  const [imgReady, setImgReady] = useState(false);
+  const lockingRef = useRef(false);
+
+  const current = questions[curIndex];
+
+  // Prefetch the single quiz image before any timer starts (fair play).
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(t);
-  }, []);
+    const img = quiz?.image;
+    if (!img) {
+      if (quiz) setImgReady(true);
+      return;
+    }
+    let settled = false;
+    const finish = () => {
+      if (!settled) {
+        settled = true;
+        setImgReady(true);
+      }
+    };
+    const url = webAsset(img);
+    if (url) Image.prefetch(url).then(finish).catch(finish);
+    else finish();
+    const t = setTimeout(finish, 2500);
+    return () => clearTimeout(t);
+  }, [quiz]);
 
-  const mode: Mode | null = quiz ? modeOf(quiz, now) : null;
-  const submit = useSubmitAnswer(quizId);
-  const [notice, setNotice] = useState<string | null>(null);
+  const progressByQ = useMemo(() => {
+    const m: Record<string, QuizProgressRow> = {};
+    progress.forEach((r) => (m[r.question_id] = r));
+    return m;
+  }, [progress]);
 
-  // Reveal rows only once graded.
-  const { data: result = [] } = useQuizResult(quizId, mode === "graded");
-  const resultByQuestion = useMemo(() => {
-    const map: Record<string, { correct_option_id: string | null; your_option_id: string | null; your_points: number }> = {};
-    for (const r of result) map[r.question_id] = r;
-    return map;
-  }, [result]);
-  const totalPoints = useMemo(() => result.reduce((sum, r) => sum + (r.your_points ?? 0), 0), [result]);
-  const correctCount = useMemo(() => result.filter((r) => (r.your_points ?? 0) > 0).length, [result]);
+  const firstUnlockedIndex = useMemo(
+    () => questions.findIndex((q) => !progressByQ[q.id]?.locked),
+    [questions, progressByQ],
+  );
 
-  const onPick = (questionId: string, optionId: string) => {
-    setNotice(null);
-    submit.mutate(
-      { questionId, optionId },
-      {
-        onError: (e: unknown) => {
-          const msg = e instanceof Error ? e.message : "";
-          setNotice(msg.includes("deadline") ? "Deadline er nået — dine svar er nu låst." : "Kunne ikke gemme svaret. Prøv igen.");
-        },
-      },
-    );
+  const totalPoints = useMemo(() => progress.reduce((s, r) => s + (r.points ?? 0), 0), [progress]);
+  const correctCount = useMemo(() => progress.filter((r) => r.is_correct).length, [progress]);
+
+  // Enter a question: reset, then ask the server for its deadline.
+  useEffect(() => {
+    if (phase !== "playing" || !current) return;
+    setSelected(null);
+    setReveal(null);
+    setRemaining(null);
+    lockingRef.current = false;
+    let cancelled = false;
+    startQ
+      .mutateAsync(current.id)
+      .then((res) => {
+        if (cancelled) return;
+        if (res.expired) {
+          // Already auto-locked server-side — the lock RPC returns the stored reveal.
+          return lockQ.mutateAsync({ questionId: current.id, optionId: null }).then((r) => {
+            if (!cancelled) setReveal(r);
+          });
+        }
+        setRemaining(res.remaining_seconds);
+      })
+      .catch(() => {
+        // e.g. the question was already locked elsewhere — skip to the next.
+        if (!cancelled) advance();
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, curIndex, current?.id]);
+
+  const doLock = useCallback(() => {
+    if (lockingRef.current || !current) return;
+    lockingRef.current = true;
+    lockQ
+      .mutateAsync({ questionId: current.id, optionId: selected })
+      .then((r) => setReveal(r))
+      .catch(() => {
+        lockingRef.current = false;
+      });
+  }, [current, selected, lockQ]);
+
+  // Countdown — decremented locally from the server's remaining_seconds.
+  useEffect(() => {
+    if (phase !== "playing" || remaining === null || reveal) return;
+    if (remaining <= 0) {
+      doLock();
+      return;
+    }
+    const t = setTimeout(() => setRemaining((r) => (r === null ? r : r - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [remaining, reveal, phase, doLock]);
+
+  const advance = useCallback(() => {
+    const next = curIndex + 1;
+    if (next >= questions.length) {
+      setPhase("done");
+      return;
+    }
+    setCurIndex(next);
+  }, [curIndex, questions.length]);
+
+  const onStart = () => {
+    if (firstUnlockedIndex < 0) {
+      setPhase("done");
+      return;
+    }
+    setCurIndex(firstUnlockedIndex);
+    setPhase("playing");
   };
 
   const Header = () => (
@@ -140,7 +209,6 @@ export default function QuizPlayScreen() {
       </Pressable>
       {!!quiz?.image && <Image source={{ uri: webAsset(quiz.image) }} style={styles.hero} resizeMode="cover" />}
       <Text style={styles.title}>{quiz?.title}</Text>
-      {!!quiz?.description && <Text style={styles.desc}>{quiz.description}</Text>}
     </View>
   );
 
@@ -151,7 +219,7 @@ export default function QuizPlayScreen() {
       </View>
     );
   }
-  if (!quiz || !mode) {
+  if (!quiz) {
     return (
       <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
         <View style={styles.inner}>
@@ -169,82 +237,104 @@ export default function QuizPlayScreen() {
       <View style={styles.inner}>
         <Header />
 
-        {/* Status banner */}
-        {mode === "open" && (
-          <View style={styles.statusRow}>
-            <Countdown target={new Date(quiz.deadline).getTime()} />
-            <Text style={styles.hint}>Dine svar gemmes automatisk — du kan ændre dem indtil deadline.</Text>
-          </View>
-        )}
-        {mode === "awaiting" && (
-          <View style={[styles.banner, styles.bannerInfo]}>
-            <IconHourglassHigh size={16} color={GOLD} />
-            <Text style={styles.bannerText}>
-              Deadline er nået. Resultatet offentliggøres snart — så kan du se de rigtige svar og dine point.
-            </Text>
-          </View>
-        )}
-        {mode === "graded" && (
-          <View style={styles.scoreCard}>
-            <Text style={styles.scorePoints}>+{totalPoints}</Text>
-            <View>
-              <Text style={styles.scoreLabel}>POINT</Text>
-              <Text style={styles.scoreSub}>
-                {correctCount} af {quiz.questions.length} rigtige
+        {phase === "intro" && (
+          <>
+            {!!quiz.description && <Text style={styles.desc}>{quiz.description}</Text>}
+            <View style={styles.introCard}>
+              <Text style={styles.introText}>
+                {questions.length} spørgsmål · hvert med sin egen nedtælling. Når tiden løber ud, låses spørgsmålet.
               </Text>
             </View>
+            <Pressable
+              style={[styles.primaryBtn, !imgReady && styles.btnDisabled]}
+              disabled={!imgReady}
+              onPress={onStart}
+              accessibilityRole="button"
+            >
+              <Text style={styles.primaryBtnText}>{firstUnlockedIndex < 0 ? "Se resultat" : "Start quiz"}</Text>
+            </Pressable>
+          </>
+        )}
+
+        {phase === "playing" && current && (
+          <View style={styles.qCard}>
+            <View style={styles.qTop}>
+              <Text style={styles.qCounter}>
+                Spørgsmål {curIndex + 1}/{questions.length}
+              </Text>
+              {!reveal && remaining !== null && (
+                <View style={[styles.timerChip, remaining <= 5 && styles.timerChipLow]}>
+                  <IconClockHour3 size={14} color={remaining <= 5 ? RED : GOLD} />
+                  <Text style={[styles.timerText, remaining <= 5 && { color: RED }]}>{mmss(Math.max(0, remaining))}</Text>
+                </View>
+              )}
+            </View>
+
+            <Text style={styles.qPrompt}>{current.prompt}</Text>
+
+            <View style={styles.options}>
+              {current.options.map((o) => {
+                const isSel = selected === o.id;
+                const isCorrect = !!reveal && reveal.correct_option_id === o.id;
+                const isWrong = !!reveal && isSel && reveal.correct_option_id !== o.id;
+                return (
+                  <OptionRow
+                    key={o.id}
+                    label={o.label}
+                    selected={isSel}
+                    disabled={!!reveal || remaining === null}
+                    correct={isCorrect}
+                    wrongPick={isWrong}
+                    onPress={reveal ? undefined : () => setSelected(o.id)}
+                  />
+                );
+              })}
+            </View>
+
+            {!reveal ? (
+              <Pressable
+                style={[styles.primaryBtn, (!selected || remaining === null) && styles.btnDisabled]}
+                disabled={!selected || remaining === null}
+                onPress={doLock}
+                accessibilityRole="button"
+              >
+                <Text style={styles.primaryBtnText}>Indsend svar</Text>
+              </Pressable>
+            ) : (
+              <>
+                <View style={[styles.revealRow, reveal.is_correct ? styles.revealGood : styles.revealZero]}>
+                  <Text style={[styles.revealPts, { color: reveal.is_correct ? GREEN : GRAY }]}>
+                    {reveal.is_correct ? "+1" : "+0"}
+                  </Text>
+                  <Text style={styles.revealLabel}>
+                    {reveal.is_correct ? "Rigtigt!" : "Forkert"} · {reveal.current_total_score} point i alt
+                  </Text>
+                </View>
+                <Pressable style={styles.primaryBtn} onPress={advance} accessibilityRole="button">
+                  <Text style={styles.primaryBtnText}>
+                    {curIndex + 1 >= questions.length ? "Se resultat" : "Næste spørgsmål"}
+                  </Text>
+                </Pressable>
+              </>
+            )}
           </View>
         )}
 
-        {notice && (
-          <View style={[styles.banner, styles.bannerWarn]}>
-            <Text style={styles.bannerText}>{notice}</Text>
-          </View>
-        )}
-
-        {/* Questions */}
-        <View style={styles.questions}>
-          {quiz.questions.map((q, qi) => {
-            const res = resultByQuestion[q.id];
-            const myPick = mode === "graded" ? (res?.your_option_id ?? null) : (quiz.answers[q.id] ?? null);
-            return (
-              <View key={q.id} style={styles.qCard}>
-                <View style={styles.qHead}>
-                  <Text style={styles.qIndex}>{qi + 1}</Text>
-                  <Text style={styles.qPrompt}>{q.prompt}</Text>
-                  {mode === "graded" && (
-                    <View style={[styles.qPoints, (res?.your_points ?? 0) > 0 ? styles.qPointsGood : styles.qPointsZero]}>
-                      <Text style={[styles.qPointsText, { color: (res?.your_points ?? 0) > 0 ? GREEN : GRAY }]}>+{res?.your_points ?? 0}</Text>
-                    </View>
-                  )}
-                </View>
-                <View style={styles.options}>
-                  {q.options.map((o) => {
-                    const selected = myPick === o.id;
-                    const correct = mode === "graded" && res?.correct_option_id === o.id;
-                    const wrongPick = mode === "graded" && selected && res?.correct_option_id !== o.id;
-                    return (
-                      <OptionRow
-                        key={o.id}
-                        label={o.label}
-                        selected={selected}
-                        disabled={mode !== "open" || submit.isPending}
-                        correct={correct}
-                        wrongPick={wrongPick}
-                        onPress={mode === "open" ? () => onPick(q.id, o.id) : undefined}
-                      />
-                    );
-                  })}
-                </View>
+        {phase === "done" && (
+          <>
+            <View style={styles.scoreCard}>
+              <Text style={styles.scorePoints}>+{totalPoints}</Text>
+              <View>
+                <Text style={styles.scoreLabel}>POINT</Text>
+                <Text style={styles.scoreSub}>
+                  {correctCount} af {questions.length} rigtige
+                </Text>
               </View>
-            );
-          })}
-        </View>
-
-        {mode === "graded" && (
-          <Pressable style={styles.lbBtn} onPress={() => router.push("/quiz/leaderboard" as never)} accessibilityRole="button">
-            <Text style={styles.lbBtnText}>Se ranglisten</Text>
-          </Pressable>
+            </View>
+            <Pressable style={styles.primaryBtn} onPress={() => router.push("/quiz/leaderboard" as never)} accessibilityRole="button">
+              <Text style={styles.primaryBtnText}>Se ranglisten</Text>
+            </Pressable>
+          </>
         )}
       </View>
     </ScrollView>
@@ -262,38 +352,62 @@ const styles = StyleSheet.create({
   backText: { fontFamily: "InterSemiBold", fontSize: 13, color: GRAY },
   hero: { width: "100%", height: 170, borderRadius: 16, marginBottom: 16 },
   title: { fontFamily: "Anton", fontSize: 28, color: CLOUD, marginBottom: 8 },
-  desc: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22 },
+  desc: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 16 },
 
-  statusRow: { gap: 10, marginBottom: 20 },
-  headChip: {
-    alignSelf: "flex-start",
+  introCard: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 14, padding: 16, marginBottom: 18 },
+  introText: { fontFamily: "Inter", fontSize: 13.5, color: CLOUD, lineHeight: 20 },
+
+  banner: { backgroundColor: PANEL, borderWidth: 1, borderColor: BORDER, borderRadius: 14, padding: 16, marginBottom: 20 },
+  bannerText: { flex: 1, fontFamily: "Inter", fontSize: 13.5, color: CLOUD, lineHeight: 20 },
+
+  qCard: { backgroundColor: PANEL, borderRadius: 16, borderWidth: 1, borderColor: BORDER, padding: 18 },
+  qTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  qCounter: { fontFamily: "InterSemiBold", fontSize: 12.5, letterSpacing: 0.4, color: GRAY },
+  timerChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
+    gap: 6,
     backgroundColor: "rgba(242,201,76,0.1)",
     borderWidth: 1,
     borderColor: "rgba(242,201,76,0.25)",
     borderRadius: 999,
-    paddingVertical: 7,
-    paddingHorizontal: 14,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
   },
-  headChipText: { fontFamily: "InterSemiBold", fontSize: 12.5, color: GOLD },
-  hint: { fontFamily: "Inter", fontSize: 12.5, color: GRAY, lineHeight: 18 },
+  timerChipLow: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.3)" },
+  timerText: { fontFamily: "Anton", fontSize: 14, color: GOLD },
+  qPrompt: { fontFamily: "InterSemiBold", fontSize: 17, color: CLOUD, lineHeight: 24, marginBottom: 16 },
 
-  banner: {
+  options: { gap: 10, marginBottom: 18 },
+  option: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 10,
-    backgroundColor: PANEL,
-    borderWidth: 1,
-    borderColor: BORDER,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 20,
+    gap: 12,
+    backgroundColor: "rgba(0,0,0,0.25)",
+    borderWidth: 1.5,
+    borderRadius: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
   },
-  bannerInfo: { backgroundColor: "rgba(242,201,76,0.08)", borderColor: "rgba(242,201,76,0.25)" },
-  bannerWarn: { backgroundColor: "rgba(248,113,113,0.1)", borderColor: "rgba(248,113,113,0.3)" },
-  bannerText: { flex: 1, fontFamily: "Inter", fontSize: 13.5, color: CLOUD, lineHeight: 20 },
+  optionMark: { width: 22, height: 22, borderRadius: 999, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
+  optionLabel: { flex: 1, fontFamily: "Inter", fontSize: 14.5, color: GRAY, lineHeight: 20 },
+
+  primaryBtn: { backgroundColor: GOLD, borderRadius: 12, paddingVertical: 14, alignItems: "center", marginTop: 4 },
+  btnDisabled: { opacity: 0.45 },
+  primaryBtnText: { fontFamily: "Anton", fontSize: 15, color: DARK, letterSpacing: 0.4 },
+
+  revealRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 12,
+    padding: 14,
+    marginBottom: 14,
+  },
+  revealGood: { backgroundColor: "rgba(74,222,128,0.12)", borderWidth: 1, borderColor: "rgba(74,222,128,0.3)" },
+  revealZero: { backgroundColor: "rgba(255,255,255,0.05)", borderWidth: 1, borderColor: BORDER },
+  revealPts: { fontFamily: "Anton", fontSize: 26 },
+  revealLabel: { fontFamily: "InterSemiBold", fontSize: 13.5, color: CLOUD },
 
   scoreCard: {
     flexDirection: "row",
@@ -309,56 +423,4 @@ const styles = StyleSheet.create({
   scorePoints: { fontFamily: "Anton", fontSize: 40, color: GREEN, lineHeight: 42 },
   scoreLabel: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.3, color: GRAY },
   scoreSub: { fontFamily: "Inter", fontSize: 13.5, color: CLOUD, marginTop: 2 },
-
-  questions: { gap: 16 },
-  qCard: { backgroundColor: PANEL, borderRadius: 16, borderWidth: 1, borderColor: BORDER, padding: 18 },
-  qHead: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 14 },
-  qIndex: {
-    fontFamily: "Anton",
-    fontSize: 15,
-    color: GOLD,
-    minWidth: 22,
-    height: 22,
-    textAlign: "center",
-    lineHeight: 22,
-    backgroundColor: "rgba(242,201,76,0.12)",
-    borderRadius: 7,
-    overflow: "hidden",
-  },
-  qPrompt: { flex: 1, fontFamily: "InterSemiBold", fontSize: 15.5, color: CLOUD, lineHeight: 22 },
-  qPoints: { borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 },
-  qPointsGood: { backgroundColor: "rgba(74,222,128,0.14)" },
-  qPointsZero: { backgroundColor: "rgba(255,255,255,0.05)" },
-  qPointsText: { fontFamily: "Anton", fontSize: 14 },
-
-  options: { gap: 10 },
-  option: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    backgroundColor: "rgba(0,0,0,0.25)",
-    borderWidth: 1.5,
-    borderRadius: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 14,
-  },
-  optionMark: {
-    width: 22,
-    height: 22,
-    borderRadius: 999,
-    borderWidth: 1.5,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  optionLabel: { flex: 1, fontFamily: "Inter", fontSize: 14.5, color: GRAY, lineHeight: 20 },
-
-  lbBtn: {
-    marginTop: 26,
-    alignSelf: "center",
-    backgroundColor: GOLD,
-    borderRadius: 12,
-    paddingVertical: 13,
-    paddingHorizontal: 28,
-  },
-  lbBtnText: { fontFamily: "Anton", fontSize: 15, color: DARK, letterSpacing: 0.4 },
 });
