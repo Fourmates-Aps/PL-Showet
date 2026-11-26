@@ -13,6 +13,8 @@ export type FixturesMatch = Tables<"fixtures_matches"> & { points?: number };
 export type FixturesRound = Tables<"fixtures_rounds">;
 export type FixturesSeason = Tables<"fixtures_seasons">;
 export type FixturesTournament = Tables<"fixtures_tournaments">;
+export type FixturesRoundPlayer = Tables<"fixtures_round_players">;
+export type PlayerVoteStat = FunctionsReturns<"get_round_player_vote_stats">[number];
 
 export type FixturesLeagueData = Omit<FunctionsReturns<"get_leagues_with_members">[number], "members" | "password"> & {
   password: string | null;
@@ -34,4 +36,3 @@ export type FixturesLeague = FixturesLeagueData & {
 };
 
 export type FixturesMatchdays = Record<string, FixturesMatch[]>;
-

@@ -8,7 +8,7 @@ import { webAsset } from "@/utils/webAsset";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
 const LINKS = {
-  vote: "", // "Stem nu" → ugens/månedens spiller vote
+  vote: "/player-vote", // "Stem nu" → player-of-the-week vote
   book: "", // "Book en tid" → hairplant booking flow
   karinger: "", // winners / kåringer page
   om: "", // about hairplant

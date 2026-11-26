@@ -560,12 +560,106 @@ export type Database = {
           },
         ]
       }
+      fixtures_player_votes: {
+        Row: {
+          created_at: string
+          player_id: string
+          round_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          player_id: string
+          round_id: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          player_id?: string
+          round_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixtures_player_votes_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures_round_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixtures_player_votes_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fixtures_round_players: {
+        Row: {
+          club: string
+          created_at: string
+          id: string
+          image_url: string | null
+          jersey_number: number | null
+          match_id: string
+          name: string
+          position: string | null
+          round_id: string
+          sportmonks_player_id: number
+        }
+        Insert: {
+          club: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          jersey_number?: number | null
+          match_id: string
+          name: string
+          position?: string | null
+          round_id: string
+          sportmonks_player_id: number
+        }
+        Update: {
+          club?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          jersey_number?: number | null
+          match_id?: string
+          name?: string
+          position?: string | null
+          round_id?: string
+          sportmonks_player_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fixtures_round_players_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures_matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "fixtures_round_players_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "fixtures_rounds"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fixtures_rounds: {
         Row: {
           active: boolean
           ends_at: string
           id: string
           number: number
+          player_vote_open: boolean
           published: boolean
           season_id: string
           starts_at: string
@@ -575,6 +669,7 @@ export type Database = {
           ends_at: string
           id?: string
           number?: number
+          player_vote_open?: boolean
           published?: boolean
           season_id?: string
           starts_at?: string
@@ -584,6 +679,7 @@ export type Database = {
           ends_at?: string
           id?: string
           number?: number
+          player_vote_open?: boolean
           published?: boolean
           season_id?: string
           starts_at?: string
@@ -1239,6 +1335,20 @@ export type Database = {
           members: Json
           name: string
           password: string
+        }[]
+      }
+      get_round_player_vote_stats: {
+        Args: { _round_id: string }
+        Returns: {
+          club: string
+          image_url: string | null
+          is_my_pick: boolean
+          jersey_number: number | null
+          name: string
+          player_id: string
+          position: string | null
+          sportmonks_player_id: number
+          votes: number
         }[]
       }
       get_user_ids_for_before_match_start: {

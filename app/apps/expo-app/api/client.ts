@@ -24,6 +24,9 @@ type FixturesQueryKey =
   | "fixtures_latest_active_round_number"
   | "fixtures_match_prediction_stats"
   | "fixtures_round_prediction_stats"
+  | "fixtures_round_players"
+  | "fixtures_player_vote_stats"
+  | "fixtures_player_vote_round"
   | "fixtures_dashboard";
 
 type SubscriptionQueryKey = "subscription_management_url" | "subscription_entitlements" | "legacy_subscription" | "spotify_link";
