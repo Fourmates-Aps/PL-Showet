@@ -38,13 +38,16 @@ export default async function MatchDetailPage(props: PageProps) {
   const voteAdmin = createClient(adminUrl, adminKey);
   const { data: round } = await voteAdmin
     .from('fixtures_rounds')
-    .select('id, number, player_vote_open')
+    .select('id, number, player_vote_open, player_vote_closes_at')
     .eq('id', roundId)
     .maybeSingle();
   const { count: candidateCount } = await voteAdmin
     .from('fixtures_round_players')
     .select('id', { count: 'exact', head: true })
     .eq('round_id', roundId);
+
+  const closesAt = round?.player_vote_closes_at ? new Date(round.player_vote_closes_at) : null;
+  const voteIsOpen = Boolean(round?.player_vote_open) && (!closesAt || closesAt > new Date());
 
   async function updateMotw(formData: FormData) {
     'use server';
@@ -94,10 +97,47 @@ export default async function MatchDetailPage(props: PageProps) {
     redirect(`/dashboard/fixtures/matches/${id}`);
   }
 
-  // Open / close the player vote for this match's round.
-  async function togglePlayerVote(formData: FormData) {
+  // Open the vote for 24h and push every opted-in member.
+  async function openPlayerVote() {
     'use server';
-    const next = String(formData.get('open')) === 'true';
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const cronSecret = process.env.CRON_SECRET;
+    if (!url || !serviceKey) {
+      throw new Error('Missing Supabase environment variables');
+    }
+    const admin = createClient(url, serviceKey);
+    const closesAtIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const { error: updateError } = await admin
+      .from('fixtures_rounds')
+      .update({ player_vote_open: true, player_vote_closes_at: closesAtIso })
+      .eq('id', roundId);
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+    // Fire the open-notification. Don't fail the open if the push call errors.
+    if (cronSecret) {
+      try {
+        await fetch(`${url}/functions/v1/notify-fixtures-player-vote`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${serviceKey}`,
+            'x-cron-secret': cronSecret,
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        });
+      } catch (e) {
+        console.error('player-vote open notification failed', e);
+      }
+    }
+    revalidatePath(`/dashboard/fixtures/matches/${id}`);
+    redirect(`/dashboard/fixtures/matches/${id}`);
+  }
+
+  // Close the vote now.
+  async function closePlayerVote() {
+    'use server';
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !serviceKey) {
@@ -106,7 +146,7 @@ export default async function MatchDetailPage(props: PageProps) {
     const admin = createClient(url, serviceKey);
     const { error: updateError } = await admin
       .from('fixtures_rounds')
-      .update({ player_vote_open: next })
+      .update({ player_vote_open: false })
       .eq('id', roundId);
     if (updateError) {
       throw new Error(updateError.message);
@@ -162,35 +202,44 @@ export default async function MatchDetailPage(props: PageProps) {
             <div>
               <h3 className='text-sm font-medium'>Player of the Week vote</h3>
               <p className='mt-1 text-sm text-muted-foreground'>
-                Candidates are this match&apos;s lineup. {match.motw ? '' : 'Set MOTW first for this to be the week’s vote.'}
+                Opens automatically ~30&nbsp;min after this round&apos;s last match ends: full squads of every match, 24h window,
+                with open &amp; close push notifications. The controls below are a manual override for this round.
               </p>
             </div>
             <div className='text-right text-sm'>
-              <div className={round?.player_vote_open ? 'font-medium text-green-600' : 'font-medium text-muted-foreground'}>
-                {round?.player_vote_open ? 'Vote open' : 'Vote closed'}
+              <div className={voteIsOpen ? 'font-medium text-green-600' : 'font-medium text-muted-foreground'}>
+                {voteIsOpen ? 'Vote open' : 'Vote closed'}
               </div>
               <div className='text-muted-foreground'>{candidateCount ?? 0} candidates</div>
+              {closesAt && (
+                <div className='text-muted-foreground'>
+                  {voteIsOpen ? 'Closes' : 'Closed'} {closesAt.toLocaleString('da-DK')}
+                </div>
+              )}
             </div>
           </div>
           <div className='mt-3 flex flex-wrap items-center gap-2'>
             <form action={syncPlayerVote}>
               <button type='submit' className='inline-flex items-center rounded-md border px-3 py-1.5 text-sm'>
-                Sync lineup &rarr; candidates
+                Sync squads &rarr; candidates
               </button>
             </form>
-            <form action={togglePlayerVote} className='flex items-center gap-2'>
-              <select
-                name='open'
-                defaultValue={round?.player_vote_open ? 'true' : 'false'}
-                className='rounded-md border bg-background px-2 py-1 text-sm'
-              >
-                <option value='true'>Open</option>
-                <option value='false'>Closed</option>
-              </select>
-              <button type='submit' className='inline-flex items-center rounded-md border px-3 py-1.5 text-sm'>
-                Save
-              </button>
-            </form>
+            {voteIsOpen ? (
+              <form action={closePlayerVote}>
+                <button type='submit' className='inline-flex items-center rounded-md border px-3 py-1.5 text-sm'>
+                  Close vote now
+                </button>
+              </form>
+            ) : (
+              <form action={openPlayerVote}>
+                <button
+                  type='submit'
+                  className='inline-flex items-center rounded-md border border-green-600/40 bg-green-600/10 px-3 py-1.5 text-sm font-medium text-green-700'
+                >
+                  Open vote for 24h + notify
+                </button>
+              </form>
+            )}
           </div>
         </div>
 

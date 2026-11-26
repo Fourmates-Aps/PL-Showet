@@ -659,6 +659,7 @@ export type Database = {
           ends_at: string
           id: string
           number: number
+          player_vote_closes_at: string | null
           player_vote_open: boolean
           published: boolean
           season_id: string
@@ -669,6 +670,7 @@ export type Database = {
           ends_at: string
           id?: string
           number?: number
+          player_vote_closes_at?: string | null
           player_vote_open?: boolean
           published?: boolean
           season_id?: string
@@ -679,6 +681,7 @@ export type Database = {
           ends_at?: string
           id?: string
           number?: number
+          player_vote_closes_at?: string | null
           player_vote_open?: boolean
           published?: boolean
           season_id?: string

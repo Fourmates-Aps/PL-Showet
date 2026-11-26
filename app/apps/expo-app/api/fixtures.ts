@@ -958,21 +958,31 @@ export const useCastPlayerVote = (roundId?: string) => {
 export const useActivePlayerVoteRound = () =>
   useQuery({
     queryKey: ["fixtures_player_vote_round"] as QueryKey,
-    queryFn: async (): Promise<{ roundId: string; open: boolean } | null> => {
+    // Re-evaluate the open/closed window on its own (no server round-trip needed
+    // to flip to closed once closes_at passes).
+    refetchInterval: 60 * 1000,
+    queryFn: async (): Promise<{ roundId: string; open: boolean; closesAt: string | null } | null> => {
       const { data: rows } = await supabase.from("fixtures_round_players").select("round_id").throwOnError();
       const roundIds = Array.from(new Set((rows ?? []).map((r) => r.round_id)));
       if (roundIds.length === 0) return null;
 
       const { data: rounds } = await supabase
         .from("fixtures_rounds")
-        .select("id, player_vote_open")
+        .select("id, player_vote_open, player_vote_closes_at")
         .in("id", roundIds)
         .order("number", { ascending: false })
-        .limit(1)
         .throwOnError();
 
-      const round = rounds?.[0];
-      return round ? { roundId: round.id, open: round.player_vote_open } : null;
+      const list = rounds ?? [];
+      const isOpen = (r: { player_vote_open: boolean; player_vote_closes_at: string | null }) =>
+        r.player_vote_open && (!r.player_vote_closes_at || new Date(r.player_vote_closes_at).getTime() > Date.now());
+
+      // Prefer the round whose vote is currently open; otherwise the most recent
+      // round with candidates (to show the last result once closed).
+      const round = list.find(isOpen) ?? list[0];
+      if (!round) return null;
+
+      return { roundId: round.id, open: isOpen(round), closesAt: round.player_vote_closes_at };
     },
   });
 

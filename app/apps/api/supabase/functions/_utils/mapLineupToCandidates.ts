@@ -9,11 +9,6 @@ export type PlayerCandidate = {
   image_url: string | null;
 };
 
-// Sportmonks lineup type_id: 11 = starting XI, 12 = bench. Keep starters so the
-// candidate list stays votable (~22, not ~42). Falls back to the full lineup if
-// the API didn't tag types on this fixture.
-const STARTER_TYPE_ID = 11;
-
 // Sportmonks position_id -> Danish label (24=GK, 25=Def, 26=Mid, 27=Att).
 const POSITION_DA: Record<number, string> = {
   24: "Målmand",
@@ -53,13 +48,11 @@ export const mapLineupToCandidates = ({ fixture, roundId, matchId }: { fixture: 
     }
   }
 
-  const starters = lineups.filter((l) => l?.type_id === STARTER_TYPE_ID);
-  const source = starters.length > 0 ? starters : lineups;
-
+  // Full named squad (starters + bench) — "the whole roster".
   const seen = new Set<number>();
   const candidates: PlayerCandidate[] = [];
 
-  for (const l of source) {
+  for (const l of lineups) {
     const player = l?.player ?? {};
     const spId = typeof player?.id === "number" ? player.id : typeof l?.player_id === "number" ? l.player_id : null;
     if (spId == null || seen.has(spId)) continue;

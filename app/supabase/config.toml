@@ -69,6 +69,12 @@ entrypoint = "../apps/api/supabase/functions/update/index.ts"
 [functions.fixtures-player-sync]
 entrypoint = "../apps/api/supabase/functions/fixtures-player-sync/index.ts"
 
+[functions.notify-fixtures-player-vote]
+entrypoint = "../apps/api/supabase/functions/notify-fixtures-player-vote/index.ts"
+
+[functions.fixtures-player-vote-tick]
+entrypoint = "../apps/api/supabase/functions/fixtures-player-vote-tick/index.ts"
+
 [functions.contact-support]
 entrypoint = "../apps/api/supabase/functions/contact-support/index.ts"
 verify_jwt = false
