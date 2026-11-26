@@ -122,8 +122,9 @@ export default function Hairplant() {
           </View>
         </View>
 
-        {/* Jersey offer (forest) */}
+        {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg */}
         <View style={styles.offer}>
+          <View style={styles.offerBg} />
           <Image source={{ uri: webAsset(IMG.beforeAfter) }} style={[styles.offerPhoto, isWide && styles.offerPhotoWide]} resizeMode="cover" />
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
@@ -131,7 +132,6 @@ export default function Hairplant() {
               TIL EN VÆRDI AF OP TIL <Text style={styles.offerStrong}>2000 KRONER</Text> NÅR DU BESTILLER DIN HÅRTRANSPLANTATION!
             </Text>
           </View>
-          <Image source={{ uri: webAsset(IMG.jersey) }} style={[styles.offerJersey, isWide && styles.offerJerseyWide]} resizeMode="cover" />
         </View>
 
         {/* Two tiles */}
@@ -203,7 +203,7 @@ const styles = StyleSheet.create({
   heroCtaText: { fontFamily: "Anton", fontSize: 15, letterSpacing: 1, color: INK },
 
   // Book card
-  bookWrap: { position: "relative", marginBottom: 6 },
+  bookWrap: { position: "relative", marginBottom: 32 },
   book: {
     flexDirection: "row",
     alignItems: "center",
@@ -222,12 +222,15 @@ const styles = StyleSheet.create({
   bookSubWide: { fontSize: 18, lineHeight: 22 },
   arrowBadge: {
     position: "absolute",
-    bottom: -18,
-    alignSelf: "center",
-    width: 52,
-    height: 52,
+    bottom: -24,
+    left: "50%",
+    marginLeft: -24,
+    width: 48,
+    height: 48,
     borderRadius: 999,
     backgroundColor: "#0E0A16",
+    borderWidth: 3,
+    borderColor: GOLD,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 3,
@@ -235,6 +238,8 @@ const styles = StyleSheet.create({
 
   // Jersey offer
   offer: {
+    position: "relative",
+    overflow: "hidden",
     flexDirection: "row",
     alignItems: "center",
     gap: 14,
@@ -245,14 +250,26 @@ const styles = StyleSheet.create({
     padding: 14,
     _web: { boxShadow: "0 18px 40px -22px rgba(0,0,0,0.7)" as never },
   },
+  // Classic PL jerseys blended into the teal — strong on the left (photo/text),
+  // lighter on the right so the shirts show through.
+  offerBg: {
+    ...StyleSheet.absoluteFillObject,
+    _web: {
+      backgroundImage:
+        'linear-gradient(90deg, rgba(27,45,46,0.94) 0%, rgba(27,45,46,0.82) 48%, rgba(27,45,46,0.58) 100%), url("/images/hairplant/jerseys-classic.png")' as never,
+      backgroundSize: "auto, cover" as never,
+      backgroundPosition: "center, center" as never,
+      backgroundRepeat: "no-repeat" as never,
+    } as never,
+  },
   // Landscape box ~matches the before/after photo aspect (1000x870) so cover shows BOTH heads clearly.
   offerPhoto: { width: 128, height: 118, borderRadius: 12, backgroundColor: "#0E0A16" },
   offerPhotoWide: { width: 164, height: 150, borderRadius: 14 },
   offerBody: { flex: 1, gap: 6 },
-  offerTitle: { fontFamily: "Anton", fontSize: 19, lineHeight: 22, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
-  offerTitleWide: { fontSize: 24, lineHeight: 26, letterSpacing: 0.4 },
-  offerSub: { fontFamily: "InterSemiBold", fontSize: 12, lineHeight: 17, color: CLOUD, textTransform: "uppercase" },
-  offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 14 },
+  offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
+  offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5 },
+  offerSub: { fontFamily: "InterSemiBold", fontSize: 14, lineHeight: 20, color: CLOUD, textTransform: "uppercase" },
+  offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 16 },
   offerJersey: { width: 72, height: 118, borderRadius: 10 },
   offerJerseyWide: { width: 90, height: 150, borderRadius: 12 },
 

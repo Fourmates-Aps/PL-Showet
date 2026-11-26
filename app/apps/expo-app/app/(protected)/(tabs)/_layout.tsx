@@ -208,7 +208,6 @@ export default function AppLayout() {
           accessibilityRole="button"
           accessibilityLabel="Medlemskort"
         >
-          <IconCreditCard size={16} color={DARK} />
           <Text style={styles.membershipBtnText}>Medlemskort</Text>
         </Pressable>
         <Pressable
@@ -355,9 +354,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   membershipBtn: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    justifyContent: "center",
     paddingVertical: 7,
     paddingHorizontal: 12,
     borderRadius: 9,
@@ -365,7 +363,7 @@ const styles = StyleSheet.create({
   },
   membershipBtnText: {
     fontFamily: "InterSemiBold",
-    fontSize: 12,
+    fontSize: 11,
     letterSpacing: 0.3,
     color: DARK,
     textTransform: "uppercase",

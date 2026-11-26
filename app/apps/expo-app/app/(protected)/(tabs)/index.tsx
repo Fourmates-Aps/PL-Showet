@@ -198,13 +198,19 @@ export default function Home() {
           {/* Secondary */}
           <View style={styles.pills}>
             <Pressable style={[styles.pill, styles.pillGold]} onPress={() => router.push("/medlemskort" as never)}>
-              <Text style={[styles.pillText, styles.pillTextGold]}>Medlemskort</Text>
+              <Text style={[styles.pillText, styles.pillTextGold]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                Medlemskort
+              </Text>
             </Pressable>
             <Pressable style={styles.pill} onPress={() => router.push("/settings" as never)}>
-              <Text style={styles.pillText}>Indstillinger</Text>
+              <Text style={styles.pillText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                Indstillinger
+              </Text>
             </Pressable>
             <Pressable style={styles.pill} onPress={() => router.push("/settings/subscription" as never)}>
-              <Text style={styles.pillText}>Abonnement</Text>
+              <Text style={styles.pillText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                Abonnement
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -339,10 +345,19 @@ const styles = StyleSheet.create({
   soonTag: { backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   soonTagText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 0.4, color: CLOUD },
 
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  pill: { borderWidth: 1, borderColor: GOLD_BORDER, borderRadius: 999, paddingVertical: 12, paddingHorizontal: 24 },
+  pills: { flexDirection: "row", gap: 8 },
+  pill: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: GOLD_BORDER,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+  },
   pillGold: { backgroundColor: GOLD, borderColor: GOLD },
-  pillText: { fontFamily: "InterSemiBold", fontSize: 13.5, color: GOLD, letterSpacing: 0.3 },
+  pillText: { fontFamily: "InterSemiBold", fontSize: 13, color: GOLD, letterSpacing: 0.2, textAlign: "center" },
   pillTextGold: { color: INK },
 
   cdBar: {

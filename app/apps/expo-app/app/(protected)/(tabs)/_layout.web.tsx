@@ -117,7 +117,6 @@ export default function TabLayoutWeb() {
       accessibilityRole="button"
       accessibilityLabel="Medlemskort"
     >
-      <IconCreditCard size={16} color={DARK} />
       <Text style={styles.membershipBtnText}>Medlemskort</Text>
     </Pressable>
   );
@@ -404,19 +403,18 @@ const styles = StyleSheet.create({
 
   // ── Gold "Medlemskort" button (top-right) ──────────────
   membershipBtn: {
-    flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    paddingVertical: 8,
-    paddingHorizontal: 15,
-    borderRadius: 10,
+    justifyContent: "center",
+    paddingVertical: 7,
+    paddingHorizontal: 13,
+    borderRadius: 9,
     backgroundColor: GOLD,
     _web: { cursor: "pointer" as any },
   },
   membershipBtnText: {
     fontFamily: "InterSemiBold",
-    fontSize: 12.5,
-    letterSpacing: 0.4,
+    fontSize: 11,
+    letterSpacing: 0.3,
     color: DARK,
     textTransform: "uppercase",
   },

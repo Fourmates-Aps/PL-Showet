@@ -195,13 +195,19 @@ export default function Home() {
           {/* Secondary */}
           <View style={styles.pills}>
             <Pressable style={[styles.pill, styles.pillGold]} onPress={() => router.push("/medlemskort" as never)}>
-              <Text style={[styles.pillText, styles.pillTextGold]}>Medlemskort</Text>
+              <Text style={[styles.pillText, styles.pillTextGold]} numberOfLines={1}>
+                Medlemskort
+              </Text>
             </Pressable>
             <Pressable style={styles.pill} onPress={() => router.push("/settings" as never)}>
-              <Text style={styles.pillText}>Indstillinger</Text>
+              <Text style={styles.pillText} numberOfLines={1}>
+                Indstillinger
+              </Text>
             </Pressable>
             <Pressable style={styles.pill} onPress={() => router.push("/settings/subscription" as never)}>
-              <Text style={styles.pillText}>Abonnement</Text>
+              <Text style={styles.pillText} numberOfLines={1}>
+                Abonnement
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -369,17 +375,20 @@ const styles = StyleSheet.create({
   soonTagText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 0.4, color: CLOUD },
 
   // Secondary pills
-  pills: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  pills: { flexDirection: "row", gap: 8 },
   pill: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
     borderWidth: 1,
     borderColor: GOLD_BORDER,
-    borderRadius: 999,
+    borderRadius: 12,
     paddingVertical: 12,
-    paddingHorizontal: 24,
+    paddingHorizontal: 10,
     _web: { cursor: "pointer" as never },
   },
   pillGold: { backgroundColor: GOLD, borderColor: GOLD },
-  pillText: { fontFamily: "InterSemiBold", fontSize: 13.5, color: GOLD, letterSpacing: 0.3 },
+  pillText: { fontFamily: "InterSemiBold", fontSize: 13, color: GOLD, letterSpacing: 0.2, textAlign: "center" },
   pillTextGold: { color: INK },
 
   // Countdown bar (clears the sidebar on desktop via `offset`)
