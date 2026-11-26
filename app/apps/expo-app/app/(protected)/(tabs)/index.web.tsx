@@ -15,7 +15,7 @@ import { webAsset } from "@/utils/webAsset";
 // Destinations not yet wired — fill these in to light up the tile/button.
 const LINKS = {
   playerVote: "/hairplant", // banner → hairplant partner page
-  events: "", // Events tile → events page (route or URL)
+  events: "/events", // Events tile → events page
 };
 
 // Hairplant partner banner assets (real media; cut-out via rembg, official wordmark from hairplant.dk).

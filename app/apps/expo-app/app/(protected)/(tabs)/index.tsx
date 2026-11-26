@@ -16,7 +16,7 @@ import { webAsset } from "@/utils/webAsset";
 // Destinations not yet wired — fill these in to light up the tile/button.
 const LINKS = {
   playerVote: "/hairplant", // banner → hairplant partner page
-  events: "", // Events tile → events page (route or URL)
+  events: "/events", // Events tile → events page
 };
 
 // Hairplant partner banner assets (real media; cut-out via rembg, official wordmark from hairplant.dk).
@@ -49,7 +49,7 @@ const FeatureTile = ({ feature }: { feature: Feature }) => {
   return (
     <Pressable style={[styles.tile, soon && styles.tileSoon]} disabled={soon} onPress={() => openHref(feature.href)} accessibilityRole="button">
       <Image source={{ uri: webAsset(feature.img) }} style={styles.tileImg} resizeMode="cover" />
-      <LinearGradient colors={["rgba(10,7,16,0.38)", "rgba(10,7,16,0.74)", "rgba(10,7,16,0.38)"]} locations={[0, 0.5, 1]} style={styles.tileScrim} />
+      <LinearGradient colors={["rgba(10,7,16,0.12)", "rgba(10,7,16,0.5)", "rgba(10,7,16,0.12)"]} locations={[0, 0.5, 1]} style={styles.tileScrim} />
       <View style={styles.tileFoot}>
         <Text style={styles.tileLabel} numberOfLines={2}>
           {feature.label}
@@ -325,7 +325,17 @@ const styles = StyleSheet.create({
   tileImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   tileScrim: { ...StyleSheet.absoluteFillObject },
   tileFoot: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, zIndex: 2 },
-  tileLabel: { fontFamily: "Anton", fontSize: 21, color: CLOUD, letterSpacing: 0.4, textTransform: "uppercase", textAlign: "center" },
+  tileLabel: {
+    fontFamily: "Anton",
+    fontSize: 23,
+    color: CLOUD,
+    letterSpacing: 0.5,
+    textTransform: "uppercase",
+    textAlign: "center",
+    textShadowColor: "rgba(0,0,0,0.9)",
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 12,
+  },
   soonTag: { backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   soonTagText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 0.4, color: CLOUD },
 
