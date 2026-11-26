@@ -106,6 +106,22 @@ export default function TabLayoutWeb() {
 
   const sidebarOpen = isDesktop || drawerOpen;
 
+  // Gold "Medlemskort" button — lives top-right (mobile top bar + desktop header).
+  const membershipBtn = () => (
+    <Pressable
+      style={styles.membershipBtn}
+      onPress={() => {
+        setDrawerOpen(false);
+        router.push("/medlemskort" as any);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel="Medlemskort"
+    >
+      <IconCreditCard size={16} color={DARK} />
+      <Text style={styles.membershipBtnText}>Medlemskort</Text>
+    </Pressable>
+  );
+
   return (
     <View style={[styles.container, !isDesktop && styles.containerMobile]}>
       {!isDesktop && (
@@ -117,6 +133,7 @@ export default function TabLayoutWeb() {
             <Image source={{ uri: "/images/pllogo.png" }} style={styles.topbarCrest} resizeMode="contain" />
             <Text style={styles.topbarWordmark}>PL SHOWET</Text>
           </Pressable>
+          {membershipBtn()}
           <Pressable
             style={styles.topbarAvatar}
             onPress={() => router.push("/" as any)}
@@ -208,6 +225,7 @@ export default function TabLayoutWeb() {
 
       {/* Main content */}
       <View style={[styles.main, !isDesktop && styles.mainMobile]}>
+        {isDesktop && <View style={styles.mainHeader}>{membershipBtn()}</View>}
         <Slot />
 
         {/* Persistent upgrade bar — always visible for free users */}
@@ -382,6 +400,33 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: GRAY,
     marginTop: 2,
+  },
+
+  // ── Gold "Medlemskort" button (top-right) ──────────────
+  membershipBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    paddingVertical: 8,
+    paddingHorizontal: 15,
+    borderRadius: 10,
+    backgroundColor: GOLD,
+    _web: { cursor: "pointer" as any },
+  },
+  membershipBtnText: {
+    fontFamily: "InterSemiBold",
+    fontSize: 12.5,
+    letterSpacing: 0.4,
+    color: DARK,
+    textTransform: "uppercase",
+  },
+  mainHeader: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 2,
   },
 
   // ── Backdrop (mobile drawer overlay) ───────────────────

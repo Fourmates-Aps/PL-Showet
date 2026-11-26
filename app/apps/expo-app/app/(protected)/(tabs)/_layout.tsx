@@ -200,8 +200,17 @@ export default function AppLayout() {
           <Image source={CREST} style={styles.topbarCrest} resizeMode="contain" />
           <Text style={styles.topbarWordmark}>PL SHOWET</Text>
         </Pressable>
-        {/* Straight to the profile, exactly as the site's avatar does — its
-            sidebar labels `/` "Profil" because that route *is* the profile. */}
+        {/* Gold Medlemskort button + profile avatar, top-right. */}
+        <Pressable
+          style={styles.membershipBtn}
+          onPress={() => go("/medlemskort")}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Medlemskort"
+        >
+          <IconCreditCard size={16} color={DARK} />
+          <Text style={styles.membershipBtnText}>Medlemskort</Text>
+        </Pressable>
         <Pressable
           style={styles.topbarAvatar}
           onPress={() => go("/")}
@@ -344,6 +353,22 @@ const styles = StyleSheet.create({
   },
   topbarAvatar: {
     borderRadius: 999,
+  },
+  membershipBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 9,
+    backgroundColor: GOLD,
+  },
+  membershipBtnText: {
+    fontFamily: "InterSemiBold",
+    fontSize: 12,
+    letterSpacing: 0.3,
+    color: DARK,
+    textTransform: "uppercase",
   },
 
   // ── Screen ───────────────────────────────────────────
