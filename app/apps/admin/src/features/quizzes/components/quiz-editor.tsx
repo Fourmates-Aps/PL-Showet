@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
 import type { QuizEdit } from '@/lib/quizzes';
 
@@ -83,6 +84,11 @@ export function QuizEditor({ initial }: { initial: QuizEdit | null }) {
     e.target.value = '';
   }
 
+  /* Off by default: a push reaches every opted-in member and cannot be taken
+     back, so sending one is a deliberate tick rather than a side effect of
+     hitting publish. */
+  const [notify, setNotify] = useState(false);
+
   const mutate = (fn: (qs: Q[]) => Q[]) => setQuestions((qs) => fn(structuredClone(qs)));
   const totalSeconds = questions.reduce((s, q) => s + (q.time_limit_seconds || 0), 0);
 
@@ -118,11 +124,11 @@ export function QuizEditor({ initial }: { initial: QuizEdit | null }) {
         const r2 = await fetch(`/api/quizzes/${id}/action`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'publish' })
+          body: JSON.stringify({ action: 'publish', notify })
         });
         const j2 = await r2.json().catch(() => ({}));
         if (!r2.ok) throw new Error(j2.error || 'Could not publish');
-        toast.success('Quiz published');
+        toast.success(notify ? 'Quiz published — notification sent' : 'Quiz published — no notification sent');
       } else {
         toast.success('Saved as draft');
       }
@@ -357,6 +363,18 @@ export function QuizEditor({ initial }: { initial: QuizEdit | null }) {
               {questions.length} {questions.length === 1 ? 'question' : 'questions'} · {Math.floor(totalSeconds / 60)}m{' '}
               {totalSeconds % 60}s total play time
             </p>
+            {/* The client asked to be able to put a quiz live without pushing it
+                to every member. Unticked by default: ticking this is what sends
+                the "new quiz is live" notification, and only on publish. */}
+            <label className='mb-3 flex cursor-pointer items-start gap-3'>
+              <Checkbox checked={notify} onCheckedChange={(v) => setNotify(v === true)} disabled={busy} />
+              <span className='text-sm font-medium leading-none'>
+                Send notification to members
+                <span className='text-muted-foreground block pt-1 text-xs font-normal'>
+                  Only applies when publishing. Leave unticked to put the quiz live quietly.
+                </span>
+              </span>
+            </label>
             <div className='flex flex-wrap gap-3'>
               <Button variant='ghost' disabled={busy} onClick={() => router.push('/dashboard/quizzes')}>
                 Cancel

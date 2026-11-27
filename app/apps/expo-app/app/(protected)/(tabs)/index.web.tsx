@@ -85,7 +85,14 @@ const CountdownBar = ({ target, title, offset, onClose }: { target: number; titl
   const m = Math.floor((ms % 3_600_000) / 60_000);
   const s = Math.floor((ms % 60_000) / 1000);
   return (
-    <View style={[styles.cdBar, { left: offset }]}>
+    /* Same link as native: the bar opens the draw it is counting down to. The
+       nested close button swallows its own click, so it never navigates. */
+    <Pressable
+      style={[styles.cdBar, { left: offset }]}
+      onPress={() => router.push("/lykkehjul")}
+      accessibilityRole="button"
+      accessibilityLabel={`Naeste lodtraekning: ${title}. Aabn lodtraekninger.`}
+    >
       <Text style={styles.cdTime}>{ms <= 0 ? "TRÆKKES SNART" : `${d}D ${pad(h)}T ${pad(m)}M ${pad(s)}S`}</Text>
       <Text style={styles.cdLabel} numberOfLines={1}>
         NÆSTE LODTRÆKNING: {title}
@@ -93,7 +100,7 @@ const CountdownBar = ({ target, title, offset, onClose }: { target: number; titl
       <Pressable style={styles.cdClose} onPress={onClose} accessibilityLabel="Luk">
         <IconX size={18} color={INK} strokeWidth={2.5} />
       </Pressable>
-    </View>
+    </Pressable>
   );
 };
 
@@ -402,7 +409,7 @@ const styles = StyleSheet.create({
     backgroundColor: GOLD,
     paddingVertical: 12,
     paddingHorizontal: 20,
-    _web: { position: "fixed" as never, boxShadow: "0 -8px 24px rgba(0,0,0,0.4)" as never },
+    _web: { position: "fixed" as never, boxShadow: "0 -8px 24px rgba(0,0,0,0.4)" as never, cursor: "pointer" as never },
   },
   cdTime: { fontFamily: "Anton", fontSize: 15, letterSpacing: 0.5, color: INK },
   cdLabel: { flex: 1, fontFamily: "InterSemiBold", fontSize: 12.5, letterSpacing: 0.5, color: "rgba(14,10,22,0.82)" },

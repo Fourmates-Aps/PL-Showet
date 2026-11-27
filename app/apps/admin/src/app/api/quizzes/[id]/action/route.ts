@@ -5,7 +5,11 @@ import { closeQuizEarly, publishQuiz } from '@/lib/quizzes';
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : 'Internal server error');
 // Batch grading is retired — scoring is live/per-question now.
-const schema = z.object({ action: z.enum(['publish', 'close']) });
+/* `notify` is opt-in, not opt-out. Publishing used to push to every member
+   automatically, which is exactly what the client asked to be able to avoid.
+   Omitted means no push, so any caller not updated for this publishes quietly
+   rather than surprising ~every member with a notification. */
+const schema = z.object({ action: z.enum(['publish', 'close']), notify: z.boolean().optional() });
 
 // Push every opted-in member that a new quiz is live. Best-effort: never fails
 // the publish. Mirrors the player-vote open notification.
@@ -43,10 +47,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (denied) return denied;
   try {
     const { id } = await params;
-    const { action } = schema.parse(await req.json());
+    const { action, notify } = schema.parse(await req.json());
     if (action === 'publish') {
       await publishQuiz(id);
-      await notifyNewQuiz(id);
+      if (notify) await notifyNewQuiz(id);
     } else await closeQuizEarly(id);
     return NextResponse.json({ success: true });
   } catch (e) {

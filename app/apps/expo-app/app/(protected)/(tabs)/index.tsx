@@ -78,7 +78,16 @@ const CountdownBar = ({ target, title, onClose }: { target: number; title: strin
   const m = Math.floor((ms % 3_600_000) / 60_000);
   const s = Math.floor((ms % 60_000) / 1000);
   return (
-    <View style={styles.cdBar}>
+    /* The whole bar links to the draw it counts down to. A strip that says
+       "naeste lodtraekning" and does nothing when tapped reads as broken; the
+       close button is nested, so RN hands its press to the inner Pressable and
+       this one never fires. */
+    <Pressable
+      style={styles.cdBar}
+      onPress={() => router.push("/lykkehjul")}
+      accessibilityRole="button"
+      accessibilityLabel={`Naeste lodtraekning: ${title}. Aabn lodtraekninger.`}
+    >
       <Text style={styles.cdTime}>{ms <= 0 ? "TRÆKKES SNART" : `${d}D ${pad(h)}T ${pad(m)}M ${pad(s)}S`}</Text>
       <Text style={styles.cdLabel} numberOfLines={1}>
         NÆSTE LODTRÆKNING: {title}
@@ -86,7 +95,7 @@ const CountdownBar = ({ target, title, onClose }: { target: number; title: strin
       <Pressable style={styles.cdClose} onPress={onClose} accessibilityLabel="Luk">
         <IconX size={18} color={INK} strokeWidth={2.5} />
       </Pressable>
-    </View>
+    </Pressable>
   );
 };
 

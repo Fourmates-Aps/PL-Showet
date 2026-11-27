@@ -166,8 +166,11 @@ const styles = StyleSheet.create({
   partner: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 1, color: CLOUD, textTransform: "uppercase", textAlign: "center" },
 
   // Hero
-  hero: { minHeight: 280, borderRadius: 22, overflow: "hidden", justifyContent: "flex-end", ...CARD_SHADOW },
-  heroWide: { minHeight: 360 },
+  /* 230/310, down from 280/360. The client asked for "1-2cm off the top" of
+     the vote card: the copy and CTA sit at the bottom, so the height only ever
+     bought empty stadium above them. ~50dp is about 1.3cm on a phone. */
+  hero: { minHeight: 230, borderRadius: 22, overflow: "hidden", justifyContent: "flex-end", ...CARD_SHADOW },
+  heroWide: { minHeight: 310 },
   heroImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   heroScrim: { ...StyleSheet.absoluteFillObject },
   heroBody: { padding: 18, gap: 14 },

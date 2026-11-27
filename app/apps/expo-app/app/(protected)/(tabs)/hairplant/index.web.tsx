@@ -172,14 +172,16 @@ const styles = StyleSheet.create({
   partner: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 1, color: CLOUD, textTransform: "uppercase", textAlign: "center" },
 
   // Hero
+  /* 230/310, down from 280/360 — see the native twin. The text and CTA are
+     bottom-aligned, so the removed height was empty image above them. */
   hero: {
-    minHeight: 280,
+    minHeight: 230,
     borderRadius: 22,
     overflow: "hidden",
     justifyContent: "flex-end",
     _web: { cursor: "pointer" as never, boxShadow: "0 20px 46px -20px rgba(0,0,0,0.85)" as never },
   },
-  heroWide: { minHeight: 360 },
+  heroWide: { minHeight: 310 },
   heroImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   // Stadium blended into the hairplant teal (same technique as the home banner):
   // a strong teal wash + a left-dark gradient over the photo, so the text reads.
