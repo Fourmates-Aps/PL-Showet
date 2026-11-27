@@ -79,11 +79,19 @@ export const syncRoundPlayers = async (roundId: string): Promise<number> => {
 
   if (candidates.length === 0) return 0;
 
+  // A player can appear twice in one batch (duplicate squad entry, or the same
+  // player registered to two of the round's clubs). Postgres rejects an upsert
+  // whose batch hits the same conflict key twice ("cannot affect row a second
+  // time"), so collapse to one row per (round_id, sportmonks_player_id).
+  const unique = Array.from(
+    new Map(candidates.map((c) => [c.sportmonks_player_id, c])).values(),
+  );
+
   // fixtures_round_players isn't in the generated Database type yet (new table).
   const db = supabaseAdmin as unknown as {
     from: (t: string) => { upsert: (rows: unknown, opts: unknown) => { throwOnError: () => Promise<unknown> } };
   };
-  await db.from("fixtures_round_players").upsert(candidates, { onConflict: "round_id,sportmonks_player_id" }).throwOnError();
+  await db.from("fixtures_round_players").upsert(unique, { onConflict: "round_id,sportmonks_player_id" }).throwOnError();
 
-  return candidates.length;
+  return unique.length;
 };

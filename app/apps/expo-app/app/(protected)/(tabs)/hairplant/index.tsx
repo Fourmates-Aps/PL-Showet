@@ -110,7 +110,7 @@ export default function Hairplant() {
 
         {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg */}
         <View style={styles.offer}>
-          <Image source={{ uri: webAsset("/images/hairplant/jerseys-classic.png") }} style={styles.offerBgImg} resizeMode="cover" />
+          <Image source={{ uri: webAsset("/images/hairplant/jerseys-offer.webp") }} style={styles.offerBgImg} resizeMode="cover" />
           <LinearGradient
             colors={["rgba(27,45,46,0.94)", "rgba(27,45,46,0.82)", "rgba(27,45,46,0.58)"]}
             start={{ x: 0, y: 0.5 }}

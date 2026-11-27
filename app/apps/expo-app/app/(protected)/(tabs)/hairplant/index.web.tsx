@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     _web: {
       backgroundImage:
-        'linear-gradient(90deg, rgba(27,45,46,0.94) 0%, rgba(27,45,46,0.82) 48%, rgba(27,45,46,0.58) 100%), url("/images/hairplant/jerseys-classic.png")' as never,
+        'linear-gradient(90deg, rgba(27,45,46,0.94) 0%, rgba(27,45,46,0.82) 48%, rgba(27,45,46,0.58) 100%), url("/images/hairplant/jerseys-offer.webp")' as never,
       backgroundSize: "auto, cover" as never,
       backgroundPosition: "center, center" as never,
       backgroundRepeat: "no-repeat" as never,
