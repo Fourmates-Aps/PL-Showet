@@ -22,7 +22,7 @@ const BG = require("@/assets/images/app/on-tour.jpg");
 const TRAVELSENSE = require("@/assets/images/app/sponsors/travelsense.png");
 
 const goToAuth = () => router.push("/auth");
-const goToPricing = () => router.push("/priser");
+/* const goToPricing = () => router.push("/priser"); — restore with the CTA below. */
 
 // Each logo carries its own width/height (matched to its real crop) — the source
 // files have very different aspect ratios.
@@ -49,10 +49,11 @@ const Hero = () => {
         <Text style={styles.heroSub}>
           Oplev magien live på Englands største stadioner. Som medlem af PL Showet får du eksklusive fordele på rejser gennem Travel Sense.
         </Text>
+        {/* IAP disabled: the "BLIV MEDLEM" button is gone. It pushed /priser,
+            which is now a backstop that bounces straight back, so the button
+            only ever flickered. "SÅDAN FÅR DU RABAT" takes the full row and
+            still explains how the member price works. */}
         <View style={styles.heroBtnRow}>
-          <Pressable style={styles.primaryBtn} onPress={goToPricing}>
-            <Text style={styles.primaryBtnText}>BLIV MEDLEM</Text>
-          </Pressable>
           <Pressable style={styles.ghostBtn} onPress={goToAuth}>
             <Text style={styles.ghostBtnText}>SÅDAN FÅR DU RABAT</Text>
           </Pressable>
@@ -77,8 +78,11 @@ const TravelDeals = () => {
 
         <GroupTripBar style={styles.groupTripBar} />
 
-        {/* Logged-out visitors tapping the locked MEDLEMSPRIS go to the pricing page. */}
-        <TravelTrips isMember={false} isDesktop={isDesktop} onUpgrade={goToPricing} />
+        {/* The locked MEDLEMSPRIS box used to open the pricing page. There is
+            none in the app any more, so tapping it does nothing — the lock chip
+            already says the price is members-only, and the regular price beside
+            it still books through Travel Sense for everyone. */}
+        <TravelTrips isMember={false} isDesktop={isDesktop} onUpgrade={() => {}} />
       </View>
     </View>
   );
@@ -139,8 +143,6 @@ const styles = StyleSheet.create({
   },
   heroBg: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
   heroOverlay: {
     ...StyleSheet.absoluteFillObject,

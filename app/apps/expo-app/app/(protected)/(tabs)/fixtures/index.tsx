@@ -21,7 +21,6 @@ import { useUserProfileId } from "@/api/profile";
 import { Fixture } from "@/components/fixtures/Fixture";
 import { EmptyFixtures } from "@/components/fixtures/FixtureSkeleton";
 import { getWeekdayTitle } from "@/components/fixtures/getWeekdayTitle";
-import { NotificationsNudging } from "@/components/fixtures/NotificationsNudging";
 import { RefreshControl } from "@/components/RefreshControl";
 import { showToast } from "@/components/Toast";
 import { FixturesRound, FixturesStats } from "@/types/Fixtures";
@@ -157,8 +156,11 @@ export default function Fixtures() {
 
   const { shouldDisplayFixtures, shouldDisplayFixturesStatOverview, isLoading: configLoading, refetch: refetchConfig, ...config } = useConfig();
 
-  /* The app keeps the season picker the site does not have — see the note above. */
-  const { seasonId: pickedSeasonId, SelectSeasonModal, SelectSeasonButton } = useSelectSeason({ shouldSetHeaderRightButton: false });
+  /* Still called, but only for `pickedSeasonId`. The picker's button and modal
+     were removed to match the site, which has no season control — and the hook
+     seeds `selectedSeasonId` itself on mount, so dropping the call entirely
+     would change which season this screen loads. Keeping it keeps that identical. */
+  const { seasonId: pickedSeasonId } = useSelectSeason({ shouldSetHeaderRightButton: false });
   const { data: seasons } = useFixturesSeasons();
   const seasonId = pickedSeasonId ?? seasons?.find((s) => s.active)?.id ?? seasons?.[0]?.id;
   const { data: season } = useFixturesSeason(seasonId);
@@ -262,6 +264,20 @@ export default function Fixtures() {
         <TextInput style={styles.warmup} inputMode="numeric" />
 
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
+          {/* Tap anywhere off a score field to close the number pad.
+              THIS MUST STAY THE FIRST CHILD OF `inner`. `absoluteFillObject`
+              fills the nearest laid-out ancestor, which is `inner` — the whole
+              page, not the matchday list it was written for. React Native paints
+              later siblings on top, so while this sat just above the matchdays it
+              covered everything declared before it: the breadcrumb, the header
+              and, fatally, the round arrows. The matchdays came after it and
+              stayed tappable, which is why scores and `Afgiv bud` always worked
+              while ◀ ▶ did nothing — on iOS and Android alike. The web twin has no
+              such overlay, so the same arrows worked on plshowet.dk.
+              First child means every real control paints above it, and taps on
+              empty space still reach it, so the keyboard still dismisses. */}
+          {matchdays.length > 0 && !matchdaysLoading && <RNPressable style={StyleSheet.absoluteFillObject} onPress={() => Keyboard.dismiss()} />}
+
           {/* Header */}
           <Text style={styles.breadcrumb}>PROFIL / FIXTURES</Text>
           <View style={styles.headerRow}>
@@ -280,36 +296,58 @@ export default function Fixtures() {
                 resizeMode="contain"
                 accessibilityLabel="Power Fixtures"
               />
+              {/* RNPressable (React Native's own), NOT the `Pressable` from
+                  react-native-gesture-handler these two used to be. RNGH's
+                  pressable never fired here on device — the submit button and
+                  the keyboard-dismiss overlay further down this same ScrollView
+                  are RNPressable and have always worked, which is what narrowed
+                  it to the component rather than the handler or the layout. The
+                  web twin keeps the RNGH import because the web build resolves
+                  it to a DOM shim that works regardless; that is why the arrows
+                  worked on plshowet.dk and were dead in the app.
+
+                  The season picker that sat after these (a divider plus a
+                  calendar button opening SelectSeasonModal) is gone: the site
+                  has no such control, and the app is meant to mirror it. The
+                  hook is still called for `pickedSeasonId` so the screen keeps
+                  resolving exactly the same season it did before — only the way
+                  in has been taken away. */}
               <View style={styles.roundNav}>
-                <Pressable
+                <RNPressable
                   style={[styles.roundBtn, !canGoOlder && styles.roundBtnDisabled]}
                   disabled={!canGoOlder}
                   onPress={() => dispatch("prev")}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Forrige runde"
                 >
                   <IconChevronLeft size={18} color={canGoOlder ? CLOUD : "rgba(250,249,251,0.3)"} />
-                </Pressable>
+                </RNPressable>
                 <View style={styles.roundLabelWrap}>
                   <Text style={styles.roundLabel}>
                     {roundPrefix}Runde {round?.number ?? "—"}
                   </Text>
                 </View>
-                <Pressable
+                <RNPressable
                   style={[styles.roundBtn, !canGoNewer && styles.roundBtnDisabled]}
                   disabled={!canGoNewer}
                   onPress={() => dispatch("next")}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Næste runde"
                 >
                   <IconChevronRight size={18} color={canGoNewer ? CLOUD : "rgba(250,249,251,0.3)"} />
-                </Pressable>
-                <View style={styles.roundNavDivider} />
-                <View style={styles.seasonBtn}>
-                  <SelectSeasonButton />
-                </View>
+                </RNPressable>
               </View>
             </View>
           </View>
 
-          {/* Push-permission prompt — no web counterpart, renders nothing once answered. */}
-          <NotificationsNudging />
+          {/* The push-permission prompt used to sit here as a purple `Message`
+              card. It moved to a single-line bar at the top of the home screen
+              (`components/notifications/NotificationsPermissionBanner`): the
+              card was in the old theme, it interrupted the middle of this page,
+              and it reappeared every 14 or 28 days. The new bar is asked once
+              and answered once. */}
 
           {/* Stat cards */}
           {showStats && (
@@ -340,9 +378,6 @@ export default function Fixtures() {
           {/* Matchdays */}
           {matchdays.length > 0 && !matchdaysLoading ? (
             <>
-              {/* Behind the matchdays: a tap anywhere off a score field closes the
-                  number pad. Absolutely positioned so the fixtures stay tappable. */}
-              <RNPressable style={StyleSheet.absoluteFillObject} onPress={() => Keyboard.dismiss()} />
               {matchdays.map(([slot, dayFixtures]) => (
                 <View key={slot} style={styles.matchdayBlock}>
                   <View style={styles.matchdayHeader} pointerEvents="none">
@@ -374,8 +409,6 @@ export default function Fixtures() {
           )}
         </View>
       </ScrollView>
-
-      <SelectSeasonModal />
     </>
   );
 }
@@ -484,20 +517,6 @@ const styles = StyleSheet.create({
     fontFamily: "InterSemiBold",
     fontSize: 14,
     color: CLOUD,
-  },
-  roundNavDivider: {
-    width: 1,
-    height: 22,
-    backgroundColor: BORDER,
-    marginHorizontal: 2,
-  },
-  seasonBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 9,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.04)",
   },
 
   // ── Stat cards ───────────────────────────────────────────

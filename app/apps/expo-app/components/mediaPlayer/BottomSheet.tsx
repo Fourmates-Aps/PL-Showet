@@ -40,7 +40,13 @@ export const MediaPlayerBottomSheet = ({ animatedPosition, onChange, ...props }:
       backgroundStyle={styles.background}
       onChange={handleChange}
       enableContentPanningGesture={!!id}
-      activeOffsetY={[-1, 1]}
+      /* A 1px threshold made the pan gesture claim almost every tap: real taps
+         drift a pixel or two, so the dock's play/pause button fired only on a
+         perfectly still press and read as dead. 10px is the usual slop — far
+         below a deliberate drag, far above a tap's wobble. Tapping the dock row
+         still "worked" before only because a stolen touch there drags the sheet
+         open, which looks like success; the button had no such fallback. */
+      activeOffsetY={[-10, 10]}
       failOffsetX={[-5, 5]}
       // handleIndicatorStyle={{ backgroundColor: foreground.light.onTertiary, opacity: 0.5 }}
       {...props}
@@ -59,8 +65,11 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: borderRadius.large,
   },
+  /* The player's ground, matching `PlayerBackdrop` and MediaPlayer's DARK.
+     It was #0E0A16 — the app's ground, one shade off the player's — which
+     showed wherever the backdrop did not reach. */
   background: {
-    backgroundColor: "#0E0A16",
+    backgroundColor: "#0D0013",
   },
   content: {
     flexDirection: "column",

@@ -58,7 +58,9 @@ export const LandingFooter = () => {
               title="Udforsk"
               links={[
                 { label: "Om PL Showet", onPress: go("/om-pl-showet") },
-                { label: "Priser", onPress: go("/priser") },
+                /* IAP disabled: "Priser" removed. /priser is a backstop in the
+                   app that navigates straight back, so the link went nowhere.
+                   The website's footer (LandingFooter.tsx) still has it. */
                 { label: "Podcasts", onPress: go("/oplev-podcasts") },
                 { label: "Rejser", onPress: go("/oplev-rejser") },
                 { label: "Fixtures", onPress: go("/oplev-fixtures") },

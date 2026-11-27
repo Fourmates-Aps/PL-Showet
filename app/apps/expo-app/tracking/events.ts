@@ -27,4 +27,9 @@ export const events = [
      are revoked, that same failure means nothing plays — so this rate is the
      signal for whether revoking is safe yet. */
   "PLAYBACK_TOKEN_FAILED",
+  /* A member asked for their private podcast feed URL and `member-feed-link`
+     did not return one. On a free episode the button quietly falls back to the
+     public feed; on a premium one there is no fallback, so the button does
+     nothing — which is exactly the case this rate has to surface. */
+  "MEMBER_FEED_LINK_FAILED",
 ] as const;

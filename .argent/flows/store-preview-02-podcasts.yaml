@@ -1,0 +1,13 @@
+executionPrerequisite: >-
+  Segment 1 left the app on the member home, scrolled back to the top, with the
+  menu closed.
+steps:
+  - tap: { text: Åbn menu }
+  - wait: 900
+  - tap: { text: Podcasts }
+  - await: { visible: { text: Alle afsnit af PL Showet } }
+  - wait: 1500
+  - echo: Past the five show tiles into the episode list, so the clip shows both the shows and the episodes under them.
+  - tool: gesture-swipe
+    args: { fromX: 0.5, fromY: 0.8, toX: 0.5, toY: 0.3, durationMs: 900 }
+  - wait: 1500

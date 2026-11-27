@@ -1,0 +1,11 @@
+executionPrerequisite: >-
+  Segment 3 left the member player open and playing.
+steps:
+  - echo: The player's close button - rightmost of the three controls in its top bar (minimise chevron, Chromecast, close). None of the three carries a label, so this is a coordinate; re-resolve by describing the player and taking the last of the three clickable groups on the top row.
+  - tap: { x: 0.896, y: 0.083 }
+  - wait: 1000
+  - tap: { text: Åbn menu }
+  - wait: 900
+  - tap: { text: Fixtures }
+  - await: { visible: { text: LØRDAGENS KAMPE } }
+  - wait: 2000

@@ -2,9 +2,9 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
 import { useContent } from "@/api/content";
-import { PressableText } from "@/components/text/PressableText";
-import { queryClient } from "@/api/client";
-import { persistor } from "@/redux/store";
+// import { PressableText } from "@/components/text/PressableText"; // only used by the commented-out Purge control
+// import { queryClient } from "@/api/client"; // only used by the commented-out Purge control
+// import { persistor } from "@/redux/store"; // only used by the commented-out Purge control
 import { NavBar } from "@/components/landing/NavBar";
 import { NAVBAR_HEIGHT } from "@/components/landing/constants";
 import { Hero } from "@/components/landing/Hero";
@@ -38,10 +38,11 @@ export default function WelcomeScreen() {
      home feed is already populated by the time someone signs in. */
   useContent();
 
-  const handlePurgeData = () => {
-    queryClient.clear();
-    persistor.purge();
-  };
+  // Kept with the commented-out Purge control above.
+  // const handlePurgeData = () => {
+  //   queryClient.clear();
+  //   persistor.purge();
+  // };
 
   const headerHeight = insets.top + NAVBAR_HEIGHT;
   /* Feeds the sections' scroll-fade. The marketing pages get this from
@@ -77,11 +78,16 @@ export default function WelcomeScreen() {
           <NavBar />
         </View>
 
-        {__DEV__ && (
+        {/* Developer utility, removed from the screen entirely. It was already
+            behind `__DEV__`, so a release build should never have shown it —
+            seeing it means a development build was installed. Commenting it out
+            means it cannot appear whichever variant is running. Uncomment to get
+            it back while debugging. */}
+        {/* {__DEV__ && (
           <PressableText onPress={handlePurgeData} style={[styles.purgeButton, { top: headerHeight + 8 }]}>
             Purge
           </PressableText>
-        )}
+        )} */}
       </View>
     </ScrollRevealProvider>
   );

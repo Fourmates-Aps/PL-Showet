@@ -89,12 +89,17 @@ export const Hero = () => {
           </Text>
 
           <View ref={ctaRef} style={styles.posterCtaCol}>
+            {/* IAP disabled: "Bliv medlem" removed, so Log ind takes the full
+                width instead of half. `Hero.tsx` (the site) is untouched. */}
             <View style={styles.posterCtaRow}>
-              <Pressable style={[styles.posterPrimaryBtn, styles.posterCtaHalf]} onPress={() => router.push("/priser")}>
+              {/* <Pressable style={[styles.posterPrimaryBtn, styles.posterCtaHalf]} onPress={() => router.push("/priser")}>
                 <Text style={styles.primaryBtnText}>Bliv medlem</Text>
-              </Pressable>
-              <Pressable style={[styles.posterGhostBtn, styles.posterCtaHalf]} onPress={() => router.push("/auth")}>
-                <Text style={styles.ghostBtnText}>Log ind</Text>
+              </Pressable> */}
+              {/* `posterCtaHalf` is `flex: 1` — as the only child of the row it
+                  now fills the full width, matching "Spil Fixtures gratis"
+                  below. Without it the button sized to its label. */}
+              <Pressable style={[styles.posterPrimaryBtn, styles.posterCtaHalf]} onPress={() => router.push("/auth")}>
+                <Text style={styles.primaryBtnText}>Log ind</Text>
               </Pressable>
             </View>
             <Pressable style={styles.posterGhostBtn} onPress={() => router.push("/auth")}>
@@ -124,10 +129,11 @@ export const Hero = () => {
             underholdning, events &amp; meget mere. Få adgang til det hele, som medlem!
           </Text>
 
+          {/* IAP disabled: "Bliv medlem" removed here too. */}
           <View ref={ctaRef} style={[styles.ctaRow, styles.ctaRowDesktop]}>
-            <Pressable style={styles.primaryBtn} onPress={() => router.push("/priser")}>
+            {/* <Pressable style={styles.primaryBtn} onPress={() => router.push("/priser")}>
               <Text style={styles.primaryBtnText}>Bliv medlem</Text>
-            </Pressable>
+            </Pressable> */}
             <Pressable style={styles.ghostBtn} onPress={() => router.push("/auth")}>
               <Text style={styles.ghostBtnText}>Spil Fixtures gratis</Text>
             </Pressable>

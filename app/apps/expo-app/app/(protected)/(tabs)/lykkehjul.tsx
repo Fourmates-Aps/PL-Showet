@@ -967,12 +967,16 @@ const HallOfFame = ({ entries, onReplay }: { entries: HistoryEntry[]; onReplay: 
 
 // Free users get this in place of the member "auto-entered" pill — they can see
 // every draw, but the way in is to join.
-const MemberCta = () => (
-  <Pressable style={styles.cta} onPress={() => router.push("/member")} accessibilityRole="button">
-    <IconLock size={15} color={DARK} strokeWidth={2.5} />
-    <Text style={styles.ctaText}>Bliv medlem &amp; vind</Text>
-  </Pressable>
-);
+/* IAP disabled: renders nothing. A free user simply does not get the member
+   "auto-entered" pill, rather than being prompted to become one. */
+const MemberCta = () => null;
+
+// const MemberCta = () => (
+//   <Pressable style={styles.cta} onPress={() => router.push("/member")} accessibilityRole="button">
+//     <IconLock size={15} color={DARK} strokeWidth={2.5} />
+//     <Text style={styles.ctaText}>Bliv medlem &amp; vind</Text>
+//   </Pressable>
+// );
 
 export default function LykkehjulPage() {
   const { width } = useWindowDimensions();

@@ -61,11 +61,14 @@ const InfoRow = ({ label, value, last }: { label: string; value: string; last?: 
   </View>
 );
 
+/* IAP disabled: unused since the "Bliv medlem" footer button was removed. Kept
+   because the screen's only other button is a GhostButton, and restoring a
+   primary action should not mean rewriting its styling from scratch.
 const PrimaryButton = ({ label, onPress }: { label: string; onPress: () => void }) => (
   <Pressable style={styles.primary} onPress={onPress}>
     <Text style={styles.primaryText}>{label}</Text>
   </Pressable>
-);
+); */
 
 const GhostButton = ({ label, onPress }: { label: string; onPress: () => void }) => (
   <Pressable style={styles.ghost} onPress={onPress}>
@@ -134,9 +137,11 @@ const ReepaySubscription = () => {
         <Card>
           <InfoRow label="Status" value="Inaktivt medlemskab" last />
         </Card>
-        <View style={styles.footer}>
+        {/* IAP disabled: the status above still says the membership is inactive;
+            the app just no longer offers a way to buy one. */}
+        {/* <View style={styles.footer}>
           <PrimaryButton label="Bliv medlem" onPress={() => subscribe({ source: "reepay_subscription" })} />
-        </View>
+        </View> */}
       </Page>
     );
   }
@@ -227,13 +232,16 @@ const InAppPurchaseSubscription = () => {
         />
       </Card>
 
-      <View style={styles.footer}>
-        {activeEntitlement ? (
+      {/* IAP disabled: only the "Justér abonnement" branch is left. The other
+          was a "Bliv medlem" button with `onPress={() => {}}` — it rendered for
+          anyone whose entitlement had lapsed and did nothing at all when
+          tapped. The card above already states the membership status, which is
+          the honest thing for a screen that cannot sell anything. */}
+      {!!activeEntitlement && (
+        <View style={styles.footer}>
           <GhostButton label="Justér abonnement" onPress={handlePressManagement} />
-        ) : (
-          <PrimaryButton label="Bliv medlem" onPress={() => router.push("/member")} />
-        )}
-      </View>
+        </View>
+      )}
     </Page>
   );
 };

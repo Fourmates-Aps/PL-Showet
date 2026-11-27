@@ -1,25 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- mirrors the web player, which styles primitives directly.
-import { Image, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import Video, { VideoRef } from "react-native-video";
 import Slider from "@react-native-community/slider";
-import { LinearGradient } from "expo-linear-gradient";
 import { useFocusEffect } from "expo-router";
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
-import {
-  IconLock,
-  IconPlayerPauseFilled,
-  IconPlayerPlayFilled,
-  IconRewindBackward15,
-  IconRewindForward15,
-  IconVolume,
-  IconVolume3,
-} from "@tabler/icons-react-native";
+import { IconLock, IconPlayerPauseFilled, IconPlayerPlayFilled, IconRewindBackward15, IconRewindForward15 } from "@tabler/icons-react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
+import { useResumePosition } from "@/utils/useResumePosition";
 import type { Episode } from "@/types/Content";
 import { previewSeconds, resolvePlayback } from "@/utils/getPlaybackUri";
 import { episodeImage } from "@/utils/muxImage";
+import { ArtworkDisc } from "@/components/mediaPlayer/ArtworkDisc";
 
 /**
  * Native twin of `PodcastAudioPlayer.web.tsx` — the circular podcast player the
@@ -66,46 +58,49 @@ interface Props {
   onUpgrade: () => void;
 }
 
-/* ── Artwork decoration ─────────────────────────────────────────────────────── */
-
-/** One sonar ring: grows from 0.72× to 1.9× while fading out, on a loop. */
-const SonarRing = ({ size, delay }: { size: number; delay: number }) => {
-  const t = useSharedValue(0);
-
-  useEffect(() => {
-    t.value = withDelay(delay, withRepeat(withTiming(1, { duration: 2800, easing: Easing.out(Easing.quad) }), -1, false));
-    return () => cancelAnimation(t);
-  }, [delay, t]);
-
-  const style = useAnimatedStyle(() => ({
-    opacity: 0.55 * (1 - t.value),
-    transform: [{ scale: 0.72 + 1.18 * t.value }],
-  }));
-
-  return <Animated.View pointerEvents="none" style={[styles.ring, { width: size, height: size, borderRadius: size / 2 }, style]} />;
-};
+/* Artwork decoration now lives in `ArtworkDisc`, shared with the signed-in
+   player, so the local sonar/spin/pulse implementations are gone. */
 
 export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
   const videoRef = useRef<VideoRef>(null);
   const { width } = useWindowDimensions();
 
-  const [wantsPlay, setWantsPlay] = useState(false);
+  /* Autoplay. Opening this screen IS the request to play — the signed-in player
+     starts the moment its sheet opens, and making a visitor tap play again after
+     tapping an episode is a step the members' flow does not have. `isPlaying`
+     stays false until `onLoad` clears `isLoading`, so the button shows the right
+     state while the stream is still arriving. */
+  const [wantsPlay, setWantsPlay] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [speed, setSpeed] = useState(1);
-  const [muted, setMuted] = useState(false);
+  const [muted] = useState(false);
   const [previewEnded, setPreviewEnded] = useState(false);
   const scrubbingRef = useRef(false);
 
   const cap = previewSeconds(episode);
   const isPreviewLocked = !entitled && !!episode.premium;
+
+  /* Resume. This player is mounted fresh each time the screen opens
+     (`app/player/[id].tsx` keys it by episode id), so the position cannot live
+     in component state. A preview-locked episode opts out: the clip is only
+     ~30s, so a stored position would sit in its final seconds and raise the
+     paywall the moment the screen appeared. */
+  const resume = useResumePosition(episode.id, !isPreviewLocked);
   const seekMax = isPreviewLocked ? cap : duration || 0;
   const artwork = episodeImage(episode);
+  /* A video episode plays its video track here too, so the public player screen
+     uses ONE component for both — the video fills the space the disc occupies
+     for audio, and the title, scrubber and transport stay in the same places.
+     That is what makes it the signed-in player's layout rather than a second
+     design with its own overlaid controls. */
+  const isVideo = episode.content_type === "Video" || !!episode.video_playback_id;
+
   /* Signed-out visitors, so no token: a premium episode resolves to its short
      public preview clip, which is all this player can ever reach. The cap below
      is now only about when to show the paywall — the file itself is the limit. */
-  const playback = resolvePlayback(episode, { video: false, entitled });
+  const playback = resolvePlayback(episode, { video: isVideo, entitled });
   const uri = playback.url;
   /* No preview to play (a premium episode whose clip hasn't been built yet):
      go straight to the paywall rather than staring at a player that can't move. */
@@ -119,28 +114,18 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
      backgrounded page can never keep talking over the next one. */
   useFocusEffect(
     useCallback(() => {
-      return () => setWantsPlay(false);
-    }, []),
+      return () => {
+        setWantsPlay(false);
+        /* Write the exact spot on the way out: `track` only saves every few
+           seconds, so without this, leaving the screen would round the position
+           back to the last tick. */
+        resume.flush();
+      };
+    }, [resume]),
   );
 
-  /* ── Artwork motion, only while playing ───────────────────────────────────── */
-  const pulse = useSharedValue(1);
-  const spin = useSharedValue(0);
-
-  useEffect(() => {
-    if (isPlaying) {
-      pulse.value = withRepeat(withTiming(1.035, { duration: 1700, easing: Easing.inOut(Easing.ease) }), -1, true);
-      spin.value = withRepeat(withTiming(spin.value + 360, { duration: 9000, easing: Easing.linear }), -1, false);
-    } else {
-      /* Freeze in place rather than snapping back — the web's paused play-state. */
-      cancelAnimation(pulse);
-      cancelAnimation(spin);
-      pulse.value = withTiming(1, { duration: 200 });
-    }
-  }, [isPlaying, pulse, spin]);
-
-  const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-  const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${spin.value}deg` }] }));
+  /* Artwork motion is `ArtworkDisc`'s job now — it runs the same sonar, spin
+     and pulse the signed-in player uses, from the same `isPlaying`. */
 
   /* ── Transport ────────────────────────────────────────────────────────────── */
   const seekTo = (raw: number) => {
@@ -165,78 +150,114 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
     setSpeed(PLAYBACK_SPEEDS[(i + 1) % PLAYBACK_SPEEDS.length]);
   };
 
-  const VolIcon = muted ? IconVolume3 : IconVolume;
-
   return (
     <View style={styles.card}>
-      <LinearGradient
-        colors={["#1D1029", "#120019"]}
-        locations={[0, 0.62]}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={StyleSheet.absoluteFillObject}
-      />
+      {/* No card gradient any more: this sits inside the full-screen public
+          player, which supplies the same radial ground the signed-in player
+          uses. A second gradient here would sit as a panel on top of it. */}
 
-      {/* Audio only — the element is present for playback and never shown, the same
-          way the members' player hosts its audio. */}
-      <Video
-        ref={videoRef}
-        source={uri ? { uri } : undefined}
-        paused={!wantsPlay}
-        rate={speed}
-        muted={muted}
-        style={styles.hiddenMedia}
-        ignoreSilentSwitch="ignore"
-        playInBackground
-        playWhenInactive
-        progressUpdateInterval={250}
-        onLoad={(e) => {
-          setDuration(e.duration);
-          setIsLoading(false);
-        }}
-        onBuffer={(e) => setIsLoading(e.isBuffering)}
-        onProgress={(e) => {
-          const t = e.currentTime;
-          if (isPreviewLocked && t >= cap) {
-            videoRef.current?.seek(cap);
-            setWantsPlay(false);
-            setProgress(cap);
-            setPreviewEnded(true);
-            return;
-          }
-          /* While dragging, the playhead must not yank the thumb back. */
-          if (!scrubbingRef.current) setProgress(t);
-        }}
-        onEnd={() => setWantsPlay(false)}
-        onError={() => setIsLoading(false)}
-      />
+      {/* The stage: takes all the slack between the top bar and the bottom
+          group, and centres whatever it holds — the video for a video episode,
+          the disc for audio. Both therefore land in the middle of the screen,
+          as in the signed-in player. The video used to sit before this band
+          rather than inside it, which pinned it to the top. */}
+      <View style={styles.stageArea}>
+        {!isVideo && <ArtworkDisc artwork={artwork} isPlaying={isPlaying} isMember={false} size={art} />}
 
-      {/* Circular artwork with sonar rings. */}
-      <View style={[styles.artWrap, { width: art, height: art }]}>
-        {isPlaying && [0, 900, 1800].map((delay) => <SonarRing key={delay} size={art} delay={delay} />)}
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.glowArc,
-            { width: art * 1.12, height: art * 1.12, borderRadius: (art * 1.12) / 2, opacity: isPlaying ? 1 : 0 },
-            spinStyle,
-          ]}
-        />
-        <Animated.View style={[{ width: art, height: art }, pulseStyle]}>
-          <Image source={{ uri: artwork }} style={[styles.artImage, { borderRadius: art / 2 }]} resizeMode="cover" />
-        </Animated.View>
+        {/* One element for both: visible in the stage for video, hidden behind
+            the disc for audio — exactly how the signed-in player hosts its
+            media. Playback, `onProgress` and the preview cap are identical
+            either way; only where the picture lands changes. */}
+        <View style={isVideo ? styles.stage : styles.hiddenStage} pointerEvents="none">
+          <Video
+            ref={videoRef}
+            source={uri ? { uri } : undefined}
+            paused={!wantsPlay}
+            rate={speed}
+            muted={muted}
+            resizeMode="contain"
+            style={StyleSheet.absoluteFillObject}
+            ignoreSilentSwitch="ignore"
+            playInBackground
+            playWhenInactive
+            progressUpdateInterval={250}
+            onLoad={(e) => {
+              setDuration(e.duration);
+              setIsLoading(false);
+
+              /* Pick up where this episode was left. Returns null when there is
+                 nothing worth resuming, and the stream then starts at 0. */
+              const resumeAt = resume.read(e.duration);
+
+              if (resumeAt !== null) {
+                videoRef.current?.seek(resumeAt);
+                setProgress(resumeAt);
+              }
+            }}
+            onBuffer={(e) => setIsLoading(e.isBuffering)}
+            onProgress={(e) => {
+              const t = e.currentTime;
+              if (isPreviewLocked && t >= cap) {
+                videoRef.current?.seek(cap);
+                setWantsPlay(false);
+                setProgress(cap);
+                setPreviewEnded(true);
+                return;
+              }
+              /* While dragging, the playhead must not yank the thumb back. */
+              if (!scrubbingRef.current) setProgress(t);
+
+              /* Remember the position; `track` throttles the writes. */
+              resume.track(t);
+            }}
+            onEnd={() => setWantsPlay(false)}
+            onError={() => setIsLoading(false)}
+          />
+        </View>
+
+        {/* The lock, once the 30-second preview is spent. It sits last inside
+            the stage so it covers whichever of the two is showing — the disc on
+            an audio episode, the video frame on a video one — and dims it with
+            a scrim so the padlock reads against artwork of any brightness.
+            `pointerEvents="none"` because there is nothing to tap: the app sells
+            nothing, so this states what the episode is rather than offering a
+            way to buy it. */}
+        {showPaywall && (
+          <View style={styles.lockOverlay} pointerEvents="none">
+            <View style={styles.lockScrim} />
+            <View style={styles.lockBadge}>
+              <IconLock size={34} color={GOLD} />
+            </View>
+          </View>
+        )}
       </View>
 
-      {/* Preview banner. */}
+      {/* Title and series, centred under the disc — the signed-in player's
+          anatomy. The public player used to show no title at all. */}
+      <View style={styles.nowMeta}>
+        <Text style={styles.nowTitle} numberOfLines={1} ellipsizeMode="tail">
+          {episode.title}
+        </Text>
+        <Text style={styles.nowSubtitle} numberOfLines={1}>
+          PL Showet
+        </Text>
+      </View>
+
+      {/* Members-only banner, shown once the preview is spent.
+          It says what the episode IS, not what to do about it: the app sells
+          nothing, so there is no button and no "bliv medlem" wording. The old
+          copy — "Forhåndsvisningen er slut" — described the player's state
+          rather than the content, which left the listener with no idea why it
+          had stopped. */}
       {showPaywall && (
-        <View style={styles.previewRow}>
-          <View style={styles.previewCopy}>
-            <Text style={styles.previewTitle}>Forhåndsvisningen er slut</Text>
-            <Text style={styles.previewSub}>Bliv medlem for at høre hele afsnittet.</Text>
+        <View style={styles.memberOnly}>
+          <IconLock size={16} color={GOLD} />
+          <View style={styles.memberOnlyCopy}>
+            <Text style={styles.memberOnlyTitle}>Kun for medlemmer</Text>
+            <Text style={styles.memberOnlySub} numberOfLines={2}>
+              Dette afsnit er forbeholdt medlemmer af PL Klubben.
+            </Text>
           </View>
-          <Pressable style={styles.previewBtn} onPress={onUpgrade} accessibilityRole="button">
-            <Text style={styles.previewBtnText}>BLIV MEDLEM</Text>
-          </Pressable>
         </View>
       )}
 
@@ -267,58 +288,66 @@ export const PodcastAudioPlayer = ({ episode, entitled, onUpgrade }: Props) => {
         <Text style={styles.time}>{fmt(seekMax)}</Text>
       </View>
 
-      {/* Transport. */}
+      {/* Transport, laid out exactly like `Controls.tsx`: two flex: 1 groups
+          either side of the play button, so it sits dead centre with the skip
+          buttons equidistant. Speed on the left, flat gold play circle, and no
+          volume button — the signed-in player has none either, and phones have
+          hardware volume. */}
       <View style={styles.transport}>
-        <Pressable onPress={cycleSpeed} style={styles.speedBtn} accessibilityLabel="Afspilningshastighed">
-          <Text style={styles.speedText}>{`${speed}×`}</Text>
+        <View style={[styles.transportSide, styles.transportLeft]}>
+          <Pressable onPress={cycleSpeed} style={styles.iconBtn} accessibilityLabel="Afspilningshastighed">
+            <Text style={styles.speedText}>{`${speed}×`}</Text>
+          </Pressable>
+          <Pressable onPress={() => skip(-15)} style={styles.iconBtn} accessibilityLabel="15 sekunder tilbage">
+            <IconRewindBackward15 size={24} color={CLOUD} />
+          </Pressable>
+        </View>
+
+        <Pressable onPress={togglePlay} style={styles.playBtn} accessibilityRole="button" accessibilityLabel={isPlaying ? "Pause" : "Afspil"}>
+          {wantsPlay ? <IconPlayerPauseFilled size={24} color={INK} /> : <IconPlayerPlayFilled size={24} color={INK} />}
         </Pressable>
-        <Pressable onPress={() => skip(-15)} style={styles.iconBtn} accessibilityLabel="15 sekunder tilbage">
-          <IconRewindBackward15 size={26} color={GOLD_SOFT} />
-        </Pressable>
-        <Pressable
-          onPress={togglePlay}
-          style={styles.playBtn}
-          accessibilityRole="button"
-          accessibilityLabel={showPaywall ? "Bliv medlem" : isPlaying ? "Pause" : "Afspil"}
-        >
-          <LinearGradient
-            colors={["#F4D77A", "#DFB50C", "#B8930A"]}
-            locations={[0, 0.56, 1]}
-            start={{ x: 0.3, y: 0.2 }}
-            end={{ x: 0.85, y: 1 }}
-            style={[StyleSheet.absoluteFillObject, { borderRadius: 31 }]}
-          />
-          {showPaywall ? (
-            <IconLock size={22} color={INK} />
-          ) : wantsPlay ? (
-            <IconPlayerPauseFilled size={24} color={INK} />
-          ) : (
-            <IconPlayerPlayFilled size={24} color={INK} />
-          )}
-        </Pressable>
-        <Pressable onPress={() => skip(15)} style={styles.iconBtn} accessibilityLabel="15 sekunder frem">
-          <IconRewindForward15 size={26} color={GOLD_SOFT} />
-        </Pressable>
-        <Pressable onPress={() => setMuted((m) => !m)} style={styles.iconBtn} accessibilityLabel="Lyd til/fra">
-          <VolIcon size={22} color={GOLD_SOFT} />
-        </Pressable>
+
+        <View style={[styles.transportSide, styles.transportRight]}>
+          <Pressable onPress={() => skip(15)} style={styles.iconBtn} accessibilityLabel="15 sekunder frem">
+            <IconRewindForward15 size={24} color={CLOUD} />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
 };
 
 const styles = StyleSheet.create({
+  /* Transparent and borderless: this now sits inside the full-screen public
+     player, which supplies its own ground, rather than being a card on a
+     dimmed list. */
+  /* Fills the screen and distributes like the signed-in player: the stage takes
+     the slack, everything else is anchored at the bottom. It used to be a
+     content-sized column, which is why the whole group sat centred. */
   card: {
+    flex: 1,
+    width: "100%",
     alignItems: "center",
-    gap: 18,
-    paddingVertical: 26,
+    gap: 14,
     paddingHorizontal: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
+  },
+  /* Absorbs the free space, centring the disc in it. */
+  stageArea: {
+    flex: 1,
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /* A video episode's picture, in the same band the disc occupies. */
+  /* Centred in the stage band, not pinned above it. */
+  stage: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    backgroundColor: "#000",
     overflow: "hidden",
   },
-  hiddenMedia: {
+  /* Audio: the element still has to exist to play, it just must not be seen. */
+  hiddenStage: {
     ...StyleSheet.absoluteFillObject,
     opacity: 0,
   },
@@ -346,12 +375,47 @@ const styles = StyleSheet.create({
     boxShadow: "0 0 44px rgba(223,181,12,0.4)",
   },
 
-  previewRow: { flexDirection: "row", alignItems: "center", gap: 12, width: "100%", maxWidth: 520 },
-  previewCopy: { flex: 1, minWidth: 0 },
-  previewTitle: { fontFamily: "InterBold", fontSize: 14, color: CLOUD },
-  previewSub: { fontFamily: "Inter", fontSize: 12, color: "rgba(250,249,251,0.6)", marginTop: 2 },
-  previewBtn: { backgroundColor: GOLD, borderRadius: 3, paddingVertical: 10, paddingHorizontal: 18 },
-  previewBtnText: { fontFamily: "InterBold", fontSize: 12, letterSpacing: 1, color: "#0D0013" },
+  /* Locked state over the stage. Centred on whatever the stage is showing. */
+  lockOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  /* A scrim rather than a solid fill: the artwork stays readable underneath, so
+     the listener still sees which episode is locked. */
+  lockScrim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(14,10,22,0.62)",
+  },
+  lockBadge: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(14,10,22,0.88)",
+    borderWidth: 1.5,
+    borderColor: "rgba(242,201,76,0.55)",
+  },
+
+  /* Members-only banner. Gold on a gold-tinted panel, matching the permission
+     bar on the home screen and the player's own accent. */
+  memberOnly: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    width: "100%",
+    maxWidth: 520,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "rgba(242,201,76,0.28)",
+    backgroundColor: "rgba(242,201,76,0.08)",
+  },
+  memberOnlyCopy: { flex: 1, minWidth: 0 },
+  memberOnlyTitle: { fontFamily: "InterBold", fontSize: 14, color: GOLD, letterSpacing: 0.2 },
+  memberOnlySub: { fontFamily: "Inter", fontSize: 12, lineHeight: 16, color: "rgba(250,249,251,0.62)", marginTop: 1 },
 
   progressRow: { flexDirection: "row", alignItems: "center", gap: 12, width: "100%", maxWidth: 520 },
   slider: { flex: 1, height: 32 },
@@ -361,10 +425,35 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    flexWrap: "wrap",
-    gap: 8,
     width: "100%",
     maxWidth: 520,
+  },
+  /* Equal halves either side of the play button, as in `Controls.tsx`. */
+  transportSide: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  transportLeft: { justifyContent: "flex-end" },
+  transportRight: { justifyContent: "flex-start" },
+  nowMeta: {
+    alignItems: "center",
+    paddingHorizontal: 16,
+    width: "100%",
+  },
+  nowTitle: {
+    fontFamily: "InterSemiBold",
+    fontSize: 14,
+    color: CLOUD,
+    textAlign: "center",
+  },
+  nowSubtitle: {
+    fontFamily: "Inter",
+    fontSize: 12,
+    color: "rgba(250,249,251,0.5)",
+    marginTop: 2,
+    textAlign: "center",
   },
   speedBtn: {
     minWidth: 46,
@@ -378,12 +467,14 @@ const styles = StyleSheet.create({
   },
   speedText: { fontFamily: "InterBold", fontSize: 13, color: GOLD_SOFT, fontVariant: ["tabular-nums"] },
   iconBtn: { width: 48, height: 48, alignItems: "center", justifyContent: "center" },
+  /* The signed-in player.s flat gold circle, not the gradient-and-glow pill. */
   playBtn: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: "#F2C94C",
+    marginHorizontal: 12,
     alignItems: "center",
     justifyContent: "center",
-    boxShadow: "0 0 0 1px rgba(244,215,122,0.7), 0 6px 26px rgba(223,181,12,0.55)",
   },
 });

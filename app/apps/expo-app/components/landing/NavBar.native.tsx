@@ -45,7 +45,9 @@ import { NAVBAR_HEIGHT } from "./constants";
  */
 
 // ── Signed out: the marketing menu ───────────────────────────────────────────
-const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "BLIV MEDLEM", "OM PL SHOWET", "LOG IND"];
+/* IAP disabled: "BLIV MEDLEM" removed — it led to /priser, which no longer sells
+   anything. Was: [..., "REJSER", "BLIV MEDLEM", "OM PL SHOWET", ...] */
+const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "OM PL SHOWET", "LOG IND"];
 
 /* Same destinations as the website's own NAV_ROUTES — every one now has a native
    screen. FIXTURES is resolved per-user, exactly as on the site: the game route
@@ -54,7 +56,7 @@ const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "BLIV MEDLEM", "OM PL SHOWE
 const NAV_ROUTES: Record<string, Href> = {
   PODCASTS: "/oplev-podcasts",
   REJSER: "/oplev-rejser",
-  "BLIV MEDLEM": "/priser",
+  /* "BLIV MEDLEM": "/priser" — removed with the link above. */
   "OM PL SHOWET": "/om-pl-showet",
 };
 
@@ -160,11 +162,13 @@ export const NavBar = () => {
               <Text style={styles.loginText}>LOG IND</Text>
             </Pressable>
           )}
-          {!canPlay && (
+          {/* IAP disabled: the app does not sell memberships, so it no longer
+              offers a way in. `NavBar.tsx` (the site) is untouched. */}
+          {/* {!canPlay && (
             <Pressable onPress={() => go("/priser")} style={[styles.memberBtn, !isDesktop && styles.btnMobile]}>
               <Text style={[styles.memberText, !isDesktop && styles.btnTextMobile]}>BLIV MEDLEM</Text>
             </Pressable>
-          )}
+          )} */}
           {/* Phones: LOG IND sits between BLIV MEDLEM and the menu (desktop shows
               it to the left of BLIV MEDLEM above). */}
           {!canPlay && !isDesktop && (
@@ -256,6 +260,11 @@ const styles = StyleSheet.create({
   logo: {
     width: 34,
     height: 40,
+    /* The brand row is `flexShrink: 1`, and without this the Image is the item
+       RN collapses first when the row is squeezed — the text survives because it
+       has `numberOfLines`, so the crest silently disappears while its space
+       stays reserved. That is exactly how it failed on the welcome screen. */
+    flexShrink: 0,
   },
   brandText: {
     fontFamily: "InterBold",

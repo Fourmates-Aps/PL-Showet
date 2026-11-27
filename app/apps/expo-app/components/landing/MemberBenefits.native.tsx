@@ -1,9 +1,7 @@
 // eslint-disable-next-line no-restricted-imports -- mirrors the web MemberBenefits, which styles RN primitives directly.
-import { Image, Pressable, Text, useWindowDimensions, View } from "react-native";
+import { Image, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
-import { IconArrowRight } from "@tabler/icons-react-native";
 import { useScrollFade } from "@/components/landing/useScrollFade";
 import { useMembershipBenefits } from "@/api/membershipBenefits";
 import { webAsset } from "@/utils/webAsset";
@@ -42,7 +40,11 @@ const PANEL_LOCATIONS: readonly [number, number, ...number[]] = [0, 0.55, 1];
 const PANEL_START = { x: 0.25, y: 0.07 };
 const PANEL_END = { x: 0.75, y: 0.93 };
 
-export const MemberBenefits = ({ hideCta = false }: { hideCta?: boolean } = {}) => {
+/* `hideCta` is kept in the signature but deliberately ignored: the button it
+   used to hide is gone on native (see below), and keeping the prop means this
+   twin still accepts everything the website's MemberBenefits does, so a shared
+   caller cannot break by passing it. */
+export const MemberBenefits = (_props: { hideCta?: boolean } = {}) => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
 
@@ -81,8 +83,18 @@ export const MemberBenefits = ({ hideCta = false }: { hideCta?: boolean } = {}) 
           ))}
         </View>
 
-        {/* Full-width tap target on phones, centered pill on wider screens.
-            Hidden where the plan cards already carry their own CTA. */}
+        {/* IAP disabled: the "BLIV MEDLEM" button is removed here, the same as
+            on the hero, the nav bar and the pricing page. It pushed to /priser,
+            which no longer sells anything in the app — membership is bought on
+            the website. The benefit cards above still make the case for joining;
+            only the dead call to action is gone.
+
+            The website's own copy (MemberBenefits.tsx) still renders this button
+            and still takes `hideCta`; this file is only the phone twin, so the
+            site is unchanged. Its `Pressable`, `router` and `IconArrowRight`
+            imports were dropped here because nothing live uses them any more —
+            restore them along with this block if the button ever comes back.
+
         {!hideCta && (
           <Pressable
             onPress={() => router.push("/priser")}
@@ -92,7 +104,7 @@ export const MemberBenefits = ({ hideCta = false }: { hideCta?: boolean } = {}) 
             <Text style={styles.ctaText}>BLIV MEDLEM</Text>
             <IconArrowRight size={16} color="#0D0013" />
           </Pressable>
-        )}
+        )} */}
       </View>
     </View>
   );

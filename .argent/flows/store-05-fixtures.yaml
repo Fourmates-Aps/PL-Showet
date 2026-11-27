@@ -1,0 +1,19 @@
+# Scene 5 — Power Fixtures, the prediction game, on its "Spil" tab.
+steps:
+  - echo: Reset prelude - see store-00-reset.yaml. A plain `launch:` only resumes the task, and the media player survives even a real restart, so a sheet left open by another scene lies over the home page. The accessibility tree carries no z-order, so `await visible` still finds the covered elements and the flow taps into the sheet instead. These four steps clear it; they are a harmless no-op when no episode is loaded.
+  - tool: restart-app
+    args: { bundleId: com.kaltoft.plshowet }
+  - wait: 2500
+  - echo: The dock strip, which expands a minimised player to the full sheet. Nothing sits here when no media is loaded - the home header starts lower - so the tap does nothing.
+  - tap: { x: 0.43, y: 0.038 }
+  - wait: 1200
+  - echo: The sheet close button, taken low and left of centre (it spans x 0.833-0.958, y 0.055-0.111). Its middle overlaps the profile avatar, so a centre tap would open the profile whenever no player was there to close. This corner is inside the button and clear of the avatar, and lands on empty header space otherwise. It calls stop(), which clears the media and the dock with it.
+  - tap: { x: 0.85, y: 0.104 }
+  - wait: 1200
+  - await: { visible: { text: MEDLEMSKORT } }
+  - tap: { text: Åbn menu }
+  - await: { visible: { text: Fixtures } }
+  - tap: { text: Fixtures }
+  - await: { visible: { text: LØRDAGENS KAMPE } }
+  - wait: 1500
+  - await: { idle: true }

@@ -41,6 +41,18 @@ export function useNotificationsPermission() {
   const registerDevicePushToken = async () => {
     const response = await ExpoNotifications.getPermissionsAsync();
 
+    /* Mirror what was just read into redux. This runs on sign-in, and signing
+       OUT purges this slice — so without it `notificationsPermission` stays
+       null for the rest of the session after a sign-out and sign-in, and the
+       home screen's permission bar, which renders nothing until it knows the
+       answer, could not appear at all until the app was backgrounded (the
+       foreground re-check) or restarted.
+
+       Only writes what the OS reports, so it cannot retire the bar on its own:
+       `notificationsBannerAsked` is false at this point, having just been
+       purged. */
+    dispatch(userActions.setNotificationsPermission(response));
+
     if (!response.granted) return;
     
     await syncPushToken("add");

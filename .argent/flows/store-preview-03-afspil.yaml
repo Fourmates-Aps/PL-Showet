@@ -1,0 +1,9 @@
+executionPrerequisite: >-
+  Segment 2 left the podcasts page scrolled down to the episode list, with the
+  newest episode's card on screen.
+steps:
+  - echo: Same newest-episode selector as store-02-afspiller - re-resolve both together when the title rolls over.
+  - tap: { text: "PL-bombe" }
+  - await: { visible: { text: AFSPILLER NU } }
+  - echo: Holds on the playing disc long enough to read as playback rather than a still.
+  - wait: 4500

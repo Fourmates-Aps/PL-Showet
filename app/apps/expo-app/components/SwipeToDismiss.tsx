@@ -35,6 +35,21 @@ export const SwipeToDismiss = ({ style, children, containerStyle, displayCloseBu
   const containerHeight = useSharedValue<number | null>(null);
 
   const gesture = Gesture.Pan()
+    /**
+     * Without this the pan had no activation threshold at all, so it claimed the
+     * touch the moment a finger moved a single pixel — and a finger always moves
+     * a pixel or two during a tap. React Native then cancelled the press on
+     * whatever was underneath, which is why the buttons inside `Message` cards
+     * ("Bliv påmindet", "Hent i App Store", "Lås op", "Se fuld profil") did
+     * nothing no matter how often they were tapped. Pressing harder made it
+     * worse, because more movement activated the pan more reliably.
+     *
+     * 10pt in either direction: a tap never reaches it, a deliberate swipe
+     * passes it immediately, and a vertical drag no longer competes with the
+     * surrounding ScrollView. This only ever narrows when the gesture takes
+     * over, so nothing that worked before can stop working.
+     */
+    .activeOffsetX([-10, 10])
     .onBegin(() => {
       scale.value = withSpring(0.98);
     })

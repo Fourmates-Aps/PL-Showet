@@ -46,11 +46,21 @@ const Stat = ({
 }) => {
   const improved = delta == null || delta === 0 ? null : preferLower ? delta < 0 : delta > 0;
 
+  /* Phone-sized figures. At 34/46px a value like "43.18%" overflows its tile and
+     `numberOfLines={1}` clips it to "43.1…"; the narrower sizes let the real
+     number show, and the row reads less shouty on a small screen. Same
+     breakpoint the hero above uses. */
+  const { width } = useWindowDimensions();
+  const isPhone = width < 620;
+
   return (
     <View style={[styles.stat, wide && styles.statWide]}>
       <View style={styles.statValueRow}>
         {icon}
-        <Text style={[styles.statValue, wide && styles.statValueWide]} numberOfLines={1}>
+        <Text
+          style={[styles.statValue, wide && styles.statValueWide, isPhone && (wide ? styles.statValueWidePhone : styles.statValuePhone)]}
+          numberOfLines={1}
+        >
           {value}
         </Text>
         {improved !== null &&
@@ -378,6 +388,8 @@ const styles = StyleSheet.create({
   statValueRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   statValue: { fontFamily: "Anton", fontSize: 34, color: GOLD },
   statValueWide: { fontSize: 46 },
+  statValuePhone: { fontSize: 27 },
+  statValueWidePhone: { fontSize: 38 },
   statLabel: { fontFamily: "Inter", fontSize: 11.5, letterSpacing: 0.9, color: CLOUD, textAlign: "center", lineHeight: 16 },
 
   trophyHeading: { fontFamily: "Anton", fontSize: 30, color: CLOUD, textAlign: "center", marginTop: 20, letterSpacing: 0.5 },

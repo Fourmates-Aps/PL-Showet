@@ -78,8 +78,12 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     adaptiveIcon: {
+      /* The foreground is the gold lion on a transparent ground, so Android
+         composites it over the colour below — which is why only the colour
+         changes here. #56026F was the old purple; this is the app's ink, the
+         same ground `icon.png` and the splash now use. */
       foregroundImage: "./assets/images/adaptive-icon.png",
-      backgroundColor: "#56026F",
+      backgroundColor: "#0E0A16",
     },
     permissions: ["WAKE_LOCK"],
     package: getUniqueIdentifier(),
@@ -125,7 +129,10 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
         image: "./assets/images/splash-icon.png",
         imageWidth: 240,
         resizeMode: "contain",
-        backgroundColor: "#430057",
+        /* The app shell's ground (`DARK` in the tabs layout and the player), not
+           the old purple-800. The splash is the first frame of the app, so it
+           has to be the colour the first screen actually lands on. */
+        backgroundColor: "#0E0A16",
       },
     ],
     [

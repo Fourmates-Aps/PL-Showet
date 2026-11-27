@@ -2,3 +2,8 @@ node_modules
 .DS_Store
 **/.env
 **/docs
+goldie/out/
+# The pinned goldie install goldie/render.mjs manages for itself; ~300 MB, and
+# re-created on the next render.
+goldie/.goldie/
+.goldie-tmp/

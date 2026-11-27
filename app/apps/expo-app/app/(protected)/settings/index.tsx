@@ -11,6 +11,7 @@ import {
   IconLock,
   IconLogout,
   IconMessageCircle,
+  IconRss,
   IconShieldCheck,
   IconStar,
   IconUser,
@@ -89,10 +90,15 @@ export default function Settings() {
   const isMember = useIsMember();
   const subscribe = useSubscribe();
   const { signOut } = useSignOut();
-  const { isInAppPurchasesEnabled, isNotificationsEnabled, isContactSupportEnabled } = useConfig();
+  /* `isInAppPurchasesEnabled` no longer read: the app does not sell memberships. */
+  const { isNotificationsEnabled, isContactSupportEnabled } = useConfig();
 
   const displayName = profile?.public_name ?? "Bruger";
-  const showMembership = isInAppPurchasesEnabled || isMember;
+  /* IN-APP PURCHASE DISABLED — memberships are bought on plshowet.dk. A member
+     still sees "Abonnement" to manage what they have; a free user is no longer
+     offered "Bliv medlem", because the app does not sell anything.
+     Original: `const showMembership = isInAppPurchasesEnabled || isMember;` */
+  const showMembership = isMember;
   const showNotifications = isNotificationsEnabled && !isWeb;
 
   const handleMembership = () => {
@@ -171,8 +177,20 @@ export default function Settings() {
                 sublabel={isMember ? "Administrer dit medlemskab" : "Lås op for alt indhold og en lang række fordele & rabatter!"}
                 onPress={handleMembership}
                 accent={!isMember}
-                last
+                last={!isMember}
               />
+              {/* The private podcast feed is a membership benefit and the screen
+                  only has anything to show a member, so the row follows the same
+                  rule rather than leading somewhere empty. */}
+              {isMember && (
+                <Row
+                  icon={<IconRss size={18} color={GOLD} />}
+                  label="Podcast-feed"
+                  sublabel="Lyt til alle afsnit i din egen podcast-app"
+                  onPress={() => router.push("/settings/podcast-feed")}
+                  last
+                />
+              )}
             </View>
           </>
         )}
