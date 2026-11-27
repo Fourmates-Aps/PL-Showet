@@ -55,7 +55,7 @@ const getRedirects = (): { source: string, destination: string }[] => ([
 export default ({ config: _config }: ConfigContext): ExpoConfig => ({
   name: "PL Showet",
   slug: "plshowet",
-  version: "2.13.0",
+  version: "2.14.0",
   orientation: "portrait",
   icon: getIcon(),
   scheme: "plshowet",
