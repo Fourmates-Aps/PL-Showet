@@ -4,12 +4,21 @@ import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { IconArrowDown } from "@tabler/icons-react-native";
+import * as WebBrowser from "expo-web-browser";
 import { webAsset } from "@/utils/webAsset";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
 const LINKS = {
   vote: "/hairplant/player-of-the-week", // "Stem nu" → player of the week vote
-  book: "https://hairplant.dk/da", // "Book en tid" → native opens partner booking site (web uses the embed popup)
+  /* The booking itself, not hairplant.dk s front page. The web twin loads
+     hairplant.dk/embed.js and clicks a hidden [data-hairplant-booking] button,
+     which opens their booking in an iframe; a native app cannot run that embed
+     script, so it opens the same page the script would have framed. Taken from
+     embed.js: frameUrl() builds ORIGIN + "/embed/" + partner + params.
+     Keeping /pl-showet in the path is what credits the booking to PL Showet,
+     which the old link to the homepage threw away. The pages
+     frame-ancestors only restricts framing, so opening it directly is fine. */
+  book: "https://www.hairplant.dk/embed/pl-showet?lang=da&mode=popup",
   karinger: "/karinger", // winners / kåringer page
   om: "", // about hairplant
 };
@@ -27,8 +36,12 @@ const DESKTOP = 760;
 
 const openHref = (href: string) => {
   if (!href) return;
-  if (href.startsWith("/")) router.push(href as never);
-  else Linking.openURL(href);
+  if (href.startsWith("/")) return router.push(href as never);
+  /* In-app browser rather than Linking: booking is a step inside the journey,
+     and handing the user to Safari loses the app. expo-web-browser is already
+     a dependency and a config plugin, so this needs no new native code and can
+     still ship over the air. Falls back to Linking if it cannot open. */
+  WebBrowser.openBrowserAsync(href).catch(() => Linking.openURL(href));
 };
 
 // Filled calendar illustration (dark teal on the olive card) — matches the mockup.
