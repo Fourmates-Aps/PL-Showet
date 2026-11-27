@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { IconArrowDown } from "@tabler/icons-react-native";
 import * as WebBrowser from "expo-web-browser";
+import { antonLineBox } from "@/utils/antonLineBox";
 import { webAsset } from "@/utils/webAsset";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
@@ -188,8 +189,14 @@ const styles = StyleSheet.create({
   heroScrim: { ...StyleSheet.absoluteFillObject },
   heroBody: { padding: 18, gap: 14 },
   heroBodyWide: { padding: 28, gap: 20 },
-  heroTitle: { fontFamily: "Anton", fontSize: 23, lineHeight: 27, letterSpacing: 0.3, color: CLOUD, textTransform: "uppercase" },
-  heroTitleWide: { fontSize: 34, lineHeight: 38, letterSpacing: 0.4 },
+  /* Every Anton style on this page sets a lineHeight below the font s natural
+     1.505x, which iOS does not centre - it rides the glyphs up and slices their
+     tops. That is why "STEM PAA" lost its ring and the caps were cut. The
+     helper pushes them back down on iOS only and hands the space back, so the
+     layout box and the website are unchanged. Raising lineHeight instead would
+     move the design away from the site. */
+  heroTitle: { fontFamily: "Anton", fontSize: 23, lineHeight: 27, letterSpacing: 0.3, color: CLOUD, textTransform: "uppercase", ...antonLineBox(23, 27) },
+  heroTitleWide: { fontSize: 34, lineHeight: 38, letterSpacing: 0.4, ...antonLineBox(34, 38) },
   heroAccent: { color: GOLD },
   heroCta: { alignSelf: "flex-start", backgroundColor: GOLD, borderRadius: 999, paddingVertical: 13, paddingHorizontal: 28 },
   heroCtaText: { fontFamily: "Anton", fontSize: 15, letterSpacing: 1, color: INK },
@@ -200,10 +207,10 @@ const styles = StyleSheet.create({
   bookIcon: { width: 88, alignItems: "center", justifyContent: "center" },
   bookIconWide: { width: 132 },
   bookBody: { flex: 1, gap: 6 },
-  bookTitle: { fontFamily: "Anton", fontSize: 21, lineHeight: 23, letterSpacing: 0.3, color: INK, textTransform: "uppercase" },
-  bookTitleWide: { fontSize: 26, lineHeight: 28 },
-  bookSub: { fontFamily: "Anton", fontSize: 14, lineHeight: 18, letterSpacing: 0.2, color: INK, textTransform: "uppercase" },
-  bookSubWide: { fontSize: 18, lineHeight: 22 },
+  bookTitle: { fontFamily: "Anton", fontSize: 21, lineHeight: 23, letterSpacing: 0.3, color: INK, textTransform: "uppercase", ...antonLineBox(21, 23) },
+  bookTitleWide: { fontSize: 26, lineHeight: 28, ...antonLineBox(26, 28) },
+  bookSub: { fontFamily: "Anton", fontSize: 14, lineHeight: 18, letterSpacing: 0.2, color: INK, textTransform: "uppercase", ...antonLineBox(14, 18) },
+  bookSubWide: { fontSize: 18, lineHeight: 22, ...antonLineBox(18, 22) },
   arrowBadge: {
     position: "absolute",
     bottom: -24,
@@ -238,8 +245,8 @@ const styles = StyleSheet.create({
   offerPhoto: { width: 128, height: 118, borderRadius: 12, backgroundColor: "#0E0A16" },
   offerPhotoWide: { width: 164, height: 150, borderRadius: 14 },
   offerBody: { flex: 1, gap: 6 },
-  offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
-  offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5 },
+  offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase", ...antonLineBox(24, 28) },
+  offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5, ...antonLineBox(32, 36) },
   offerSub: { fontFamily: "InterSemiBold", fontSize: 14, lineHeight: 20, color: CLOUD, textTransform: "uppercase" },
   offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 16 },
   offerJersey: { width: 72, height: 118, borderRadius: 10 },
@@ -283,6 +290,7 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     textAlign: "center",
     zIndex: 2,
+    ...antonLineBox(21, 23),
   },
-  tileLabelWide: { fontSize: 26, lineHeight: 28, letterSpacing: 0.5 },
+  tileLabelWide: { fontSize: 26, lineHeight: 28, letterSpacing: 0.5, ...antonLineBox(26, 28) },
 });
