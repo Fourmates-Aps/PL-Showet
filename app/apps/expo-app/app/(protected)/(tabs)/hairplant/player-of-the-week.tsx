@@ -132,6 +132,30 @@ export default function PlayerVote() {
     );
   }
 
+  // Voting window has closed — don't show the (stale) players or votes; make it
+  // clear nobody can vote right now.
+  if (roundId && !open) {
+    return (
+      <ScrollView
+        style={styles.page}
+        contentContainerStyle={[styles.content, isDesktop && styles.contentDesktop]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
+          <Text style={styles.kicker}>UGENS SPILLER</Text>
+          <Text style={styles.title}>Stem på ugens spiller</Text>
+          <View style={styles.closedCard}>
+            <Text style={styles.closedBadge}>LUKKET</Text>
+            <Text style={styles.closedTitle}>Afstemningen er lukket</Text>
+            <Text style={styles.closedBody}>
+              Afstemningen for denne runde er afsluttet, og du kan ikke stemme lige nu. Kom tilbage, når næste runde åbner.
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
+
   const header = (
     <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
       <Text style={styles.kicker}>UGENS SPILLER</Text>
@@ -151,19 +175,19 @@ export default function PlayerVote() {
             onChangeText={setSearch}
             returnKeyType="search"
           />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+          <View style={styles.chipRow}>
             <Chip label="Alle klubber" active={!club} onPress={() => setClub(null)} />
             {clubs.map((c) => (
               <Chip key={c} label={c} active={club === c} onPress={() => setClub(club === c ? null : c)} />
             ))}
-          </ScrollView>
+          </View>
           {positions.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+            <View style={styles.chipRow}>
               <Chip label="Alle positioner" active={!position} onPress={() => setPosition(null)} />
               {positions.map((p) => (
                 <Chip key={p} label={p} active={position === p} onPress={() => setPosition(position === p ? null : p)} />
               ))}
-            </ScrollView>
+            </View>
           )}
         </View>
       )}
@@ -235,7 +259,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     _web: { outlineStyle: "none" as never },
   },
-  chipRow: { gap: 8, paddingRight: 8 },
+  // Wrap to multiple rows instead of horizontal scroll — rows grow/shrink with width.
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 14,
     paddingVertical: 7,
@@ -299,4 +324,29 @@ const styles = StyleSheet.create({
 
   empty: { marginTop: 24, padding: 24, borderRadius: 18, borderWidth: 1, borderColor: GOLD_BORDER, backgroundColor: "rgba(20,15,30,0.5)" },
   emptyText: { fontFamily: "Inter", fontSize: 14, lineHeight: 21, color: MUTED, textAlign: "center" },
+
+  // Voting-closed state
+  closedCard: {
+    marginTop: 24,
+    padding: 28,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: GOLD_BORDER,
+    backgroundColor: "rgba(20,15,30,0.5)",
+    alignItems: "center",
+    gap: 10,
+  },
+  closedBadge: {
+    fontFamily: "InterSemiBold",
+    fontSize: 11,
+    letterSpacing: 1.4,
+    color: INK,
+    backgroundColor: GOLD,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    overflow: "hidden",
+  },
+  closedTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD, letterSpacing: 0.3, textAlign: "center" },
+  closedBody: { fontFamily: "Inter", fontSize: 14, lineHeight: 21, color: MUTED, textAlign: "center", maxWidth: 420 },
 });
