@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- partner page styles RN primitives directly (matches sibling web screens).
-import { Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -41,15 +41,27 @@ const OFFER_MODAL = {
 
 const DESKTOP = 760;
 
-// Auto-rotating before/after image (every `intervalMs`, default 5s).
+// Auto-rotating before/after image with a crossfade (every `intervalMs`, default 5s).
 const BeforeAfterSlideshow = ({ photos, intervalMs = 5000 }: { photos: string[]; intervalMs?: number }) => {
   const [i, setI] = useState(0);
+  const opacities = useRef(photos.map((_, idx) => new Animated.Value(idx === 0 ? 1 : 0))).current;
   useEffect(() => {
     if (photos.length < 2) return;
     const id = setInterval(() => setI((p) => (p + 1) % photos.length), intervalMs);
     return () => clearInterval(id);
   }, [photos.length, intervalMs]);
-  return <Image source={{ uri: webAsset(photos[i]) }} style={styles.slideImg} resizeMode="cover" />;
+  useEffect(() => {
+    Animated.parallel(
+      opacities.map((v, idx) => Animated.timing(v, { toValue: idx === i ? 1 : 0, duration: 700, useNativeDriver: false })),
+    ).start();
+  }, [i, opacities]);
+  return (
+    <>
+      {photos.map((p, idx) => (
+        <Animated.Image key={p} source={{ uri: webAsset(p) }} style={[styles.slideImg, { opacity: opacities[idx] }]} resizeMode="cover" />
+      ))}
+    </>
+  );
 };
 
 const openHref = (href: string) => {
