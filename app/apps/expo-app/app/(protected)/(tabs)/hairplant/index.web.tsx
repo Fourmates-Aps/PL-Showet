@@ -323,8 +323,8 @@ const styles = StyleSheet.create({
   // row's center) so the before/after image always matches the copy beside it.
   offerPhoto: {
     width: 128,
-    alignSelf: "stretch",
-    minHeight: 112,
+    aspectRatio: 1.8,
+    alignSelf: "center",
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#0E0A16",

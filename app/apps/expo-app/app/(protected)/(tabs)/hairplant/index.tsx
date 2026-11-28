@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   offerBgImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   // Photo column stretches to the text block's height so the before/after image
   // always matches the copy beside it (alignSelf overrides the row's center).
-  offerPhoto: { width: 128, alignSelf: "stretch", minHeight: 112, borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
+  offerPhoto: { width: 128, aspectRatio: 1.8, alignSelf: "center", borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
   offerPhotoWide: { width: 164, borderRadius: 14 },
   // Absolute-fill (not height:"100%") so the Image fills the stretched photo box
   // without falling back to its intrinsic size on native (which blew the card up).
