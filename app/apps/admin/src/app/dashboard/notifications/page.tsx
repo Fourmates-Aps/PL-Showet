@@ -9,6 +9,11 @@ import { SearchParams } from 'nuqs/server';
 import { Suspense } from 'react';
 import NotificationsListingPage from '@/features/notifications/components/notifications-listing';
 import { NotificationsStats } from '@/features/notifications/components/notifications-stats';
+import { NotificationSettingsCard } from '@/features/notifications/components/notification-settings-card';
+import { supabaseAdmin } from '@/lib/supabaseAdmin';
+import { isAdmin } from '@/lib/adminAuth';
+import { currentUser } from '@clerk/nextjs/server';
+import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { IconPlus } from '@tabler/icons-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,6 +34,38 @@ export default async function Page(props: pageProps) {
   // This key is used for invoke suspense if any of the search params changed (used for filters).
   const key = serialize({ ...searchParams });
 
+  // Per-category broadcast kill-switches (service-role read; new table not in types).
+  const { data: settingsData } = await supabaseAdmin
+    .from('notification_settings' as never)
+    .select('category, enabled, updated_at');
+  const settings = ((settingsData as unknown) as {
+    category: string;
+    enabled: boolean;
+    updated_at: string | null;
+  }[]) ?? [];
+
+  async function setCategoryEnabled(category: string, enabled: boolean) {
+    'use server';
+    if (!(await isAdmin())) throw new Error('Forbidden');
+    const user = await currentUser();
+    const email =
+      user?.emailAddresses?.[0]?.emailAddress ?? user?.id ?? 'unknown';
+    const { data, error } = await supabaseAdmin
+      .from('notification_settings' as never)
+      .update({
+        enabled,
+        updated_at: new Date().toISOString(),
+        updated_by: email
+      } as never)
+      .eq('category', category)
+      .select('category');
+    if (error) throw new Error(error.message);
+    if (!data || data.length === 0) {
+      throw new Error(`Unknown notification category: ${category}`);
+    }
+    revalidatePath('/dashboard/notifications');
+  }
+
   return (
     <PageContainer scrollable>
       <div className='flex w-full flex-col space-y-4'>
@@ -45,6 +82,10 @@ export default async function Page(props: pageProps) {
           </Link>
         </div>
         <Separator />
+        <NotificationSettingsCard
+          settings={settings}
+          action={setCategoryEnabled}
+        />
         <Suspense
           fallback={
             <div className='grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-7'>

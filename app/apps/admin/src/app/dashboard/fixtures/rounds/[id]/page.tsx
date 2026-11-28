@@ -4,6 +4,8 @@ import { Separator } from '@/components/ui/separator';
 import { getMatchesByRoundId } from '@/lib/matches';
 import FixturesMatchesTable from '@/features/fixtures/components/fixtures-matches-table';
 import type { MatchRow } from '@/features/fixtures/components/matches-columns';
+import { VoteParticipantsCard } from '@/features/fixtures/components/vote-participants-card';
+import { getRoundVoteParticipants } from '@/lib/vote-participants';
 import { supabase } from '@/utils/supabase';
 import { notFound } from 'next/navigation';
 import PublishRoundButton from '@/features/fixtures/components/PublishRoundButton';
@@ -26,6 +28,7 @@ export default async function Page({ params }: { params: { id: string } }) {
   }
 
   const matches = await getMatchesByRoundId(params.id);
+  const voteParticipants = await getRoundVoteParticipants(params.id);
 
   async function publishRound() {
     'use server';
@@ -48,7 +51,7 @@ export default async function Page({ params }: { params: { id: string } }) {
   }
 
   return (
-    <PageContainer scrollable={false}>
+    <PageContainer scrollable>
       <div className='flex flex-1 flex-col space-y-4'>
         <div className='flex items-start justify-between'>
           <Heading title={`Round ${round.number}`} description="" />
@@ -58,6 +61,10 @@ export default async function Page({ params }: { params: { id: string } }) {
         </div>
         <Separator />
         <FixturesMatchesTable data={matches as MatchRow[]} />
+        <VoteParticipantsCard
+          participants={voteParticipants}
+          roundId={params.id}
+        />
       </div>
     </PageContainer>
   );

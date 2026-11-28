@@ -4,10 +4,31 @@ import { res } from "./res.ts";
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { Tables } from "../_types/database.types.ts";
 import { prepareJsonPayload } from "./prepareJsonPayload.ts";
+import { Category, CATEGORY_OF, decideSend } from "./notificationGate.ts";
 
 export type NotificationType = keyof Omit<Tables<"notifications">, "user_id">;
 
 export const expo = new Expo();
+
+/** Read the per-category kill-switches. Returns null when unreadable so the gate
+ *  fails closed for the 4 toggle categories (ungated types still send). */
+async function readNotificationSettings(): Promise<Record<Category, boolean> | null> {
+  try {
+    // notification_settings is a new table, not in the generated edge types yet.
+    const { data, error } = await supabaseAdmin
+      .from("notification_settings" as never)
+      .select("category, enabled");
+    if (error || !data || data.length === 0) return null;
+    const map = {} as Record<string, boolean>;
+    for (const row of data as unknown as { category: string; enabled: boolean }[]) {
+      map[row.category] = row.enabled;
+    }
+    return map as Record<Category, boolean>;
+  } catch (e) {
+    console.error("[sendNotifications] settings read failed; failing closed:", e);
+    return null;
+  }
+}
 
 /** How long to wait before fetching receipts. Expo returns the delivery errors
  *  we care about (InvalidCredentials, DeviceNotRegistered, MessageTooBig) within
@@ -19,6 +40,22 @@ const RECEIPT_DELAY_MS = 4000;
 export async function sendNotifications(type: NotificationType, messages: ExpoPushMessage[]) {
   if (messages.length === 0) {
     return res.success(JSON.stringify({ message: "No notifications to send", sent: 0, errors: 0, total: 0 }));
+  }
+
+  // Admin kill-switch: read immediately before dispatch. A disabled category (or
+  // an unreadable settings row, fail-closed) suppresses the whole broadcast.
+  const settings = await readNotificationSettings();
+  const decision = decideSend(type, settings);
+  if (!decision.send) {
+    await supabaseAdmin.from("notifications_logs").insert({
+      // No member PII / message bodies in a suppressed log — marker only.
+      payload: { status: "suppressed", reason: decision.reason, category: CATEGORY_OF[type] ?? null },
+      sent: 0,
+      errors: 0,
+      type,
+    });
+    console.warn(`[sendNotifications] suppressed "${type}" (${decision.reason})`);
+    return res.success(JSON.stringify({ message: "suppressed", reason: decision.reason, sent: 0, errors: 0, total: 0 }));
   }
 
   const chunks = expo.chunkPushNotifications(messages);
