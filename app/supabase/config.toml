@@ -84,6 +84,9 @@ entrypoint = "../apps/api/supabase/functions/fixtures-player-vote-tick/index.ts"
 [functions.notify-quiz]
 entrypoint = "../apps/api/supabase/functions/notify-quiz/index.ts"
 
+[functions.notify-test]
+entrypoint = "../apps/api/supabase/functions/notify-test/index.ts"
+
 [functions.contact-support]
 entrypoint = "../apps/api/supabase/functions/contact-support/index.ts"
 verify_jwt = false
