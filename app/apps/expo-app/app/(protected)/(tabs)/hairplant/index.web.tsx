@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- partner page styles RN primitives directly (matches sibling web screens).
-import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -24,7 +24,31 @@ const IMG = {
   om: "/images/hairplant/team-hairplant.jpg",
 };
 
+// Before/after photos for the offer-card slideshow. PLACEHOLDERS — swap for the
+// real hairplant before/after pairs when provided (just edit this array).
+const OFFER_PHOTOS = [
+  "/images/hairplant/before-after.jpg",
+  "/images/hairplant/team-hairplant.jpg",
+];
+
+// Placeholder modal copy — replace with the real offer description later.
+const OFFER_MODAL = {
+  title: "VI GI'R EN FODBOLDTRØJE",
+  body: "Som medlem af PL Showet får du en fodboldtrøje til en værdi af op til 2000 kroner, når du bestiller din hårtransplantation hos Hairplant. Book en gratis og uforpligtende konsultation, så fortæller Team Hairplant dig alt om forløbet — og du vælger din trøje bagefter.",
+};
+
 const DESKTOP = 760;
+
+// Auto-rotating before/after image (every `intervalMs`, default 5s).
+const BeforeAfterSlideshow = ({ photos, intervalMs = 5000 }: { photos: string[]; intervalMs?: number }) => {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (photos.length < 2) return;
+    const id = setInterval(() => setI((p) => (p + 1) % photos.length), intervalMs);
+    return () => clearInterval(id);
+  }, [photos.length, intervalMs]);
+  return <Image source={{ uri: webAsset(photos[i]) }} style={styles.slideImg} resizeMode="cover" />;
+};
 
 const openHref = (href: string) => {
   if (!href) return;
@@ -58,6 +82,7 @@ export default function Hairplant() {
   const isWide = width >= DESKTOP;
   // Hidden <button> the widget binds to; tapping the BOOK card clicks it → popup opens.
   const bookingRef = useRef<HTMLButtonElement | null>(null);
+  const [offerOpen, setOfferOpen] = useState(false);
 
   useEffect(() => {
     if (document.querySelector(`script[src="${HAIRPLANT_EMBED}"]`)) return;
@@ -68,6 +93,7 @@ export default function Hairplant() {
   }, []);
 
   return (
+    <>
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
       <View style={[styles.inner, isWide && styles.innerWide]}>
         {/* Brand */}
@@ -122,17 +148,19 @@ export default function Hairplant() {
           </View>
         </View>
 
-        {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg */}
-        <View style={styles.offer}>
+        {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg. Whole card opens the info modal. */}
+        <Pressable style={styles.offer} onPress={() => setOfferOpen(true)} accessibilityRole="button" accessibilityLabel="Se mere om tilbuddet">
           <View style={styles.offerBg} />
-          <Image source={{ uri: webAsset(IMG.beforeAfter) }} style={[styles.offerPhoto, isWide && styles.offerPhotoWide]} resizeMode="cover" />
+          <View style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}>
+            <BeforeAfterSlideshow photos={OFFER_PHOTOS} />
+          </View>
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
             <Text style={styles.offerSub}>
               TIL EN VÆRDI AF OP TIL <Text style={styles.offerStrong}>2000 KRONER</Text> NÅR DU BESTILLER DIN HÅRTRANSPLANTATION!
             </Text>
           </View>
-        </View>
+        </Pressable>
 
         {/* Two tiles */}
         <View style={styles.tiles}>
@@ -149,6 +177,19 @@ export default function Hairplant() {
         </View>
       </View>
     </ScrollView>
+
+    <Modal visible={offerOpen} transparent animationType="fade" onRequestClose={() => setOfferOpen(false)}>
+      <Pressable style={styles.modalBackdrop} onPress={() => setOfferOpen(false)}>
+        <Pressable style={[styles.modalCard, isWide && styles.modalCardWide]} onPress={() => {}}>
+          <Pressable style={styles.modalClose} onPress={() => setOfferOpen(false)} accessibilityRole="button" accessibilityLabel="Luk">
+            <Text style={styles.modalCloseText}>✕</Text>
+          </Pressable>
+          <Text style={styles.modalTitle}>{OFFER_MODAL.title}</Text>
+          <Text style={styles.modalBody}>{OFFER_MODAL.body}</Text>
+        </Pressable>
+      </Pressable>
+    </Modal>
+    </>
   );
 }
 
@@ -250,7 +291,7 @@ const styles = StyleSheet.create({
     borderColor: GOLD_BORDER,
     borderRadius: 22,
     padding: 14,
-    _web: { boxShadow: "0 18px 40px -22px rgba(0,0,0,0.7)" as never },
+    _web: { boxShadow: "0 18px 40px -22px rgba(0,0,0,0.7)" as never, cursor: "pointer" as never },
   },
   // Classic PL jerseys blended into the teal — strong on the left (photo/text),
   // lighter on the right so the shirts show through.
@@ -264,9 +305,18 @@ const styles = StyleSheet.create({
       backgroundRepeat: "no-repeat" as never,
     } as never,
   },
-  // Landscape box ~matches the before/after photo aspect (1000x870) so cover shows BOTH heads clearly.
-  offerPhoto: { width: 128, height: 118, borderRadius: 12, backgroundColor: "#0E0A16" },
-  offerPhotoWide: { width: 164, height: 150, borderRadius: 14 },
+  // Photo column stretches to the text block's height (alignSelf overrides the
+  // row's center) so the before/after image always matches the copy beside it.
+  offerPhoto: {
+    width: 128,
+    alignSelf: "stretch",
+    minHeight: 112,
+    borderRadius: 12,
+    overflow: "hidden",
+    backgroundColor: "#0E0A16",
+  },
+  offerPhotoWide: { width: 164, borderRadius: 14 },
+  slideImg: { width: "100%", height: "100%" },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
   offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5 },
@@ -274,6 +324,41 @@ const styles = StyleSheet.create({
   offerStrong: { fontFamily: "Anton", color: GOLD, fontSize: 16 },
   offerJersey: { width: 72, height: 118, borderRadius: 10 },
   offerJerseyWide: { width: 90, height: 150, borderRadius: 12 },
+
+  // Offer description modal
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(8,14,15,0.78)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  modalCard: {
+    width: "100%",
+    maxWidth: 420,
+    backgroundColor: SLATE,
+    borderWidth: 1,
+    borderColor: GOLD_BORDER,
+    borderRadius: 20,
+    padding: 22,
+    gap: 12,
+  },
+  modalCardWide: { maxWidth: 480, padding: 26 },
+  modalClose: {
+    position: "absolute",
+    top: 12,
+    right: 12,
+    width: 32,
+    height: 32,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(0,0,0,0.3)",
+    _web: { cursor: "pointer" as never },
+  },
+  modalCloseText: { fontFamily: "InterSemiBold", fontSize: 15, color: CLOUD },
+  modalTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase", paddingRight: 28 },
+  modalBody: { fontFamily: "Inter", fontSize: 15, lineHeight: 22, color: CLOUD },
 
   // Tiles
   tiles: { flexDirection: "row", gap: 14 },
