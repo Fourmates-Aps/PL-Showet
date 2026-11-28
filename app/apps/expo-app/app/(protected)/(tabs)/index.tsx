@@ -125,8 +125,6 @@ export default function Home() {
       </View>
     );
   }
-
-  const firstName = (profile?.public_name || profile?.full_name || "ven").trim().split(/\s+/)[0];
   const drawTime = currentDraw?.prize?.draw_time;
   const drawTitle = currentDraw?.prize?.title ?? "Ugentlig lodtrækning";
 
@@ -134,8 +132,6 @@ export default function Home() {
     <View style={styles.page}>
       <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
         <View style={[styles.inner, isWide && styles.innerWide]}>
-          <Text style={styles.hi}>Hej {firstName}</Text>
-
           {/* Fixtures hero — top 3 match bars only, whole card redirects to Fixtures */}
           <Pressable style={styles.hero} onPress={() => router.push("/fixtures" as never)} accessibilityRole="button">
             {previewMatches.length > 0 ? (
@@ -195,8 +191,6 @@ export default function Home() {
 
           {/* Features */}
           <View style={styles.section}>
-            <Text style={styles.sectionKicker}>Udforsk</Text>
-            <Text style={styles.sectionTitle}>Alle funktioner</Text>
             <View style={styles.grid}>
               {FEATURES.map((f) => (
                 <FeatureTile key={f.key} feature={f} />
@@ -247,8 +241,6 @@ const styles = StyleSheet.create({
   pageContent: { flexGrow: 1, paddingBottom: 96 },
   inner: { paddingHorizontal: 20, paddingTop: 20, gap: 20 },
   innerWide: { maxWidth: 1100, width: "100%", alignSelf: "center", paddingHorizontal: 40, paddingTop: 28, gap: 24 },
-
-  hi: { fontFamily: "Anton", fontSize: 26, color: CLOUD, letterSpacing: 0.3 },
 
   hero: {
     backgroundColor: "rgba(20,15,30,0.22)",
@@ -322,8 +314,6 @@ const styles = StyleSheet.create({
   quizText: { fontFamily: "Anton", fontSize: 24, letterSpacing: 1, color: INK },
 
   section: { gap: 4 },
-  sectionKicker: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.4, color: GOLD },
-  sectionTitle: { fontFamily: "Anton", fontSize: 22, color: CLOUD, marginBottom: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   tile: {
     flexBasis: "47%",

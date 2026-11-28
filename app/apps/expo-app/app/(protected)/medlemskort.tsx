@@ -47,7 +47,7 @@ export default function MembershipCardScreen() {
       <MembershipCard profile={profile} />
 
       <View style={styles.actions}>
-        <Button variant="primary" iconProps={{ name: "ArrowRight", hidden: true }} onPress={() => router.push("/member/success/benefits")}>
+        <Button variant="primary" iconProps={{ name: "ArrowRight", hidden: true }} onPress={() => router.push("/rabatkoder")}>
           Fordele & rabatkoder
         </Button>
         <Button variant="secondary" iconProps={{ name: "ArrowRight", hidden: true }} onPress={() => router.push("/settings")}>
