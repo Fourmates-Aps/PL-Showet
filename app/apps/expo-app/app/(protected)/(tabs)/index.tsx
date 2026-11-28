@@ -11,7 +11,7 @@ import { useFixturesLatestRound, useFixturesMatchdays } from "@/api/fixtures";
 import { useCurrentDraw } from "@/api/draws";
 import { BrandedLoader } from "@/components/BrandedLoader";
 import { Fixture } from "@/components/fixtures/Fixture";
-import { webAsset } from "@/utils/webAsset";
+import { imageSource } from "@/utils/staticAssets";
 
 // Destinations not yet wired — fill these in to light up the tile/button.
 const LINKS = {
@@ -48,7 +48,7 @@ const FeatureTile = ({ feature }: { feature: Feature }) => {
   const soon = !feature.href;
   return (
     <Pressable style={[styles.tile, soon && styles.tileSoon]} disabled={soon} onPress={() => openHref(feature.href)} accessibilityRole="button">
-      <Image source={{ uri: webAsset(feature.img) }} style={styles.tileImg} resizeMode="cover" />
+      <Image source={imageSource(feature.img)} style={styles.tileImg} resizeMode="cover" />
       <LinearGradient colors={["rgba(10,7,16,0.12)", "rgba(10,7,16,0.5)", "rgba(10,7,16,0.12)"]} locations={[0, 0.5, 1]} style={styles.tileScrim} />
       <View style={styles.tileFoot}>
         <Text style={styles.tileLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
@@ -158,7 +158,7 @@ export default function Home() {
           {/* Hairplant sponsor vote banner — pitch card + cut-out hosts (platform gold/dark) */}
           <Pressable style={styles.vote} onPress={() => openHref(LINKS.playerVote)} disabled={!LINKS.playerVote} accessibilityRole="button">
             <View style={styles.voteBg} pointerEvents="none">
-              <Image source={{ uri: webAsset(HP_STADIUM) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <Image source={imageSource(HP_STADIUM)} style={StyleSheet.absoluteFill} resizeMode="cover" />
               <LinearGradient colors={["rgba(39,68,63,0.86)", "rgba(21,40,42,0.93)"]} style={StyleSheet.absoluteFill} />
               <LinearGradient
                 colors={["rgba(218,220,157,0.16)", "rgba(218,220,157,0)"]}
@@ -167,7 +167,7 @@ export default function Home() {
                 style={StyleSheet.absoluteFill}
               />
             </View>
-            <Image source={{ uri: webAsset(HOSTS_CUTOUT) }} style={[styles.voteHosts, isWide && styles.voteHostsWide]} resizeMode="contain" />
+            <Image source={imageSource(HOSTS_CUTOUT)} style={[styles.voteHosts, isWide && styles.voteHostsWide]} resizeMode="contain" />
             <View style={styles.voteBody}>
               <Text style={[styles.voteTitle, isWide && styles.voteTitleWide]}>
                 STEM PÅ{"\n"}
@@ -178,7 +178,7 @@ export default function Home() {
                 <View style={styles.voteCta}>
                   <Text style={styles.voteCtaText}>{LINKS.playerVote ? "STEM NU" : "ÅBNER SNART"}</Text>
                 </View>
-                <Image source={{ uri: webAsset(HAIRPLANT_LOGO) }} style={styles.voteLogo} resizeMode="contain" />
+                <Image source={imageSource(HAIRPLANT_LOGO)} style={styles.voteLogo} resizeMode="contain" />
               </View>
             </View>
           </Pressable>

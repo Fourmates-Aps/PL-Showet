@@ -7,7 +7,7 @@ import { router } from "expo-router";
 import { IconArrowDown } from "@tabler/icons-react-native";
 import * as WebBrowser from "expo-web-browser";
 import { antonLineBox } from "@/utils/antonLineBox";
-import { webAsset } from "@/utils/webAsset";
+import { imageSource } from "@/utils/staticAssets";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
 const LINKS = {
@@ -20,7 +20,7 @@ const LINKS = {
      Keeping /pl-showet in the path is what credits the booking to PL Showet,
      which the old link to the homepage threw away. The pages
      frame-ancestors only restricts framing, so opening it directly is fine. */
-  book: "https://www.hairplant.dk/embed/pl-showet?lang=da&mode=popup",
+  book: "https://www.hairplant.dk/embed/pl-showet?lang=da",
   karinger: "/karinger", // winners / kåringer page
   om: "", // about hairplant
 };
@@ -57,7 +57,7 @@ const BeforeAfterSlideshow = ({ photos, intervalMs = 5000 }: { photos: string[];
     const id = setInterval(() => setI((p) => (p + 1) % photos.length), intervalMs);
     return () => clearInterval(id);
   }, [photos.length, intervalMs]);
-  return <Image source={{ uri: webAsset(photos[i]) }} style={styles.slideImg} resizeMode="cover" />;
+  return <Image source={imageSource(photos[i])} style={styles.slideImg} resizeMode="cover" />;
 };
 
 const openHref = (href: string) => {
@@ -100,7 +100,7 @@ export default function Hairplant() {
         {/* Brand */}
         <View style={styles.brandWrap}>
           <Image
-            source={{ uri: webAsset("/images/hairplant/hairplant-wordmark-olive.png") }}
+            source={imageSource("/images/hairplant/hairplant-wordmark-olive.png")}
             style={[styles.wordmark, isWide && styles.wordmarkWide]}
             resizeMode="contain"
           />
@@ -109,7 +109,7 @@ export default function Hairplant() {
 
         {/* Hero — vote */}
         <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
-          <Image source={{ uri: webAsset(IMG.hero) }} style={styles.heroImg} resizeMode="cover" />
+          <Image source={imageSource(IMG.hero)} style={styles.heroImg} resizeMode="cover" />
           <LinearGradient
             colors={["rgba(31,54,51,0.28)", "rgba(22,41,41,0.44)", "rgba(13,24,25,0.58)"]}
             locations={[0, 0.5, 1]}
@@ -151,7 +151,7 @@ export default function Hairplant() {
 
         {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg. Whole card opens the info modal. */}
         <Pressable style={styles.offer} onPress={() => setOfferOpen(true)} accessibilityRole="button" accessibilityLabel="Se mere om tilbuddet">
-          <Image source={{ uri: webAsset("/images/hairplant/jerseys-offer.webp") }} style={styles.offerBgImg} resizeMode="cover" />
+          <Image source={imageSource("/images/hairplant/jerseys-offer.webp")} style={styles.offerBgImg} resizeMode="cover" />
           <LinearGradient
             colors={["rgba(27,45,46,0.94)", "rgba(27,45,46,0.82)", "rgba(27,45,46,0.58)"]}
             start={{ x: 0, y: 0.5 }}
@@ -172,12 +172,12 @@ export default function Hairplant() {
         {/* Two tiles */}
         <View style={styles.tiles}>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.karinger)} accessibilityRole="button">
-            <Image source={{ uri: webAsset(IMG.karinger) }} style={styles.tileImg} resizeMode="cover" />
+            <Image source={imageSource(IMG.karinger)} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(26,47,46,0.4)", "rgba(16,30,31,0.68)"]} style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>KÅRINGER</Text>
           </Pressable>
           <Pressable style={styles.tile} onPress={() => openHref(LINKS.om)} accessibilityRole="button">
-            <Image source={{ uri: webAsset(IMG.om) }} style={styles.tileImg} resizeMode="cover" />
+            <Image source={imageSource(IMG.om)} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(26,47,46,0.4)", "rgba(16,30,31,0.68)"]} style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>OM{"\n"}HAIRPLANT</Text>
           </Pressable>
