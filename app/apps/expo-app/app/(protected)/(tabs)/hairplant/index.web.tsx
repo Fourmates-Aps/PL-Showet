@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- partner page styles RN primitives directly (matches sibling web screens).
-import { Animated, Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -24,9 +24,9 @@ const IMG = {
   om: "/images/hairplant/team-hairplant.jpg",
 };
 
-// Before/after photos for the offer-card slideshow. PLACEHOLDERS — swap for the
-// real hairplant before/after pairs when provided (just edit this array).
-const OFFER_PHOTOS = [
+// Hairplant before/after photos (each a side-by-side before+after pair), shown as
+// a grid in the offer card: all 4 on desktop, the first 2 on mobile.
+const OFFER_GRID = [
   "/images/hairplant/before-after/8.png",
   "/images/hairplant/before-after/9.png",
   "/images/hairplant/before-after/10.png",
@@ -41,28 +41,6 @@ const OFFER_MODAL = {
 
 const DESKTOP = 760;
 
-// Auto-rotating before/after image with a crossfade (every `intervalMs`, default 5s).
-const BeforeAfterSlideshow = ({ photos, intervalMs = 5000 }: { photos: string[]; intervalMs?: number }) => {
-  const [i, setI] = useState(0);
-  const opacities = useRef(photos.map((_, idx) => new Animated.Value(idx === 0 ? 1 : 0))).current;
-  useEffect(() => {
-    if (photos.length < 2) return;
-    const id = setInterval(() => setI((p) => (p + 1) % photos.length), intervalMs);
-    return () => clearInterval(id);
-  }, [photos.length, intervalMs]);
-  useEffect(() => {
-    Animated.parallel(
-      opacities.map((v, idx) => Animated.timing(v, { toValue: idx === i ? 1 : 0, duration: 700, useNativeDriver: false })),
-    ).start();
-  }, [i, opacities]);
-  return (
-    <>
-      {photos.map((p, idx) => (
-        <Animated.Image key={p} source={{ uri: webAsset(p) }} style={[styles.slideImg, { opacity: opacities[idx] }]} resizeMode="cover" />
-      ))}
-    </>
-  );
-};
 
 const openHref = (href: string) => {
   if (!href) return;
@@ -165,14 +143,16 @@ export default function Hairplant() {
         {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg. Whole card opens the info modal. */}
         <Pressable style={styles.offer} onPress={() => setOfferOpen(true)} accessibilityRole="button" accessibilityLabel="Se mere om tilbuddet">
           <View style={styles.offerBg} />
-          <View style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}>
-            <BeforeAfterSlideshow photos={OFFER_PHOTOS} />
-          </View>
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
             <Text style={styles.offerSub}>
               TIL EN VÆRDI AF OP TIL <Text style={styles.offerStrong}>2000 KRONER</Text> NÅR DU BESTILLER DIN HÅRTRANSPLANTATION!
             </Text>
+          </View>
+          <View style={styles.offerGrid}>
+            {(isWide ? OFFER_GRID : OFFER_GRID.slice(0, 2)).map((img) => (
+              <Image key={img} source={{ uri: webAsset(img) }} style={[styles.offerGridTile, isWide && styles.offerGridTileWide]} resizeMode="cover" />
+            ))}
           </View>
         </Pressable>
 
@@ -195,11 +175,17 @@ export default function Hairplant() {
     <Modal visible={offerOpen} transparent animationType="fade" onRequestClose={() => setOfferOpen(false)}>
       <Pressable style={styles.modalBackdrop} onPress={() => setOfferOpen(false)}>
         <Pressable style={[styles.modalCard, isWide && styles.modalCardWide]} onPress={() => {}}>
+          <View style={styles.offerBg} />
           <Pressable style={styles.modalClose} onPress={() => setOfferOpen(false)} accessibilityRole="button" accessibilityLabel="Luk">
             <Text style={styles.modalCloseText}>✕</Text>
           </Pressable>
           <Text style={styles.modalTitle}>{OFFER_MODAL.title}</Text>
           <Text style={styles.modalBody}>{OFFER_MODAL.body}</Text>
+          <View style={styles.offerGrid}>
+            {(isWide ? OFFER_GRID : OFFER_GRID.slice(0, 2)).map((img) => (
+              <Image key={img} source={{ uri: webAsset(img) }} style={[styles.offerGridTile, isWide && styles.offerGridTileWide]} resizeMode="cover" />
+            ))}
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -297,8 +283,6 @@ const styles = StyleSheet.create({
   offer: {
     position: "relative",
     overflow: "hidden",
-    flexDirection: "row",
-    alignItems: "center",
     gap: 14,
     backgroundColor: SLATE,
     borderWidth: 1,
@@ -319,19 +303,20 @@ const styles = StyleSheet.create({
       backgroundRepeat: "no-repeat" as never,
     } as never,
   },
-  // Photo column stretches to the text block's height (alignSelf overrides the
-  // row's center) so the before/after image always matches the copy beside it.
-  offerPhoto: {
-    width: 128,
-    aspectRatio: 1.8,
-    alignSelf: "center",
-    borderRadius: 12,
+  offerBody: { gap: 6 },
+  // Before/after grid — 2 per row on mobile (47%), 4 per row on desktop (23%).
+  offerGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  offerGridTile: {
+    flexBasis: "47%",
+    flexGrow: 1,
+    aspectRatio: 1.6,
+    borderRadius: 10,
     overflow: "hidden",
     backgroundColor: "#0E0A16",
+    borderWidth: 1,
+    borderColor: GOLD_BORDER,
   },
-  offerPhotoWide: { width: 164, borderRadius: 14 },
-  slideImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  offerBody: { flex: 1, gap: 6 },
+  offerGridTileWide: { flexBasis: "23%" },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
   offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5 },
   offerSub: { fontFamily: "InterSemiBold", fontSize: 14, lineHeight: 20, color: CLOUD, textTransform: "uppercase" },
@@ -348,6 +333,8 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   modalCard: {
+    position: "relative",
+    overflow: "hidden",
     width: "100%",
     maxWidth: 420,
     backgroundColor: SLATE,
