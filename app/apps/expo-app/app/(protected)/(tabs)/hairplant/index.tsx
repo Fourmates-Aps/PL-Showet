@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- partner page styles RN primitives directly (twin of hairplant.web.tsx).
-import { Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Animated, Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -34,9 +34,9 @@ const IMG = {
   om: "/images/hairplant/team-hairplant.jpg",
 };
 
-// Hairplant before/after photos (each is a side-by-side before+after pair), shown
-// as a grid in the offer card: all 4 on desktop, the first 2 on mobile.
-const OFFER_GRID = [
+// Hairplant before/after photos (each a side-by-side before+after pair). Shown one
+// at a time in the offer-card thumbnail as a crossfading slideshow (rotates 5s).
+const OFFER_PHOTOS = [
   "/images/hairplant/before-after/8.png",
   "/images/hairplant/before-after/9.png",
   "/images/hairplant/before-after/10.png",
@@ -50,6 +50,31 @@ const OFFER_MODAL = {
 };
 
 const DESKTOP = 760;
+
+// Crossfading before/after slideshow — one combined photo at a time. All photos
+// stack absolute-fill in the box; opacity animates so the outgoing fades out as
+// the incoming fades in. The box stretches to the text-block height (offerPhoto).
+const BeforeAfterSlideshow = ({ photos, intervalMs = 5000 }: { photos: string[]; intervalMs?: number }) => {
+  const [i, setI] = useState(0);
+  const opacities = useRef(photos.map((_, idx) => new Animated.Value(idx === 0 ? 1 : 0))).current;
+  useEffect(() => {
+    if (photos.length < 2) return;
+    const id = setInterval(() => setI((p) => (p + 1) % photos.length), intervalMs);
+    return () => clearInterval(id);
+  }, [photos.length, intervalMs]);
+  useEffect(() => {
+    Animated.parallel(
+      opacities.map((v, idx) => Animated.timing(v, { toValue: idx === i ? 1 : 0, duration: 700, useNativeDriver: true })),
+    ).start();
+  }, [i, opacities]);
+  return (
+    <>
+      {photos.map((p, idx) => (
+        <Animated.Image key={p} source={imageSource(p)} style={[styles.slideImg, { opacity: opacities[idx] }]} resizeMode="cover" />
+      ))}
+    </>
+  );
+};
 
 const openHref = (href: string) => {
   if (!href) return;
@@ -140,26 +165,24 @@ export default function Hairplant() {
           </View>
         </View>
 
-        {/* Jersey offer — classic PL jerseys blended behind; text + a responsive
-            before/after grid (4 on desktop, 2 on mobile). Opens the info modal. */}
+        {/* Jersey offer — classic PL jerseys blended behind; before/after slideshow
+            (matches text height) + text. Opens the info modal. */}
         <Pressable style={styles.offer} onPress={() => setOfferOpen(true)} accessibilityRole="button" accessibilityLabel="Se mere om tilbuddet">
           <Image source={imageSource("/images/hairplant/jerseys-offer.webp")} style={styles.offerBgImg} resizeMode="cover" />
           <LinearGradient
-            colors={["rgba(27,45,46,0.95)", "rgba(27,45,46,0.9)", "rgba(27,45,46,0.84)"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
+            colors={["rgba(27,45,46,0.94)", "rgba(27,45,46,0.82)", "rgba(27,45,46,0.58)"]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
             style={styles.offerBgImg}
           />
+          <View style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}>
+            <BeforeAfterSlideshow photos={OFFER_PHOTOS} />
+          </View>
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
             <Text style={styles.offerSub}>
               TIL EN VÆRDI AF OP TIL <Text style={styles.offerStrong}>2000 KRONER</Text> NÅR DU BESTILLER DIN HÅRTRANSPLANTATION!
             </Text>
-          </View>
-          <View style={styles.offerGrid}>
-            {(isWide ? OFFER_GRID : OFFER_GRID.slice(0, 2)).map((img) => (
-              <Image key={img} source={imageSource(img)} style={[styles.offerGridTile, isWide && styles.offerGridTileWide]} resizeMode="cover" />
-            ))}
           </View>
         </Pressable>
 
@@ -194,11 +217,6 @@ export default function Hairplant() {
           </Pressable>
           <Text style={styles.modalTitle}>{OFFER_MODAL.title}</Text>
           <Text style={styles.modalBody}>{OFFER_MODAL.body}</Text>
-          <View style={styles.offerGrid}>
-            {(isWide ? OFFER_GRID : OFFER_GRID.slice(0, 2)).map((img) => (
-              <Image key={img} source={imageSource(img)} style={[styles.offerGridTile, isWide && styles.offerGridTileWide]} resizeMode="cover" />
-            ))}
-          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -279,29 +297,22 @@ const styles = StyleSheet.create({
   offer: {
     position: "relative",
     overflow: "hidden",
+    flexDirection: "row",
+    alignItems: "center",
     gap: 14,
     backgroundColor: SLATE,
     borderWidth: 1,
     borderColor: GOLD_BORDER,
     borderRadius: 22,
-    padding: 16,
+    padding: 14,
     ...CARD_SHADOW,
   },
   offerBgImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
-  offerBody: { gap: 6 },
-  // Before/after grid — 2 per row on mobile (47%), 4 per row on desktop (23%).
-  offerGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  offerGridTile: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    aspectRatio: 1.6,
-    borderRadius: 10,
-    overflow: "hidden",
-    backgroundColor: "#0E0A16",
-    borderWidth: 1,
-    borderColor: GOLD_BORDER,
-  },
-  offerGridTileWide: { flexBasis: "23%" },
+  // Slideshow box stretches to the text-block height; the image absolute-fills it.
+  offerPhoto: { width: 120, alignSelf: "stretch", minHeight: 120, borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
+  offerPhotoWide: { width: 150, borderRadius: 14 },
+  slideImg: { ...StyleSheet.absoluteFillObject },
+  offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase", ...antonLineBox(24, 28) },
   offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5, ...antonLineBox(32, 36) },
   offerSub: { fontFamily: "InterSemiBold", fontSize: 14, lineHeight: 20, color: CLOUD, textTransform: "uppercase" },
