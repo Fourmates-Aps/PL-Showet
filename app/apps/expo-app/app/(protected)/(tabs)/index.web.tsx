@@ -58,7 +58,7 @@ const FeatureTile = ({ feature, desktop }: { feature: Feature; desktop: boolean 
       <Image source={{ uri: webAsset(feature.img) }} style={styles.tileImg} resizeMode="cover" />
       <LinearGradient colors={["rgba(10,7,16,0.12)", "rgba(10,7,16,0.5)", "rgba(10,7,16,0.12)"]} locations={[0, 0.5, 1]} style={styles.tileScrim} />
       <View style={styles.tileFoot}>
-        <Text style={[styles.tileLabel, desktop && styles.tileLabelDesktop]} numberOfLines={2}>
+        <Text style={[styles.tileLabel, desktop && styles.tileLabelDesktop]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
           {feature.label}
         </Text>
         {soon && (
