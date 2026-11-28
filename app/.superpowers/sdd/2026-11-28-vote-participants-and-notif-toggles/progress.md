@@ -6,3 +6,11 @@ Task 1: Ruling: remote migration apply (step 2) deferred to user — classifier 
 Task 1: complete (code) — migration 20261128120000 written; notificationGate.ts + .test.ts (deno test 6/6 PASS, --no-config due to deno.json permissions/zod-v4 baseline incompat); sendNotifications.ts gated, deno check clean (only pre-existing database.schemas.ts zod-v4 errors remain, confirmed in untouched fns).
 Task 2: complete (code) — notification-settings-card.tsx (client, optimistic, da-DK labels) + notifications/page.tsx (service-role read + setCategoryEnabled server action: isAdmin guard, Clerk email as updated_by, UPDATE-by-PK with empty-result no-op guard). tsc: no errors in changed files.
 Task 3: complete (code) — csv.ts + csv.test.ts (tsx run: all assertions PASS, RFC-4180 + formula-injection guard), vote-participants.ts (RPC wrapper), vote-participants-card.tsx (table + copy + CSV download, hidden when empty), rounds/[id]/page.tsx wired. tsc: only pre-existing repo-wide PageProps(Next15 sync params) error on the page, shared by untouched seasons/[id] + notifications/[id]; my 4 new files clean.
+Final review (caveman:cavecrew-reviewer): 2 CRIT, 9 risk, 1 Q. ❓ resolved: grep confirms ONLY sendNotifications.ts calls sendPushNotificationsAsync — no gate bypass.
+Final: fixed gate fail-OPEN on partial settings map + prototype-key lookup (notificationGate.ts: Object.hasOwn + settings[cat] must ===true else fail-closed) — tests +2 (partial map, prototype), deno 8/8.
+Final: fixed voter-PII exposure (rounds/[id]/page.tsx: isAdmin() gate before getRoundVoteParticipants; non-admin → []).
+Final: fixed CSV tab/CR injection bypass (csv.ts regex +\t\r) — csv.test +2, PASS.
+Final: fixed RPC crashing round page / pre-migration 500 (vote-participants.ts: catch → []).
+Final: fixed audit email (primaryEmailAddress), migration revoke anon/authenticated, publishRound isAdmin guard.
+Final: minor (deferred): settings-read error UI state (notifications/page.tsx:38); toggle-failure toast (card:75); CATEGORY_OF NotificationType typing infeasible (generated edge types stale: lack quiz/fixtures_player_vote).
+Final review clean. tsc/deno: only pre-existing repo baseline errors (Next15 PageProps sync-params; zod-v4 database.schemas) in untouched-pattern code.

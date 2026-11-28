@@ -19,7 +19,9 @@ create table if not exists public.notification_settings (
 alter table public.notification_settings enable row level security;
 -- No select/insert/update/delete policy on purpose: only the service role (admin
 -- API + edge functions) touches this table. RLS enabled + zero policies = deny all
--- for anon/authenticated.
+-- for anon/authenticated. Belt-and-braces: also revoke table privileges so a future
+-- permissive policy can't silently expose the kill-switch.
+revoke all on public.notification_settings from anon, authenticated;
 
 -- Seed the 4 categories, all enabled (= today's behavior). Admin flips off in the UI.
 insert into public.notification_settings (category, enabled) values

@@ -18,11 +18,16 @@ type Row = {
 export async function getRoundVoteParticipants(
   roundId: string
 ): Promise<VoteParticipant[]> {
+  // Degrade gracefully: a missing/erroring RPC (e.g. before the migration is
+  // applied) must not 500 the whole round page — just hide this card.
   const { data, error } = await supabaseAdmin.rpc(
     'get_round_vote_participants' as never,
     { p_round_id: roundId } as never
   );
-  if (error) throw new Error(error.message);
+  if (error) {
+    console.error('[getRoundVoteParticipants] RPC failed:', error.message);
+    return [];
+  }
   const rows = ((data as unknown) as Row[]) ?? [];
   return rows.map((r) => ({
     name: r.name ?? r.email ?? '—',

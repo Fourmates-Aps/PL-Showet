@@ -16,6 +16,8 @@ assert.equal(escapeCell('+1'), "'+1", '+ guarded');
 assert.equal(escapeCell('-2'), "'-2", '- guarded');
 assert.equal(escapeCell('@x'), "'@x", '@ guarded');
 assert.equal(escapeCell('=a,b'), '"\'=a,b"', 'guard + comma → guarded then wrapped');
+assert.equal(escapeCell('\t=x'), "'\t=x", 'leading TAB guarded (no RFC wrap: tab is not , " CR LF)');
+assert.equal(escapeCell('\r=x'), '"\'\r=x"', 'leading CR guarded + RFC-wrapped (CR triggers wrap)');
 
 // toCsv assembles rows with CRLF line endings
 assert.equal(

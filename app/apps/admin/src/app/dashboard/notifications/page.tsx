@@ -49,7 +49,10 @@ export default async function Page(props: pageProps) {
     if (!(await isAdmin())) throw new Error('Forbidden');
     const user = await currentUser();
     const email =
-      user?.emailAddresses?.[0]?.emailAddress ?? user?.id ?? 'unknown';
+      user?.primaryEmailAddress?.emailAddress ??
+      user?.emailAddresses?.[0]?.emailAddress ??
+      user?.id ??
+      'unknown';
     const { data, error } = await supabaseAdmin
       .from('notification_settings' as never)
       .update({
