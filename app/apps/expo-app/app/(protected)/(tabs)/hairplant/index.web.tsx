@@ -27,8 +27,10 @@ const IMG = {
 // Before/after photos for the offer-card slideshow. PLACEHOLDERS — swap for the
 // real hairplant before/after pairs when provided (just edit this array).
 const OFFER_PHOTOS = [
-  "/images/hairplant/before-after.jpg",
-  "/images/hairplant/team-hairplant.jpg",
+  "/images/hairplant/before-after/8.png",
+  "/images/hairplant/before-after/9.png",
+  "/images/hairplant/before-after/10.png",
+  "/images/hairplant/before-after/11.png",
 ];
 
 // Placeholder modal copy — replace with the real offer description later.
@@ -316,7 +318,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#0E0A16",
   },
   offerPhotoWide: { width: 164, borderRadius: 14 },
-  slideImg: { width: "100%", height: "100%" },
+  slideImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
   offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5 },

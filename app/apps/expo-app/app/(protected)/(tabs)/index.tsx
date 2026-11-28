@@ -238,7 +238,7 @@ const GOLD_SHADOW = { shadowColor: GOLD, shadowOffset: { width: 0, height: 10 },
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: INK },
   loadingPage: { alignItems: "center", justifyContent: "center", minHeight: 400 },
-  pageContent: { flexGrow: 1, paddingBottom: 96 },
+  pageContent: { paddingBottom: 80 },
   inner: { paddingHorizontal: 20, paddingTop: 20, gap: 20 },
   innerWide: { maxWidth: 1100, width: "100%", alignSelf: "center", paddingHorizontal: 40, paddingTop: 28, gap: 24 },
 
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   tileSoon: {},
   tileImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   tileScrim: { ...StyleSheet.absoluteFillObject },
-  tileFoot: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, zIndex: 2 },
+  tileFoot: { ...StyleSheet.absoluteFillObject, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, zIndex: 2 },
   tileLabel: {
     fontFamily: "Anton",
     fontSize: 23,

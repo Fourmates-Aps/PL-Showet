@@ -34,11 +34,12 @@ const IMG = {
   om: "/images/hairplant/team-hairplant.jpg",
 };
 
-// Before/after photos for the offer-card slideshow. PLACEHOLDERS — swap for the
-// real hairplant before/after pairs when provided (just edit this array).
+// Real hairplant before/after photos for the offer-card slideshow (rotates 5s).
 const OFFER_PHOTOS = [
-  "/images/hairplant/before-after.jpg",
-  "/images/hairplant/team-hairplant.jpg",
+  "/images/hairplant/before-after/8.png",
+  "/images/hairplant/before-after/9.png",
+  "/images/hairplant/before-after/10.png",
+  "/images/hairplant/before-after/11.png",
 ];
 
 // Placeholder modal copy — replace with the real offer description later.
@@ -288,7 +289,9 @@ const styles = StyleSheet.create({
   // always matches the copy beside it (alignSelf overrides the row's center).
   offerPhoto: { width: 128, alignSelf: "stretch", minHeight: 112, borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
   offerPhotoWide: { width: 164, borderRadius: 14 },
-  slideImg: { width: "100%", height: "100%" },
+  // Absolute-fill (not height:"100%") so the Image fills the stretched photo box
+  // without falling back to its intrinsic size on native (which blew the card up).
+  slideImg: { ...StyleSheet.absoluteFillObject },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase", ...antonLineBox(24, 28) },
   offerTitleWide: { fontSize: 32, lineHeight: 36, letterSpacing: 0.5, ...antonLineBox(32, 36) },

@@ -15,6 +15,13 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+# Next.js build output + cache from the sibling admin web app. Git-ignores it,
+# but this .easignore disables .gitignore, so without this line the monorepo
+# archive carries ~900 MB of admin build cache (the whole upload's bloat).
+# Pattern has no leading slash → matches apps/admin/.next at any depth.
+.next/
+.turbo/
+.vercel/
 *.orig.*
 *.jks
 *.p8

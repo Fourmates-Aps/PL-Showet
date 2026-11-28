@@ -357,7 +357,7 @@ const styles = StyleSheet.create({
   tileSoon: { _web: { cursor: "default" as never } },
   tileImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   tileScrim: { ...StyleSheet.absoluteFillObject },
-  tileFoot: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, zIndex: 2 },
+  tileFoot: { ...StyleSheet.absoluteFillObject, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, zIndex: 2 },
   tileLabel: {
     fontFamily: "Anton",
     fontSize: 21,
