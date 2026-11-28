@@ -11,26 +11,29 @@ import { webAsset } from "@/utils/webAsset";
  * a 200 for any image path it does NOT actually host — so a static image that was
  * only added to the app's local `public/` (never deployed to the site) comes back
  * as HTML, which React Native's `Image` cannot decode, and the tile renders blank.
- * Bundling removes the website from the path entirely for these fixed assets.
  *
- * Keep this map in sync when a new static image is referenced on a native screen.
+ * These assets therefore live in `assets/images/` (bundled, require()'d) — NOT
+ * `public/`, which `.easignore` excludes from the native build. The map key is the
+ * original `/images/...` path the screens already pass; the value is the bundled
+ * copy under `assets/`. Keep both in sync (public/ serves the website, assets/
+ * ships in the app) when a new static image is referenced on a native screen.
  */
 const ASSETS: Record<string, ImageSourcePropType> = {
-  "/images/app/become-member-3.jpg": require("../public/images/app/become-member-3.jpg"),
-  "/images/app/feat-events.jpg": require("../public/images/app/feat-events.jpg"),
-  "/images/app/feat-podcasts.jpg": require("../public/images/app/feat-podcasts.jpg"),
-  "/images/app/feat-rejser.jpg": require("../public/images/app/feat-rejser.jpg"),
-  "/images/app/feat-shop.jpg": require("../public/images/app/feat-shop.jpg"),
-  "/images/hairplant/before-after.jpg": require("../public/images/hairplant/before-after.jpg"),
-  "/images/hairplant/fans.jpg": require("../public/images/hairplant/fans.jpg"),
-  "/images/hairplant/hairplant-wordmark-olive.png": require("../public/images/hairplant/hairplant-wordmark-olive.png"),
-  "/images/hairplant/hairplant-wordmark-white.png": require("../public/images/hairplant/hairplant-wordmark-white.png"),
-  "/images/hairplant/hosts-cutout.png": require("../public/images/hairplant/hosts-cutout.png"),
-  "/images/hairplant/jerseys-offer.webp": require("../public/images/hairplant/jerseys-offer.webp"),
-  "/images/hairplant/jerseys-two.jpg": require("../public/images/hairplant/jerseys-two.jpg"),
-  "/images/hairplant/jerseys.png": require("../public/images/hairplant/jerseys.png"),
-  "/images/hairplant/stadium.jpg": require("../public/images/hairplant/stadium.jpg"),
-  "/images/hairplant/team-hairplant.jpg": require("../public/images/hairplant/team-hairplant.jpg"),
+  "/images/app/become-member-3.jpg": require("@/assets/images/app/become-member-3.jpg"),
+  "/images/app/feat-events.jpg": require("@/assets/images/app/feat-events.jpg"),
+  "/images/app/feat-podcasts.jpg": require("@/assets/images/app/feat-podcasts.jpg"),
+  "/images/app/feat-rejser.jpg": require("@/assets/images/app/feat-rejser.jpg"),
+  "/images/app/feat-shop.jpg": require("@/assets/images/app/feat-shop.jpg"),
+  "/images/hairplant/before-after.jpg": require("@/assets/images/hairplant/before-after.jpg"),
+  "/images/hairplant/fans.jpg": require("@/assets/images/hairplant/fans.jpg"),
+  "/images/hairplant/hairplant-wordmark-olive.png": require("@/assets/images/hairplant/hairplant-wordmark-olive.png"),
+  "/images/hairplant/hairplant-wordmark-white.png": require("@/assets/images/hairplant/hairplant-wordmark-white.png"),
+  "/images/hairplant/hosts-cutout.png": require("@/assets/images/hairplant/hosts-cutout.png"),
+  "/images/hairplant/jerseys-offer.webp": require("@/assets/images/hairplant/jerseys-offer.webp"),
+  "/images/hairplant/jerseys-two.jpg": require("@/assets/images/hairplant/jerseys-two.jpg"),
+  "/images/hairplant/jerseys.png": require("@/assets/images/hairplant/jerseys.png"),
+  "/images/hairplant/stadium.jpg": require("@/assets/images/hairplant/stadium.jpg"),
+  "/images/hairplant/team-hairplant.jpg": require("@/assets/images/hairplant/team-hairplant.jpg"),
 };
 
 /**
