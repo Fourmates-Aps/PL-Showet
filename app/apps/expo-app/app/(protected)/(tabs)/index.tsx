@@ -314,7 +314,7 @@ const styles = StyleSheet.create({
   quizText: { fontFamily: "Anton", fontSize: 24, letterSpacing: 1, color: INK },
 
   section: { gap: 4 },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  grid: { flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start", gap: 12 },
   tile: {
     flexBasis: "47%",
     flexGrow: 1,
