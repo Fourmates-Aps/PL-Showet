@@ -289,7 +289,9 @@ const styles = StyleSheet.create({
   },
   offerBgImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   // Slideshow box stretches to the text-block height; the image absolute-fills it.
-  offerPhoto: { width: 120, alignSelf: "stretch", minHeight: 120, borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
+  // Fixed aspect ≈ the before/after image (1000×870) so cover shows the FULL pair.
+  // A stretched-tall box cropped to the white center of the side-by-side image.
+  offerPhoto: { width: 128, aspectRatio: 1.15, alignSelf: "center", borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
   offerPhotoWide: { width: 150, borderRadius: 14 },
   slideImg: { ...StyleSheet.absoluteFillObject },
   offerBody: { flex: 1, gap: 6 },

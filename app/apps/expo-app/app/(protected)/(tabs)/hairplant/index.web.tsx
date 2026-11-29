@@ -287,15 +287,17 @@ const styles = StyleSheet.create({
     } as never,
   },
   // Slideshow box stretches to the text-block height; the image absolute-fills it.
+  // Fixed aspect ≈ the before/after image so cover shows the FULL pair (a
+  // stretched-tall box crops to the white center of the side-by-side image).
   offerPhoto: {
-    width: 120,
-    alignSelf: "stretch",
-    minHeight: 120,
+    width: 128,
+    aspectRatio: 1.15,
+    alignSelf: "center",
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#0E0A16",
   },
-  offerPhotoWide: { width: 150, borderRadius: 14 },
+  offerPhotoWide: { width: 164, borderRadius: 14 },
   slideImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
