@@ -316,9 +316,9 @@ const styles = StyleSheet.create({
   section: { gap: 4 },
   grid: { flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start", gap: 12 },
   tile: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    minWidth: 150,
+    // width (not flexBasis+flexGrow): flexGrow on wrapped items with aspectRatio
+    // makes Yoga over-measure the grid's height on native → a phantom gap below it.
+    width: "48%",
     aspectRatio: 1.05,
     borderRadius: 16,
     overflow: "hidden",
