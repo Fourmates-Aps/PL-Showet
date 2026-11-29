@@ -1,14 +1,25 @@
-import { useUserProfile, useUserProfileId } from "@/api/profile";
-import { Button } from "@/components/Button";
-import { Icon } from "@/components/icon/Icon";
-import { MembershipCard } from "@/components/member/MembershipCard";
-import { Loading } from "@/components/paywall/Paywall";
-import { Screen } from "@/components/Screen";
-import { Text } from "@/components/text/Text";
-import { isMember } from "@/utils/isMember";
-import { Redirect, router } from "expo-router";
-import { Pressable, View } from "react-native";
+// eslint-disable-next-line no-restricted-imports -- mirrors the site's screens, which style RN primitives directly.
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { Redirect, router } from "expo-router";
+import { IconArrowLeft, IconChevronRight, IconSettings } from "@tabler/icons-react-native";
+import { useUserProfile, useUserProfileId } from "@/api/profile";
+import { MembershipCard } from "@/components/member/MembershipCard";
+import { isMember } from "@/utils/isMember";
+
+/**
+ * Web membership-card screen. Re-themed off the app's older purple design-system
+ * (Screen/Button) onto the current near-black + gold brand — matching the native
+ * twin (`medlemskort.native.tsx`) exactly. The membership card, the member guard
+ * and both destinations are unchanged.
+ */
+
+const DARK = "#0E0A16";
+const PANEL = "#1C1625";
+const GOLD = "#F2C94C";
+const GRAY = "#9CA3AF";
+const CLOUD = "#FAF9FB";
+const BORDER = "rgba(255,255,255,0.08)";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
@@ -16,12 +27,11 @@ export default function MembershipCardScreen() {
   const userId = useUserProfileId();
   const { data: profile, isLoading } = useUserProfile();
 
-  
   if (!userId || isLoading || !profile) {
     return (
-      <Screen center>
-        <Loading />
-      </Screen>
+      <View style={[styles.page, styles.center]}>
+        <ActivityIndicator color={GOLD} />
+      </View>
     );
   }
 
@@ -30,60 +40,88 @@ export default function MembershipCardScreen() {
   }
 
   return (
-    <Screen contentContainerStyle={styles.content}>
-      <View style={styles.header}>
+    <View style={styles.page}>
+      <View style={styles.topbar}>
         <Pressable onPress={goBack} hitSlop={12} style={styles.back} accessibilityRole="button" accessibilityLabel="Tilbage">
-          <Icon name="ArrowLeft" size="s" color="primary" />
+          <IconArrowLeft size={20} color={GRAY} />
         </Pressable>
-        <Text style={styles.title}>DIT MEDLEMSKORT</Text>
+        <Text style={styles.topbarTitle}>DIT MEDLEMSKORT</Text>
         <View style={styles.back} />
       </View>
 
-      <MembershipCard profile={profile} />
+      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <MembershipCard profile={profile} />
 
-      <View style={styles.actions}>
-        <Button variant="primary" iconProps={{ name: "ArrowRight", hidden: true }} onPress={() => router.push("/member/success/benefits")}>
-          Fordele & rabatkoder
-        </Button>
-        <Button variant="secondary" iconProps={{ name: "ArrowRight", hidden: true }} onPress={() => router.push("/settings")}>
-          Indstillinger
-        </Button>
-      </View>
-    </Screen>
+        <View style={styles.actions}>
+          <Pressable style={styles.primary} onPress={() => router.push("/rabatkoder")} accessibilityRole="button">
+            <Text style={styles.primaryText}>Fordele & rabatkoder</Text>
+            <IconChevronRight size={16} color={DARK} />
+          </Pressable>
+
+          <Pressable style={styles.ghost} onPress={() => router.push("/settings")} accessibilityRole="button">
+            <IconSettings size={16} color={CLOUD} />
+            <Text style={styles.ghostText}>Indstillinger</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create((theme) => ({
-  content: {
-    alignItems: "center",
-    paddingHorizontal: theme.spacing.page.horizontal,
-    paddingTop: theme.spacing.core[150],
-    paddingBottom: theme.spacing.core[400],
-    gap: theme.spacing.core[250],
-  },
-  header: {
-    width: "100%",
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: DARK },
+  center: { alignItems: "center", justifyContent: "center" },
+
+  topbar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    maxWidth: 420,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: BORDER,
   },
-  back: {
-    width: 40,
-    height: 40,
+  topbarTitle: {
+    fontFamily: "Anton",
+    fontSize: 18,
+    letterSpacing: 1,
+    color: CLOUD,
+    textTransform: "uppercase",
+  },
+  back: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+
+  content: {
+    flexGrow: 1,
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingTop: 28,
+    paddingBottom: 48,
+    gap: 32,
+  },
+  actions: { width: "100%", maxWidth: 420, gap: 12 },
+  primary: {
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
+    gap: 8,
+    backgroundColor: GOLD,
+    borderRadius: 12,
+    paddingVertical: 15,
+    _web: { cursor: "pointer" as never },
   },
-  title: {
-    fontFamily: "Anton",
-    fontSize: 28,
-    letterSpacing: 0.5,
-    color: theme.color.foreground.primary,
-    textTransform: "uppercase",
-    textAlign: "center",
-  },
-  actions: {
-    width: "100%",
+  primaryText: { fontFamily: "InterSemiBold", fontSize: 14, color: DARK, letterSpacing: 0.3 },
+  ghost: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 12,
+    paddingVertical: 15,
+    _web: { cursor: "pointer" as never },
   },
-}));
+  ghostText: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, letterSpacing: 0.3 },
+});

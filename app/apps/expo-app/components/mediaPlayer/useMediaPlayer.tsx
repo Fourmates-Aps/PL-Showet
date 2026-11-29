@@ -7,6 +7,7 @@ import { track } from "@/tracking";
 import { isAndroid, isIOS } from "@/utils/isIOS";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { useIsMember } from "@/utils/useUserProfile";
+import { resumePositionFor } from "@/utils/playbackPosition";
 import { wait } from "@/utils/wait";
 import { BottomSheetMethods } from "@gorhom/bottom-sheet/lib/typescript/types";
 import { createContext, RefObject, useCallback, useContext, useEffect, useRef, useState } from "react";
@@ -15,6 +16,7 @@ import {
   OnAudioFocusChangedData,
   OnBufferData,
   OnExternalPlaybackChangeData,
+  OnLoadData,
   OnPictureInPictureStatusChangedData,
   OnPlaybackStateChangedData,
   OnProgressData,
@@ -198,7 +200,17 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
      episode. Members and ungated episodes are unaffected: this only ever
      subtracts, and it subtracts exactly what the setter already refuses. */
   const mayPlayVideo = !(media?.video_premium || media?.premium) || isMember;
-  const isVideo = media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id && mayPlayVideo);
+  /* `content_type === "Video"` is the episode's DEFAULT track, not a lock. It
+     used to short-circuit this whole expression, so on a Video episode `isVideo`
+     was true no matter what — the Audio tab highlighted, the preference was
+     stored, and nothing switched. An explicit Audio choice has to win.
+
+     Only ever subtracts video, so it cannot open a paywall: audio is the less
+     gated track, and the preview cap and `resolvePlayback` are unchanged. */
+  const isVideo =
+    prefersContentType === "Audio"
+      ? false
+      : media?.content_type === "Video" || (prefersContentType === "Video" && !!media?.video_playback_id && mayPlayVideo);
 
   /* Whatever reached the player, a non-member only ever gets the preview window.
      This is the last line of defence: even if an upstream guard were bypassed,
@@ -239,11 +251,16 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   /* Video */
   const play = async () => {
     /* A spent preview cannot resume — it would advance a quarter of a second and
-       be stopped again by onProgress. Offer the paywall instead, so the play
-       button is never a dead tap. */
+       be stopped again by onProgress.
+
+       This used to offer the paywall instead. With in-app purchase gone,
+       `unlockPreview` is a no-op, so that branch returned without ever starting
+       playback and the play button became the dead tap the old comment was
+       written to prevent. Restart the preview from the beginning instead: it is
+       the only thing left that a tap here can honestly do. */
     if (isPreviewLocked && previewEnded) {
-      unlockPreview();
-      return;
+      setPreviewEnded(false);
+      seek(0);
     }
 
     setIsPlaying(true);
@@ -357,7 +374,7 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
     setIsLoading(shouldPlayOnLoadRef.current);
   };
 
-  const onLoad = () => {
+  const onLoad = (data?: OnLoadData) => {
     const state = store.getState() as RootState;
     const { id } = state.mediaPlayer.media ?? {};
 
@@ -365,9 +382,14 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
 
     setIsLoading(false);
 
-    const time = state.mediaPlayer.currentTime[id];
+    /* Pick up where this episode was left. `resumePositionFor` returns null for
+       a position not worth returning to — barely started, or so near the end
+       that the episode counts as finished — and the player then starts at 0.
+       The duration only arrives with this event, which is why the check lives
+       here rather than in `load`. */
+    const resumeAt = resumePositionFor(state.mediaPlayer.currentTime[id], data?.duration);
 
-    seek(time);
+    if (resumeAt !== null) seek(resumeAt);
 
     if (shouldPlayOnLoadRef?.current || isPlaying) {
       play();
@@ -437,6 +459,27 @@ export const MediaPlayerProvider = ({ children }: { children: React.ReactNode })
   };
 
   const onEnd = () => {
+    /* A non-member is not streaming the episode — `resolvePlayback` hands them
+       a real 30-second preview CLIP, so the file genuinely ends at the preview
+       boundary and `onEnd` fires there.
+
+       The cap in `onProgress` is therefore almost never what stops playback:
+       progress ticks land just under PREVIEW_SECONDS (29.75s on a 250ms
+       interval), `currentTime >= PREVIEW_SECONDS` stays false, and the media
+       ends first. Control fell straight through to the queue below — which is
+       why a signed-in free user saw the episode jump to the next one, or the
+       player close when there was no next, and never saw the lock at all. The
+       signed-out player never had this bug because its own `onEnd` only pauses.
+
+       So: treat the end of a locked preview as the boundary itself, and do not
+       advance the queue or stop the player. */
+    if (isPreviewLocked) {
+      pause();
+      setCurrentTime(PREVIEW_SECONDS);
+      setPreviewEnded(true);
+      return;
+    }
+
     /* Autoplay the next episode in the queue, else stop. */
     const { queue, queueIndex } = (store.getState() as RootState).mediaPlayer;
     const next = queue[queueIndex + 1];

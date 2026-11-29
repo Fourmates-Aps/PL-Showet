@@ -43,17 +43,29 @@ export const Dock = ({ animatedPosition }: { animatedPosition?: SharedValue<numb
 
   return (
     <Animated.View style={[styles.container, animatedStyle]} pointerEvents={isOpen ? "none" : "auto"}>
-      <Pressable style={styles.row} onPress={expand} accessibilityRole="button" accessibilityLabel={`Åbn afspiller: ${media.title}`}>
-        <View style={styles.artwork}>{!!artwork && <Image source={{ uri: artwork }} style={styles.artworkImg} resizeMode="cover" />}</View>
+      {/* The play button used to be nested INSIDE the "open the player"
+          Pressable. Two Pressables competing for the same touch means the outer
+          one takes it, so tapping play expanded the sheet instead of pausing —
+          which reads as a dead button. They are siblings now, each owning its
+          own area, so neither can swallow the other's tap. */}
+      <View style={styles.row}>
+        <Pressable
+          style={styles.openArea}
+          onPress={expand}
+          accessibilityRole="button"
+          accessibilityLabel={`Åbn afspiller: ${media.title}`}
+        >
+          <View style={styles.artwork}>{!!artwork && <Image source={{ uri: artwork }} style={styles.artworkImg} resizeMode="cover" />}</View>
 
-        <View style={styles.meta}>
-          <Text style={styles.title} numberOfLines={1}>
-            {media.title}
-          </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        </View>
+          <View style={styles.meta}>
+            <Text style={styles.title} numberOfLines={1}>
+              {media.title}
+            </Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {subtitle}
+            </Text>
+          </View>
+        </Pressable>
 
         <Pressable
           onPress={togglePlay}
@@ -64,7 +76,7 @@ export const Dock = ({ animatedPosition }: { animatedPosition?: SharedValue<numb
         >
           {isPlaying ? <IconPlayerPauseFilled size={20} color="#0D0013" /> : <IconPlayerPlayFilled size={20} color="#0D0013" />}
         </Pressable>
-      </Pressable>
+      </View>
     </Animated.View>
   );
 };
@@ -83,6 +95,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     paddingHorizontal: 14,
+  },
+  /* Everything except the play button: artwork and titles open the player. */
+  openArea: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    minWidth: 0,
   },
   artwork: {
     width: 44,

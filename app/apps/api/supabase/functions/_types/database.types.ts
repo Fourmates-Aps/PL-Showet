@@ -875,6 +875,8 @@ export type Database = {
           fixtures_new_round: boolean
           fixtures_round_summary: boolean
           new_episode: boolean
+          prize_draw_result: boolean
+          prize_draw_soon: boolean
           promotional: boolean
           user_id: string
         }
@@ -886,6 +888,8 @@ export type Database = {
           fixtures_new_round?: boolean
           fixtures_round_summary?: boolean
           new_episode?: boolean
+          prize_draw_result?: boolean
+          prize_draw_soon?: boolean
           promotional?: boolean
           user_id?: string
         }
@@ -897,6 +901,8 @@ export type Database = {
           fixtures_new_round?: boolean
           fixtures_round_summary?: boolean
           new_episode?: boolean
+          prize_draw_result?: boolean
+          prize_draw_soon?: boolean
           promotional?: boolean
           user_id?: string
         }
@@ -941,31 +947,69 @@ export type Database = {
         Row: {
           created_at: string
           description: string
+          draw_soon_notified_at: string | null
           draw_time: string
           id: string
           image: string | null
+          result_notified_at: string | null
           status: Database["public"]["Enums"]["PrizeStatus"]
           title: string
         }
         Insert: {
           created_at?: string
           description?: string
+          draw_soon_notified_at?: string | null
           draw_time: string
           id?: string
           image?: string | null
+          result_notified_at?: string | null
           status?: Database["public"]["Enums"]["PrizeStatus"]
           title: string
         }
         Update: {
           created_at?: string
           description?: string
+          draw_soon_notified_at?: string | null
           draw_time?: string
           id?: string
           image?: string | null
+          result_notified_at?: string | null
           status?: Database["public"]["Enums"]["PrizeStatus"]
           title?: string
         }
         Relationships: []
+      }
+      member_feed_keys: {
+        Row: {
+          created_at: string
+          key: string
+          last_used_at: string | null
+          rotated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          key: string
+          last_used_at?: string | null
+          rotated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          key?: string
+          last_used_at?: string | null
+          rotated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_feed_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -1257,6 +1301,13 @@ export type Database = {
       }
       get_user_ids_for_custom_notification: {
         Args: { club?: string; type?: string }
+        Returns: {
+          expo_push_tokens: string[]
+          user_id: string
+        }[]
+      }
+      get_prize_draw_recipients: {
+        Args: { _result: boolean }
         Returns: {
           expo_push_tokens: string[]
           user_id: string

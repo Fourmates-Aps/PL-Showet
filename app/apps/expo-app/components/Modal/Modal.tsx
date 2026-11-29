@@ -1,4 +1,4 @@
-import { core } from "@/theme/color/core";
+// import { core } from "@/theme/color/core"; // only used by the old purple-800 sheet colour
 import { EnforcePartial } from "@/utils/typings";
 import { BottomSheetBackdrop, BottomSheetBackdropProps, BottomSheetScrollView, BottomSheetView } from "@gorhom/bottom-sheet";
 import { View } from "react-native";
@@ -35,7 +35,11 @@ export const Modal = ({ title, primaryButtonProps, secondaryButtonProps, childre
   return (
     <BaseModal
       backdropComponent={renderBackdrop}
-      backgroundStyle={{ backgroundColor: core["purple-800"] }}
+      /* The new theme's raised surface, not the old purple-800. This sheet
+         appears over the player and the app shell, both of which now sit on
+         near-black — the purple was the last thing still on the old palette.
+         `Modal.web.tsx` is untouched, so the site is unaffected. */
+      backgroundStyle={{ backgroundColor: "#1C1625" }}
       enableDynamicSizing
       topInset={top}
       onDismiss={onDismiss}

@@ -60,7 +60,7 @@ export default function MembershipCardScreen() {
         <MembershipCard profile={profile} />
 
         <View style={styles.actions}>
-          <Pressable style={styles.primary} onPress={() => router.push("/member/success/benefits")}>
+          <Pressable style={styles.primary} onPress={() => router.push("/rabatkoder")}>
             <Text style={styles.primaryText}>Fordele &amp; rabatkoder</Text>
             <IconChevronRight size={16} color={DARK} />
           </Pressable>

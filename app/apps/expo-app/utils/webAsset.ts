@@ -7,7 +7,10 @@ import { isWeb } from "@/utils/isIOS";
  * partner logo, the landing page's OG image), so this is the existing convention
  * rather than a new one.
  */
-export const WEB_ORIGIN = "https://plshowet.dk";
+// Canonical host (with www). The bare apex redirects 307 → www, and React
+// Native's Image does not reliably follow that redirect for a fresh (uncached)
+// asset, so point straight at the final origin or native images silently blank.
+export const WEB_ORIGIN = "https://www.plshowet.dk";
 
 /**
  * Resolves an image path that was written for the web build so it also loads on

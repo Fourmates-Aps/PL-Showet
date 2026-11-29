@@ -1,0 +1,67 @@
+# What EAS Build does NOT upload.
+#
+# IMPORTANT: once this file exists, EAS stops reading .gitignore entirely, so
+# everything .gitignore excluded has to be repeated here. Deleting a line does
+# not "fall back" to git — it starts uploading that path.
+#
+# Before this file the archive was 385 MB. The two big wins are media/ and
+# public/, below; both are safe to leave out of a NATIVE build specifically.
+
+# ── Everything .gitignore already excluded ───────────────────────────────────
+/ios
+/android
+node_modules/
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+# Next.js build output + cache from the sibling admin web app. Git-ignores it,
+# but this .easignore disables .gitignore, so without this line the monorepo
+# archive carries ~900 MB of admin build cache (the whole upload's bloat).
+# Pattern has no leading slash → matches apps/admin/.next at any depth.
+.next/
+.turbo/
+.vercel/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.ipa
+*.apk
+*.aab
+.metro-health-check*
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+*.pem
+.env*
+*.tsbuildinfo
+app-example
+pl-showet-app-firebase-adminsdk-fbsvc-3d25ed72c9.json
+pl-showet-app-9b32a7e31077.json
+
+# ── Not needed by a native build ─────────────────────────────────────────────
+
+# 77 MB of raw photographs (single files of 27 MB and 23 MB) that nothing in
+# the codebase references. Source material someone parked here.
+media/
+
+# 94 MB of web static assets. This is Expo's WEB public directory: native never
+# reads it. `utils/webAsset.ts` rewrites every "/images/..." path to an absolute
+# URL on native, so the app fetches these over the network from the site rather
+# than carrying them in the bundle. Images the app really does bundle live in
+# assets/ and are pulled in with require(), which is why assets/ stays.
+public/
+
+# The web bundle's static output, including the Skia canvaskit.wasm copied in by
+# the postinstall. Web-only, same reasoning as public/.
+web/
+
+# Screenshot and tooling scratch, mirroring the repo .gitignore added alongside.
+.argent/
+.agents/
+goldie/
+.goldie-tmp/

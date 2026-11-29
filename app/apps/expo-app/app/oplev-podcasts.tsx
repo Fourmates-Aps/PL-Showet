@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- mirrors the web page, which styles RN primitives directly.
 import { Image, Modal, Pressable, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { IconArrowsSort, IconCheck, IconChevronDown, IconSearch, IconX } from "@tabler/icons-react-native";
 import { PageHero, PageShell } from "@/components/landing/PageShell";
 import { ContentGridSection } from "@/components/landing/ContentGrid";
@@ -13,6 +13,7 @@ import { Episode } from "@/types/Content";
 import { webAsset } from "@/utils/webAsset";
 import { VideoPlayer } from "@/components/landing/VideoPlayer";
 import { PodcastAudioPlayer } from "@/components/podcast/PodcastAudioPlayer";
+import { PlayerBackdrop } from "@/components/mediaPlayer/PlayerBackdrop";
 
 /**
  * Native twin of `oplev-podcasts.web.tsx`.
@@ -180,19 +181,35 @@ export default function PodcastsPage() {
      track instead of leaving the visitor on a dead overlay. */
   const [videoFellBackToAudio, setVideoFellBackToAudio] = useState(false);
 
+  /* Opens the public player SCREEN rather than a modal over the list — the same
+     shape the signed-in player has, and a real route the back button returns
+     from. The modal path below is kept but nothing reaches it any more. */
   const openEpisode = (e: Episode) => {
-    setVideoFellBackToAudio(false);
-    setPlayingEpisode(e);
+    router.push({ pathname: "/player/[id]", params: { id: String(e.id) } });
   };
+
+  /* Arriving from a tap on the landing page's episode strip: `?episode=<id>`
+     opens that episode as soon as the list has loaded, so the visitor lands on
+     the thing they tapped rather than on a list. Runs once — `openedParamRef`
+     stops it reopening the player after the visitor closes it. */
+  const { episode: episodeParam } = useLocalSearchParams<{ episode?: string }>();
+  const openedParamRef = useRef(false);
+
+  useEffect(() => {
+    if (openedParamRef.current || !episodeParam || !data?.length) return;
+    const match = data.find((e) => String(e.id) === String(episodeParam));
+    if (!match) return;
+    openedParamRef.current = true;
+    router.replace({ pathname: "/player/[id]", params: { id: String(match.id) } });
+  }, [episodeParam, data]);
   const closePlayer = () => {
     setPlayingEpisode(null);
     setVideoFellBackToAudio(false);
   };
-  /* Close first: a Modal stays on top of anything pushed beneath it. */
-  const upgrade = () => {
-    closePlayer();
-    router.push("/priser");
-  };
+  /* IAP disabled: there is no paywall to send anyone to, so this is a no-op.
+     `PodcastAudioPlayer` still calls it when a preview ends.
+     Was: `closePlayer(); router.push("/priser");` */
+  const upgrade = () => {};
 
   const toggleFilter = (key: FilterKey) =>
     setSelected((prev) => {
@@ -380,13 +397,22 @@ export default function PodcastsPage() {
             }}
           />
         ) : (
-          <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={closePlayer}>
+          /* Full-screen, matching the signed-in player: the same radial ground,
+             the same "AFSPILLER NU" top bar with a gold close, and the disc
+             centred in the space below. It used to be a small card floating on
+             a dimmed list, which is why the two players looked unrelated. */
+          <Modal visible animationType="slide" statusBarTranslucent onRequestClose={closePlayer}>
             <View style={styles.audioOverlay}>
-              <Pressable style={styles.audioBackdrop} onPress={closePlayer} accessibilityLabel="Luk" />
-              <View style={styles.audioModal}>
-                <Pressable style={styles.audioClose} onPress={closePlayer} accessibilityRole="button" accessibilityLabel="Luk">
-                  <IconX size={20} color="#FAF9FB" />
+              <PlayerBackdrop />
+
+              <View style={styles.audioTopBar}>
+                <Text style={styles.audioNowPlaying}>AFSPILLER NU</Text>
+                <Pressable style={styles.audioClose} onPress={closePlayer} accessibilityRole="button" accessibilityLabel="Luk afspiller">
+                  <IconX size={18} color="#0E0A16" />
                 </Pressable>
+              </View>
+
+              <View style={styles.audioBody}>
                 {videoFellBackToAudio && <Text style={styles.fallbackNote}>Videoen bliver stadig behandlet — vi afspiller lyden så længe.</Text>}
                 <PodcastAudioPlayer key={`audio-${playingEpisode.id}`} episode={playingEpisode} entitled={false} onUpgrade={upgrade} />
               </View>
@@ -399,34 +425,41 @@ export default function PodcastsPage() {
 
 const styles = StyleSheet.create({
   // ── Player modal (audio) — values from oplev-podcasts.web.tsx ──────────────
+  /* Mirrors the signed-in player's anatomy: ground, top bar, centred body. */
   audioOverlay: {
     flex: 1,
+    backgroundColor: "#0E0A16",
+  },
+  audioTopBar: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    padding: 20,
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 56,
+    paddingBottom: 8,
   },
-  audioBackdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(3,0,6,0.88)",
+  audioNowPlaying: {
+    fontFamily: "InterBold",
+    fontSize: 11,
+    letterSpacing: 1.6,
+    color: "rgba(250,249,251,0.55)",
   },
-  audioModal: {
-    position: "relative",
-    width: "100%",
-    maxWidth: 560,
-  },
+  /* The gold circle from the signed-in player's top bar, not a grey chip on a
+     card corner. */
   audioClose: {
-    position: "absolute",
-    top: -14,
-    right: -6,
-    zIndex: 2,
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#1C1625",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    backgroundColor: "#F2C94C",
     alignItems: "center",
     justifyContent: "center",
+  },
+  audioBody: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 20,
+    paddingBottom: 40,
   },
   fallbackNote: {
     fontFamily: "Inter",
@@ -506,8 +539,6 @@ const styles = StyleSheet.create({
   },
   catImg: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
   catOverlay: {
     ...StyleSheet.absoluteFillObject,

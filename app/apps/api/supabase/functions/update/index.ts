@@ -37,6 +37,24 @@ Deno.serve(async (req) => {
 
     await sendFixturesCorrectResultNotifications(fixtures);
 
+    // The upsert above fires the scoring trigger (points + round stats). If that
+    // just completed the round, open the Player-of-the-Week vote right away —
+    // this is what makes "round evaluated -> voting opens + push" near-instant
+    // instead of waiting for the 30-min safety cron. Fire-and-forget.
+    try {
+      await fetch("https://cbcjdibvxujfpdkqnpsz.supabase.co/functions/v1/fixtures-player-vote-tick", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}`,
+          "x-cron-secret": Deno.env.get("CRON_SECRET") ?? "",
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      });
+    } catch (e) {
+      console.error("player-vote tick trigger failed", e);
+    }
+
     return res.success("Fixtures updated");
   } catch (e) {
     return res.error(e);

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Clipboard, Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconCheck, IconCopy, IconGiftFilled, IconLock, IconStarFilled } from "@tabler/icons-react-native";
-import { router } from "expo-router";
+// import { router } from "expo-router"; // IAP disabled: only used by the /member CTA
 import { useDiscountCodes, type DiscountCode } from "@/api/discountCodes";
 import { useIsMember } from "@/utils/useUserProfile";
 import { webAsset } from "@/utils/webAsset";
@@ -120,12 +120,14 @@ export default function RabatkoderScreen() {
               <IconLock size={24} color={GOLD} />
             </View>
             <Text style={styles.lockedTitle}>Kun for medlemmer</Text>
-            <Text style={styles.lockedText}>
+            {/* IAP disabled: prompt and button commented out. "Kun for medlemmer"
+                above still explains why the section is locked. */}
+            {/* <Text style={styles.lockedText}>
               Bliv medlem af PL Showet for at få adgang til eksklusive rabatter hos vores samarbejdspartnere.
             </Text>
-            <Pressable style={styles.lockedCta} onPress={() => router.push("/member")}>
+            <Pressable style={styles.lockedCta} onPress={() => {}}>
               <Text style={styles.lockedCtaText}>Bliv medlem</Text>
-            </Pressable>
+            </Pressable> */}
           </View>
         ) : isLoading ? (
           <View style={styles.loading}>

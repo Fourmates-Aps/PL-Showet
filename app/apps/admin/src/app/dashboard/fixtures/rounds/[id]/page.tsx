@@ -4,6 +4,9 @@ import { Separator } from '@/components/ui/separator';
 import { getMatchesByRoundId } from '@/lib/matches';
 import FixturesMatchesTable from '@/features/fixtures/components/fixtures-matches-table';
 import type { MatchRow } from '@/features/fixtures/components/matches-columns';
+import { VoteParticipantsCard } from '@/features/fixtures/components/vote-participants-card';
+import { getRoundVoteParticipants } from '@/lib/vote-participants';
+import { isAdmin } from '@/lib/adminAuth';
 import { supabase } from '@/utils/supabase';
 import { notFound } from 'next/navigation';
 import PublishRoundButton from '@/features/fixtures/components/PublishRoundButton';
@@ -27,8 +30,16 @@ export default async function Page({ params }: { params: { id: string } }) {
 
   const matches = await getMatchesByRoundId(params.id);
 
+  // Voter list exposes member emails (PII) — role-gate before fetching it.
+  // Dashboard auth has no role check (known gap), so gate explicitly here.
+  const admin = await isAdmin();
+  const voteParticipants = admin
+    ? await getRoundVoteParticipants(params.id)
+    : [];
+
   async function publishRound() {
     'use server';
+    if (!(await isAdmin())) throw new Error('Forbidden');
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const serviceKey =
       process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -48,7 +59,7 @@ export default async function Page({ params }: { params: { id: string } }) {
   }
 
   return (
-    <PageContainer scrollable={false}>
+    <PageContainer scrollable>
       <div className='flex flex-1 flex-col space-y-4'>
         <div className='flex items-start justify-between'>
           <Heading title={`Round ${round.number}`} description="" />
@@ -58,6 +69,10 @@ export default async function Page({ params }: { params: { id: string } }) {
         </div>
         <Separator />
         <FixturesMatchesTable data={matches as MatchRow[]} />
+        <VoteParticipantsCard
+          participants={voteParticipants}
+          roundId={params.id}
+        />
       </div>
     </PageContainer>
   );

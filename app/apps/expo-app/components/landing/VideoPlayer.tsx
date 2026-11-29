@@ -20,6 +20,7 @@ import { Episode } from "@/types/Content";
 import { PLAYBACK_SPEEDS } from "@/redux/mediaPlayer.slice";
 import { videoHlsConfig } from "@/utils/hlsConfig";
 import { isAppleSafari } from "@/utils/isAppleSafari";
+import { useResumePosition } from "@/utils/useResumePosition";
 import { previewSeconds, requiresSignedToken, resolvePlayback } from "@/utils/getPlaybackUri";
 import { getPlaybackToken } from "@/services/mux/getPlaybackToken";
 import { episodeImage } from "@/utils/muxImage";
@@ -167,9 +168,20 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
   /* The preview clip's frame, not the episode's: a premium episode's own public
      playback id stops serving images once it is revoked. */
   const poster = episodeImage(episode, { video: true });
+
   const isPreview = !entitled && (!!episode.premium || !!episode.video_premium);
   const cap = previewSeconds(episode);
   const seekMax = isPreview ? cap : duration || 0;
+  /* Resume where this episode was left. A preview opts out: the clip runs only
+     to the cap, so a stored position would sit at its end and raise the paywall
+     as soon as the overlay opened. */
+  const resume = useResumePosition(episode.id, !isPreview);
+  /* One seek per attach: `loadedmetadata` fires again on a source swap. */
+  const resumeAppliedRef = useRef(false);
+
+  useEffect(() => {
+    return () => resume.flush();
+  }, [resume]);
 
   /* Load the HLS source (or native HLS on Safari). Re-runs per episode. */
   useEffect(() => {
@@ -512,8 +524,19 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
             onWaiting={() => setIsLoading(true)}
             onCanPlay={() => setIsLoading(false)}
             onLoadedMetadata={(e) => {
-              setDuration((e.target as HTMLVideoElement).duration);
+              const el = e.target as HTMLVideoElement;
+              setDuration(el.duration);
               updatePositionState();
+
+              /* Pick up where this episode was left; null starts it at 0. */
+              if (resumeAppliedRef.current) return;
+              resumeAppliedRef.current = true;
+
+              const resumeAt = resume.read(el.duration);
+              if (resumeAt !== null) {
+                el.currentTime = resumeAt;
+                setCurrent(resumeAt);
+              }
             }}
             onProgress={(e) => {
               const v = e.target as HTMLVideoElement;
@@ -532,6 +555,9 @@ export const VideoPlayer = ({ episode, onClose, inline = false, entitled = false
               }
               if (!scrubbing) setCurrent(t);
               updatePositionState();
+
+              /* Remember the position; `track` throttles the writes. */
+              resume.track(t);
             }}
             onEnded={() => setIsPlaying(false)}
             onError={handleFatalError}

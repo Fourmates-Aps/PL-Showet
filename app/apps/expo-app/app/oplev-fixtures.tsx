@@ -143,10 +143,14 @@ export default function OplevFixturesPage() {
       metaTitle="Fixtures Gættespil — PL Showet"
       metaDescription="Gæt de rigtige Premier League-resultater, dyst mod andre fans og vind præmier hver uge med PL Showet."
     >
+      {/* IAP disabled, same as om-pl-showet: without `hideCta` this hero shows
+          PageHero's default "BLIV MEDLEM" button. Not reported, but it is the
+          same dead button on the same shared hero. */}
       <PageHero
         eyebrow="SPIL MED"
         title={"FIXTURES\nGÆTTESPIL"}
         subtitle="Gæt de rigtige resultater, dyst mod andre fans og vind fede præmier hver uge."
+        hideCta
       />
       <NextRound />
       <HowItWorks />

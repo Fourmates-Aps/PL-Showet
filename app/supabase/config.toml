@@ -63,8 +63,29 @@ entrypoint = "../apps/api/supabase/functions/notify-fixtures-deadline/index.ts"
 [functions.notify-fixtures-new-round]
 entrypoint = "../apps/api/supabase/functions/notify-fixtures-new-round/index.ts"
 
+[functions.notify-prize-draw-soon]
+entrypoint = "../apps/api/supabase/functions/notify-prize-draw-soon/index.ts"
+
+[functions.notify-prize-draw-result]
+entrypoint = "../apps/api/supabase/functions/notify-prize-draw-result/index.ts"
+
 [functions.update]
 entrypoint = "../apps/api/supabase/functions/update/index.ts"
+
+[functions.fixtures-player-sync]
+entrypoint = "../apps/api/supabase/functions/fixtures-player-sync/index.ts"
+
+[functions.notify-fixtures-player-vote]
+entrypoint = "../apps/api/supabase/functions/notify-fixtures-player-vote/index.ts"
+
+[functions.fixtures-player-vote-tick]
+entrypoint = "../apps/api/supabase/functions/fixtures-player-vote-tick/index.ts"
+
+[functions.notify-quiz]
+entrypoint = "../apps/api/supabase/functions/notify-quiz/index.ts"
+
+[functions.notify-test]
+entrypoint = "../apps/api/supabase/functions/notify-test/index.ts"
 
 [functions.contact-support]
 entrypoint = "../apps/api/supabase/functions/contact-support/index.ts"
@@ -101,6 +122,26 @@ entrypoint = "../apps/api/supabase/functions/subscription-cancel/index.ts"
 [functions.rc-resync-members]
 entrypoint = "../apps/api/supabase/functions/rc-resync-members/index.ts"
 
+# Public RSS feed: podcast apps fetch it anonymously and cannot send a JWT.
+[functions.podcast-feed]
+entrypoint = "../apps/api/supabase/functions/podcast-feed/index.ts"
+verify_jwt = false
+
+# Hands a member their own private feed URL. JWT verification stays ON: the URL is
+# a bearer credential, so it is only ever returned to its authenticated owner.
+[functions.member-feed-link]
+entrypoint = "../apps/api/supabase/functions/member-feed-link/index.ts"
+
+# A member's private feed. Public by necessity — podcast apps cannot send a JWT —
+# so the `key` in the URL is the credential and entitlement is re-checked per fetch.
+[functions.member-feed]
+entrypoint = "../apps/api/supabase/functions/member-feed/index.ts"
+verify_jwt = false
+
+# Per-download redirect to a freshly signed Mux URL. Public for the same reason,
+# and it re-checks the key and the membership on every single request.
+[functions.episode-audio]
+entrypoint = "../apps/api/supabase/functions/episode-audio/index.ts"
 [functions.spotify-link-start]
 entrypoint = "../apps/api/supabase/functions/spotify-link-start/index.ts"
 
@@ -155,7 +196,7 @@ openai_api_key = "env(OPENAI_API_KEY)"
 
 # Email testing server. Emails sent with the local dev setup are not actually sent - rather, they
 # are monitored, and you can view the emails that would have been sent from the web interface.
-[inbucket]
+[local_smtp]
 enabled = true
 # Port to use for the email testing server web interface.
 port = 54524

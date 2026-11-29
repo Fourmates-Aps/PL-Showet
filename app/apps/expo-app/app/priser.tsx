@@ -1,10 +1,12 @@
 // eslint-disable-next-line no-restricted-imports -- mirrors the web page, which styles RN primitives directly.
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
+import { useEffect } from "react";
 import { router } from "expo-router";
 import { IconCheck } from "@tabler/icons-react-native";
-import { PageHero, PageShell } from "@/components/landing/PageShell";
-import { MemberBenefits } from "@/components/landing/MemberBenefits";
+// Kept with the commented-out page body so restoring it is one step.
+// import { PageHero, PageShell } from "@/components/landing/PageShell";
+// import { MemberBenefits } from "@/components/landing/MemberBenefits";
 import { usePackages } from "@/services/subscription/usePackages";
 import { antonLineBox } from "@/utils/antonLineBox";
 
@@ -94,6 +96,8 @@ const SkeletonCard = () => (
   </View>
 );
 
+/* Retained for when in-app purchase is restored; nothing renders it today. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const Plans = () => {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 760;
@@ -129,22 +133,39 @@ const Plans = () => {
   );
 };
 
+/**
+ * IN-APP PURCHASE DISABLED — the pricing page is commented out on native.
+ *
+ * Memberships are bought on plshowet.dk and the database is the source of truth
+ * for entitlement, so the app neither sells nor advertises a price. Every link
+ * that led here is commented out too; this sends the user back for anything that
+ * still reaches the route.
+ *
+ * `priser.web.tsx` is untouched — the site keeps its pricing page.
+ */
 export default function PriserPage() {
-  return (
-    <PageShell
-      metaTitle="Bliv medlem — PL Showet"
-      metaDescription="Bliv medlem af PL Showet: alle podcasts, eksklusive afsnit, fixtures-gættespil, konkurrencer, rejserabatter og meget mere."
-    >
-      <PageHero
-        eyebrow="MEDLEMSKAB"
-        title={"BLIV MEDLEM\nAF PL SHOWET"}
-        subtitle="Vælg månedligt eller årligt og bliv en del af klubhuset."
-        hideCta
-      />
-      <MemberBenefits hideCta />
-      <Plans />
-    </PageShell>
-  );
+  useEffect(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/welcome");
+  }, []);
+
+  return null;
+
+  // return (
+  //   <PageShell
+  //     metaTitle="Bliv medlem — PL Showet"
+  //     metaDescription="Bliv medlem af PL Showet: alle podcasts, eksklusive afsnit, fixtures-gættespil, konkurrencer, rejserabatter og meget mere."
+  //   >
+  //     <PageHero
+  //       eyebrow="MEDLEMSKAB"
+  //       title={"BLIV MEDLEM\nAF PL SHOWET"}
+  //       subtitle="Vælg månedligt eller årligt og bliv en del af klubhuset."
+  //       hideCta
+  //     />
+  //     <MemberBenefits hideCta />
+  //     <Plans />
+  //   </PageShell>
+  // );
 }
 
 const styles = StyleSheet.create({

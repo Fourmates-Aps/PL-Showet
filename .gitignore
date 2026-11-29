@@ -2,3 +2,19 @@ node_modules
 .DS_Store
 **/.env
 **/docs
+goldie/out/
+# The pinned goldie install goldie/render.mjs manages for itself; ~300 MB, and
+# re-created on the next render.
+goldie/.goldie/
+.goldie-tmp/
+
+# Local tooling artifacts — argent flows/recordings, goldie store-asset
+# rendering, and screenshot scratch folders. Useful on a machine, noise in the
+# repo: a merge from a branch that had them drags megabytes of .mp4 and .png
+# onto everyone else's.
+.argent/
+.agents/
+.claude/skills/
+goldie/
+Mobile ss/
+ss/

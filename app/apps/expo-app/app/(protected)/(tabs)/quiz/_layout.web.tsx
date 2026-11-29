@@ -1,0 +1,50 @@
+import { Slot, usePathname, useRouter } from "expo-router";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { StyleSheet } from "react-native-unistyles";
+
+const TABS = [
+  { label: "Quizzer", path: "/quiz" },
+  { label: "Rangliste", path: "/quiz/leaderboard" },
+];
+
+export default function QuizLayoutWeb() {
+  const pathname = usePathname();
+  const router = useRouter();
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.tabBar}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabBarInner}>
+          {TABS.map((tab) => {
+            const isActive = tab.path === "/quiz" ? pathname === "/quiz" : pathname.startsWith(tab.path);
+            return (
+              <Pressable key={tab.path} style={[styles.pill, isActive && styles.pillActive]} onPress={() => router.push(tab.path as any)}>
+                <Text style={[styles.pillText, isActive && styles.pillTextActive]}>{tab.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+      <View style={styles.content}>
+        <Slot />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, flexDirection: "column", backgroundColor: "#0E0A16" },
+  tabBar: { borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.06)", backgroundColor: "#0E0A16" },
+  tabBarInner: { flexDirection: "row", gap: 8, paddingHorizontal: 28, paddingVertical: 16 },
+  pill: {
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 18,
+    backgroundColor: "rgba(255,255,255,0.05)",
+    _web: { cursor: "pointer" as any },
+  },
+  pillActive: { backgroundColor: "#F2C94C" },
+  pillText: { fontFamily: "InterSemiBold", fontSize: 11, color: "rgba(250,249,251,0.55)", letterSpacing: 0.5 },
+  pillTextActive: { color: "#0E0A16" },
+  content: { flex: 1, _web: { overflow: "auto" as any } },
+});

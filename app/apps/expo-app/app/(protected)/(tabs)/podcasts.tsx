@@ -3,16 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
-import {
-  IconArrowsSort,
-  IconCheck,
-  IconChevronDown,
-  IconCrown,
-  IconLock,
-  IconPlayerPlayFilled,
-  IconSearch,
-  IconX,
-} from "@tabler/icons-react-native";
+import { IconArrowsSort, IconCheck, IconChevronDown, IconCrown, IconPlayerPlayFilled, IconSearch, IconX } from "@tabler/icons-react-native";
 import { useContent } from "@/api/content";
 import { usePodcastCategories } from "@/api/podcastCategories";
 import { useIsMember } from "@/utils/useUserProfile";
@@ -215,11 +206,9 @@ const EpisodeCard = ({ item, onPlay, isMember }: { item: Episode; onPlay: (item:
             <Text style={styles.premiumBadgeText}>MEDLEMSINDHOLD</Text>
           </View>
         )}
-        {locked && (
-          <View style={styles.lockBadge}>
-            <IconLock size={13} color={GOLD} />
-          </View>
-        )}
+        {/* Padlock removed — see the identical card on the home screen. It
+            discouraged the tap on an episode everyone can preview; the lock now
+            lives in the player, after the 30 seconds run out. */}
         {!!dur && (
           <View style={styles.durationPill}>
             <Text style={styles.durationPillText}>{dur}</Text>
@@ -521,8 +510,6 @@ const styles = StyleSheet.create({
   },
   catImg: {
     ...StyleSheet.absoluteFillObject,
-    width: "100%",
-    height: "100%",
   },
   catOverlay: {
     ...StyleSheet.absoluteFillObject,

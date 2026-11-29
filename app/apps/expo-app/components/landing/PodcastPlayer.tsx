@@ -7,6 +7,7 @@ import { PLAYBACK_SPEEDS } from '@/redux/mediaPlayer.slice';
 import { isAppleSafari } from '@/utils/isAppleSafari';
 import { episodeImage } from '@/utils/muxImage';
 import { resolvePlayback } from '@/utils/getPlaybackUri';
+import { useResumePosition } from '@/utils/useResumePosition';
 
 /** Free preview length (seconds) for premium episodes on the public route. */
 const PREVIEW_SECONDS = 30;
@@ -55,6 +56,16 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
   }, []);
 
   const isPreview = !!episode.premium;
+
+  /* Resume where this episode was left. A preview opts out: the clip is 30s, so
+     a stored position would sit at its end and raise the paywall immediately. */
+  const resume = useResumePosition(episode.id, !isPreview);
+  /* One seek per attach: `loadedmetadata` can fire more than once. */
+  const resumeAppliedRef = useRef(false);
+
+  useEffect(() => {
+    return () => resume.flush();
+  }, [resume]);
   /* Signed-out surface: premium resolves to its public preview clip, never the full
      episode's public id (which is revoked once previews are in place). */
   const src = resolvePlayback(episode, { video: false, entitled: false }).url;
@@ -137,6 +148,8 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
       return;
     }
     setProgress(t);
+    /* Remember the position; `track` throttles the writes. */
+    resume.track(t);
   };
 
   const onSeek = (value: number) => {
@@ -159,7 +172,19 @@ export const PodcastPlayer = ({ episode, onClose }: PodcastPlayerProps) => {
         onPause={() => setIsPlaying(false)}
         onWaiting={() => setIsLoading(true)}
         onCanPlay={() => setIsLoading(false)}
-        onLoadedMetadata={(e) => setDuration((e.target as HTMLAudioElement).duration)}
+        onLoadedMetadata={(e) => {
+          const el = e.target as HTMLAudioElement;
+          setDuration(el.duration);
+
+          if (resumeAppliedRef.current) return;
+          resumeAppliedRef.current = true;
+
+          const resumeAt = resume.read(el.duration);
+          if (resumeAt !== null) {
+            el.currentTime = resumeAt;
+            setProgress(resumeAt);
+          }
+        }}
         onTimeUpdate={handleTimeUpdate}
         onEnded={() => setIsPlaying(false)}
       />

@@ -22,6 +22,18 @@
 /MOBILE-APP-UI-REWORK.md
 /supabase
 /.claude
+# Store-listing assets and the tooling that renders them. Nothing the app build
+# needs, and actively harmful in the upload: goldie's studio manifest leaves
+# SYMLINKS at goldie/out/web/{screenshots,previews,raw}, and recreating a
+# symlink inside the shallow clone fails on Windows without Developer Mode —
+# "EPERM: operation not permitted, symlink ...". The build dies while
+# compressing, long before anything is compiled. `goldie/out/` is in
+# .gitignore, but that stops counting the moment this file exists.
+/goldie
+# goldie's scratch dir: the preview APK it installs on the phone, plus an
+# unpacked copy of one. 235 MB of build artefacts that were being uploaded on
+# every single build. Also only ever covered by .gitignore.
+/.goldie-tmp
 
 # ── Sibling workspace apps expo-app does not depend on ──────────────────────
 app/apps/admin
@@ -29,8 +41,19 @@ app/apps/api
 app/apps/db
 
 # ── Local dev-only data dumps, never needed for a build ─────────────────────
-app/supabase/seeds/*.bak
+# The whole seeds directory, not just the .bak dumps: the four .seed.sql files
+# beside them are for `supabase db reset` against a local database and nothing
+# under app/apps/expo-app imports them.
+app/supabase/seeds
 app/local_data.sql
+
+# ── A RevenueCat customer export, 12,678 rows ──────────────────────────────
+# Columns include email, phone_number, idfa, idfv and gps_ad_id, so this is
+# personal data for the whole paying user base. It has no part in building the
+# app, and an EAS upload puts a copy on a third party's build machines every
+# time. Excluded from the upload here; it is still in the repo and in git
+# history, which is a separate decision.
+/filtered_customers.csv
 
 # ── Secrets: local env files hold real credentials for local dev ───────────
 **/.env*
@@ -42,6 +65,12 @@ app/local_data.sql
 **/*.jks
 **/*.pem
 **/*.key
+# The Play Console service-account key. `eas submit` reads it from the local
+# disk and sends the credential over its own channel, so it never needs to be
+# inside the project tarball — and a private key has no business on a build
+# machine. Gitignored too (app/apps/expo-app/.gitignore), but that stops
+# applying the moment this file exists.
+**/pl-showet-app-*.json
 
 # ── Never needed in the upload — EAS reinstalls everything fresh ───────────
 **/node_modules

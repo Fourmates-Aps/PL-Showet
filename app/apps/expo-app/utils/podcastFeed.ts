@@ -2,23 +2,29 @@ import { Platform, Share } from "react-native";
 import { Linking } from "react-native";
 
 /**
- * Hands a single episode to the listener's podcast app.
+ * Hands a podcast feed to the listener's podcast app.
  *
  * Podcast apps subscribe to feeds, never to individual episodes, so "open this
- * episode elsewhere" is really "hand over a feed containing only this episode".
- * The `podcast-feed` edge function renders exactly that from `?episode=<id>`,
- * titled after the episode so it is recognisable in a library rather than being
- * the seventieth thing called "PL Showet".
+ * elsewhere" is really "hand over a feed". Which feed depends on who is asking:
+ * a member gets their private feed (every episode, premium included), everyone
+ * else gets the public feed narrowed to the one episode in front of them.
  *
  * The two platforms differ because their capabilities do:
  *
  *  • iOS has the `podcast://` scheme, which opens Apple Podcasts with "Follow a
  *    Show by URL" already filled in — one tap.
- *  • Android has no equivalent. Podcast apps there all accept a pasted feed URL
- *    (verified in Pocket Casts) but register no common scheme, so the honest
- *    move is the system share sheet, which offers Copy alongside any app that
- *    handles links. `Share` is part of React Native, so this needs no native
- *    dependency and no rebuild beyond the usual.
+ *  • Android registers no common scheme, but the major apps each register their
+ *    own, so we try them in turn and the installed one wins. Only if none is
+ *    installed does the listener see the share sheet, which offers Copy.
+ *
+ * Both paths use `openURL` and catch the rejection rather than asking
+ * `canOpenURL` first. That is deliberate and load-bearing on both platforms:
+ * iOS `canOpenURL` needs every scheme declared in `LSApplicationQueriesSchemes`,
+ * and Android 11+ package visibility makes it return false for apps we have not
+ * declared in `<queries>`. Starting an activity is not restricted the same way
+ * (RN's `IntentModule.openURL` calls `startActivity` and only rejects when
+ * nothing handles the intent), so the try/catch chain needs no manifest changes
+ * and therefore no native rebuild.
  */
 
 /** Same project the app's Supabase client uses — never a second hardcoded copy. */
@@ -38,10 +44,39 @@ export const showFeedUrl = () => FEED_BASE;
  * share sheet and the copy fallback offer, so a listener always has a working
  * URL even if the scheme misbehaves.
  */
-const asPodcastScheme = (url: string) => `podcast://${url.replace(/^https?:\/\//, "")}`;
+const stripScheme = (url: string) => url.replace(/^https?:\/\//, "");
 
-/** Label for the button, since "Apple Podcasts" means nothing on Android. */
-export const openInPodcastAppLabel = Platform.OS === "ios" ? "Åbn i Apple Podcasts" : "Åbn i podcast-app";
+/**
+ * Android subscribe schemes, most-used app first.
+ *
+ * Each is skipped in a single catch when the app is not installed, so a scheme
+ * that turns out to be wrong costs one failed call and nothing else — there is
+ * no way to verify these without the apps on a real device, which is what Phase
+ * 4 is for. The share sheet at the end is what guarantees the button always
+ * does something.
+ */
+const androidSubscribeUrls = (feedUrl: string): string[] => {
+  const bare = stripScheme(feedUrl);
+
+  return [
+    `pktc://subscribe/${bare}`, // Pocket Casts
+    `antennapod-subscribe://${bare}`, // AntennaPod
+    `podcastaddict://${bare}`, // Podcast Addict
+  ];
+};
+
+/**
+ * Label for the button. It names the app the tap actually opens, because "Åbn i
+ * app" told the listener nothing about where they were being sent.
+ *
+ * iOS names Apple Podcasts, which is the only app it ever opens. Android does
+ * not name one: `androidSubscribeUrls` tries Pocket Casts, then AntennaPod,
+ * then Podcast Addict, then the share sheet, so whichever app is named would be
+ * wrong for everyone who uses one of the others. "din podcast-app" is true on
+ * every Android phone and still tells the listener where the tap leads, which
+ * the old "Åbn i app" did not.
+ */
+export const openInPodcastAppLabel = Platform.OS === "ios" ? "Åbn i Apple Podcasts" : "Åbn i din podcast-app";
 
 /**
  * Opens `feedUrl` in whatever podcast app the listener uses. Never throws: a
@@ -49,12 +84,14 @@ export const openInPodcastAppLabel = Platform.OS === "ios" ? "Åbn i Apple Podca
  * the listener dismissing it, not an error worth surfacing.
  */
 export const openInPodcastApp = async (feedUrl: string) => {
-  if (Platform.OS === "ios") {
+  const candidates = Platform.OS === "ios" ? [`podcast://${stripScheme(feedUrl)}`] : androidSubscribeUrls(feedUrl);
+
+  for (const candidate of candidates) {
     try {
-      await Linking.openURL(asPodcastScheme(feedUrl));
+      await Linking.openURL(candidate);
       return;
     } catch {
-      /* No Apple Podcasts (it can be deleted) — fall through to sharing. */
+      /* That app is not installed (or the scheme is wrong) — try the next. */
     }
   }
 

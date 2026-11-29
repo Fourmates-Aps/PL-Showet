@@ -1,710 +1,415 @@
-import { useContent } from "@/api/content";
-import { useUserProfile } from "@/api/profile";
-import { useIsMember } from "@/utils/useUserProfile";
-import { MembershipCard } from "@/components/member/MembershipCard";
-import { Collection, Episode, TimelineContent } from "@/types/Content";
-import { formatTime } from "@/utils/formatTime";
-import { IconArrowRight, IconChevronRight, IconCrown, IconGift, IconLock, IconPlane, IconPlayerPlayFilled, IconTag } from "@tabler/icons-react-native";
-import { router } from "expo-router";
-import { useMemo, useState } from "react";
-// eslint-disable-next-line no-restricted-imports -- web-only feed uses RN Text directly (matches sibling web screens); the themed @/components/text/Text isn't needed here.
-import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { useEffect, useState } from "react";
+// eslint-disable-next-line no-restricted-imports -- web home styles RN primitives directly (matches sibling web screens).
+import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { episodeImage } from "@/utils/muxImage";
+import { LinearGradient } from "expo-linear-gradient";
+import { router } from "expo-router";
+import { IconArrowRight, IconX } from "@tabler/icons-react-native";
+import { useUserProfile, useUserProfileId } from "@/api/profile";
+import { useFixturesLatestRound, useFixturesMatchdays } from "@/api/fixtures";
+import { useCurrentDraw } from "@/api/draws";
+import { BrandedLoader } from "@/components/BrandedLoader";
+import { Fixture } from "@/components/fixtures/Fixture";
+import { webAsset } from "@/utils/webAsset";
 
-// ── Type helpers ──────────────────────────────────────────
-const isEpisode = (item: TimelineContent): item is Episode => "playback_id" in item && !("episodes" in item);
-const isCollection = (item: TimelineContent): item is Collection => "episodes" in item;
-
-const getThumbnail = (item: Episode | Collection): string => {
-  if (isCollection(item)) {
-    const ep = item.episodes[0];
-    if (!ep) return "";
-    return episodeImage(ep, { time: 0, ext: "png" }) ?? "";
-  }
-  return episodeImage(item, { time: 0, ext: "png" }) ?? "";
+// Destinations not yet wired — fill these in to light up the tile/button.
+const LINKS = {
+  playerVote: "/hairplant", // banner → hairplant partner page
+  events: "/events", // Events tile → events page
 };
 
-const getTitle = (item: Episode | Collection): string => (isCollection(item) ? (item.data.name ?? "") : (item.title ?? ""));
-const getFormattedDuration = (item: Episode | Collection): string | null => (isCollection(item) ? null : formatTime(item.duration));
-const getIsPremium = (item: Episode | Collection): boolean => (isCollection(item) ? item.episodes.some((e) => e.premium) : item.premium);
+// Hairplant partner banner assets (real media; cut-out via rembg, official wordmark from hairplant.dk).
+const HOSTS_CUTOUT = "/images/hairplant/hosts-cutout.png";
+const HAIRPLANT_LOGO = "/images/hairplant/hairplant-wordmark-white.png";
+const HP_STADIUM = "/images/hairplant/stadium.jpg";
+// Hairplant partner brand palette (sampled from their mockup / hairplant.dk).
+const HP_DARK = "#1E3233";
+const HP_OLIVE = "#DADC9D";
+const HP_BORDER = "rgba(218,220,157,0.3)";
 
-const getDate = (item: Episode | Collection): string | null => {
-  const iso = isCollection(item) ? item.episodes[0]?.created_at : item.created_at;
-  if (!iso) return null;
-  return new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
+const DESKTOP = 900; // matches the shell's sidebar breakpoint
+const SIDEBAR_W = 256; // shell sidebar width — the sticky bar clears it on desktop
+
+const openHref = (href: string) => {
+  if (!href) return;
+  if (href.startsWith("/")) router.push(href as never);
+  else Linking.openURL(href);
 };
 
-// ── Shortcut tiles (shared by member/non-member) ─────
-// Members get three tiles so the column fills the height of the embedded
-// membership card beside it; guests get the two paywall teasers.
-type Shortcut = { key: string; Icon: typeof IconTag; title: string; sub: string; href: string };
-
-const MEMBER_SHORTCUTS: Shortcut[] = [
-  { key: "rabat", Icon: IconTag, title: "Rabatkoder", sub: "Se dine eksklusive medlemsrabatter", href: "/rabatkoder" },
-  { key: "lykke", Icon: IconGift, title: "Ugentlig lodtrækninger", sub: "Vær automatisk med i den ugentlige lodtrækning om fede præmier", href: "/lykkehjul" },
-  { key: "rejser", Icon: IconPlane, title: "Rejser", sub: "Book rejser til eksklusiv medlemspris", href: "/rejser" },
+type Feature = { key: string; label: string; img: string; href: string };
+const FEATURES: Feature[] = [
+  { key: "podcasts", label: "Podcasts", img: "/images/app/feat-podcasts.jpg", href: "/podcasts" },
+  { key: "rejser", label: "Rejser", img: "/images/app/feat-rejser.jpg", href: "/rejser" },
+  { key: "shop", label: "Shop", img: "/images/app/feat-shop.jpg", href: "/shop" },
+  { key: "events", label: "Events", img: "/images/app/feat-events.jpg", href: LINKS.events },
+  { key: "lodtraekninger", label: "Lodtrækninger", img: "/images/hairplant/jerseys.png", href: "/lykkehjul" },
+  { key: "rabatter", label: "Rabatter", img: "/images/app/become-member-3.jpg", href: "/rabatkoder" },
 ];
 
-const GUEST_SHORTCUTS: Shortcut[] = [
-  { key: "rabat", Icon: IconLock, title: "Rabatkoder", sub: "Bliv medlem for at få adgang til eksklusive rabatter", href: "/member" },
-  { key: "lykke", Icon: IconLock, title: "Ugentlig lodtrækninger", sub: "Bliv medlem og kom med i de ugentlige lodtrækninger om fede præmier", href: "/lykkehjul" },
-];
-
-const ActionCards = ({ isMember }: { isMember: boolean }) => (
-  <>
-    {(isMember ? MEMBER_SHORTCUTS : GUEST_SHORTCUTS).map(({ key, Icon, title, sub, href }) => (
-      <Pressable key={key} style={styles.actionCard} onPress={() => router.push(href as any)}>
-        <View style={styles.actionIconWrap}>
-          <Icon size={20} color={GOLD} />
-        </View>
-        <View style={styles.actionTextWrap}>
-          <Text style={styles.actionTitle}>{title}</Text>
-          <Text style={styles.actionSub}>{sub}</Text>
-        </View>
-        <IconChevronRight size={18} color={GOLD} />
-      </Pressable>
-    ))}
-  </>
-);
-
-// ── Episode card (own hover state for the lift/border) ─────
-const EpisodeCard = ({
-  item,
-  onPlay,
-  isMember,
-}: {
-  item: Episode | Collection;
-  onPlay: (item: Episode | Collection) => void;
-  isMember: boolean;
-}) => {
-  const [hover, setHover] = useState(false);
-  const thumb = getThumbnail(item);
-  const dur = getFormattedDuration(item);
-  const premium = getIsPremium(item);
-  const date = getDate(item);
-  const locked = premium && !isMember;
-
+const FeatureTile = ({ feature, desktop }: { feature: Feature; desktop: boolean }) => {
+  const soon = !feature.href;
   return (
     <Pressable
-      style={[styles.card, hover && styles.cardHover]}
-      onPress={() => onPlay(item)}
-      onHoverIn={() => setHover(true)}
-      onHoverOut={() => setHover(false)}
+      style={[styles.tile, desktop ? styles.tileDesktop : styles.tileMobile, soon && styles.tileSoon]}
+      disabled={soon}
+      onPress={() => openHref(feature.href)}
+      accessibilityRole="button"
     >
-      <View style={styles.cardImageWrap}>
-        {!!thumb && <Image source={{ uri: thumb }} style={styles.cardImage} resizeMode="cover" />}
-        {premium && (
-          <View style={styles.premiumBadge}>
-            <IconCrown size={12} color={DARK} />
-            <Text style={styles.premiumBadgeText}>MEDLEMSINDHOLD</Text>
-          </View>
-        )}
-        {locked && (
-          <View style={styles.lockBadge}>
-            <IconLock size={13} color={GOLD} />
-          </View>
-        )}
-        {!!dur && (
-          <View style={styles.durationPill}>
-            <Text style={styles.durationPillText}>{dur}</Text>
-          </View>
-        )}
-        <View style={[styles.cardPlay, (hover || locked) && styles.cardPlayHover]}>
-          <IconPlayerPlayFilled size={13} color="#0E0A16" />
-        </View>
-      </View>
-      <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={1}>
-          {getTitle(item)}
+      <Image source={{ uri: webAsset(feature.img) }} style={styles.tileImg} resizeMode="cover" />
+      <LinearGradient colors={["rgba(10,7,16,0.12)", "rgba(10,7,16,0.5)", "rgba(10,7,16,0.12)"]} locations={[0, 0.5, 1]} style={styles.tileScrim} />
+      <View style={styles.tileFoot}>
+        <Text style={[styles.tileLabel, desktop && styles.tileLabelDesktop]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+          {feature.label}
         </Text>
-        {!!date && <Text style={styles.cardMeta}>{date}</Text>}
+        {soon && (
+          <View style={styles.soonTag}>
+            <Text style={styles.soonTagText}>Snart</Text>
+          </View>
+        )}
       </View>
     </Pressable>
   );
 };
 
-// ── Component ─────────────────────────────────────────────
-export default function HomeFeed() {
-  const { data: rawItems = [], isLoading } = useContent();
-  const { data: profile } = useUserProfile();
+const pad = (n: number) => String(n).padStart(2, "0");
+
+const CountdownBar = ({ target, title, offset, onClose }: { target: number; title: string; offset: number; onClose: () => void }) => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const ms = target - now;
+  const d = Math.floor(ms / 86_400_000);
+  const h = Math.floor((ms % 86_400_000) / 3_600_000);
+  const m = Math.floor((ms % 3_600_000) / 60_000);
+  const s = Math.floor((ms % 60_000) / 1000);
+  return (
+    /* Same link as native: the bar opens the draw it is counting down to. The
+       nested close button swallows its own click, so it never navigates. */
+    <Pressable
+      style={[styles.cdBar, { left: offset }]}
+      onPress={() => router.push("/lykkehjul")}
+      accessibilityRole="button"
+      accessibilityLabel={`Naeste lodtraekning: ${title}. Aabn lodtraekninger.`}
+    >
+      <Text style={styles.cdTime}>{ms <= 0 ? "TRÆKKES SNART" : `${d}D ${pad(h)}T ${pad(m)}M ${pad(s)}S`}</Text>
+      <Text style={styles.cdLabel} numberOfLines={1}>
+        NÆSTE LODTRÆKNING: {title}
+      </Text>
+      <Pressable style={styles.cdClose} onPress={onClose} accessibilityLabel="Luk">
+        <IconX size={18} color={INK} strokeWidth={2.5} />
+      </Pressable>
+    </Pressable>
+  );
+};
+
+export default function Home() {
   const { width } = useWindowDimensions();
-  const isDesktop = width >= 900;
-  // Use the shared check — a legacy (Reepay) member has is_legacy_member=true but
-  // is_member=false, so `!!profile?.is_member` alone wrongly showed them as free.
-  const isMember = useIsMember();
+  const isDesktop = width >= DESKTOP;
 
-  // Flatten to individual episodes so each card carries its own premium flag — a
-  // collection card badges premium but plays its newest (often free) episode, so
-  // a non-member could hear premium content "in full". As episodes, premium ones
-  // render locked and hit the 30s preview cap; free ones play in full.
-  const contentItems = useMemo(() => {
-    const flat: Episode[] = [];
-    const seen = new Set<number>();
-    for (const item of rawItems) {
-      if (isCollection(item)) {
-        for (const ep of item.episodes) if (!seen.has(ep.id)) (seen.add(ep.id), flat.push(ep));
-      } else if (isEpisode(item) && !seen.has(item.id)) {
-        seen.add(item.id);
-        flat.push(item);
-      }
-    }
-    const sorted = flat.sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
-    // Free users see the four newest PREMIUM episodes — a teaser to convert them;
-    // members get the latest episodes across the board.
-    if (!isMember) return sorted.filter((e) => e.premium).slice(0, 4);
-    return sorted.slice(0, 12);
-  }, [rawItems, isMember]);
+  const { data: profile, isLoading } = useUserProfile();
+  const { data: round } = useFixturesLatestRound();
+  const { data: currentDraw } = useCurrentDraw();
 
-  const handlePlay = (item: Episode | Collection) => {
-    const episode = isEpisode(item) ? item : item.episodes[0];
-    // Open the dedicated episode page (the new audio/video player with the 30s
-    // preview paywall) — same as the Podcasts list, instead of the old docked bar.
-    if (episode) router.push(`/episode/${episode.id}` as any);
-  };
+  const userId = useUserProfileId();
+  const { data: matchdays = [] } = useFixturesMatchdays({
+    roundNumber: round?.number,
+    seasonId: round?.season_id,
+    userId,
+  });
+  // Home teaser: first matches of the round (3 on desktop, 2 on mobile), non-interactive (whole card → Fixtures).
+  const previewMatches = matchdays.flatMap(([, day]) => day).slice(0, isDesktop ? 3 : 2);
 
-  if (isLoading) return <View style={styles.page} />;
+  const [drawClosed, setDrawClosed] = useState(false);
 
-  const displayName = profile?.public_name || profile?.full_name || "Medlem";
-  const firstName = displayName.trim().split(/\s+/)[0] || displayName;
-  const today = new Date().toLocaleDateString("da-DK", { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+  if (isLoading) {
+    return (
+      <View style={[styles.page, styles.loadingPage]}>
+        <BrandedLoader size={84} label="Henter din profil" />
+      </View>
+    );
+  }
+  const drawTime = currentDraw?.prize?.draw_time;
+  const drawTitle = currentDraw?.prize?.title ?? "Ugentlig lodtrækning";
 
   return (
-    <>
-      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent}>
+    <View style={styles.page}>
+      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
-          {/* ── Header ───────────────────────────────────── */}
-          <View style={styles.header}>
-            <Text style={styles.eyebrow}>{today}</Text>
-            <Text style={styles.h1}>Hej {firstName}</Text>
-            <Text style={styles.subtitle}>
-              {isMember
-                ? "Velkommen tilbage!\nHer er dit medlemskort og dine fordele."
-                : "Velkommen indenfor!\nSpil med i Fixtures & kig dig lidt omkring. Du kan også blive medlem og få adgang til det hele som PL-fan!"}
-            </Text>
-          </View>
-
-          {/* ── Membership card + action cards ──────────────── */}
-          {isMember ? (
-            // Real digital membership card embedded straight into the feed (no QR),
-            // with the two shortcut cards alongside on desktop / stacked on mobile.
-            <View style={[styles.memberTop, isDesktop && styles.memberTopDesktop]}>
-              <View style={[styles.membershipCardWrap, isDesktop && styles.membershipCardWrapDesktop]}>
-                {!!profile && <MembershipCard profile={profile} showQr={false} />}
+          {/* Fixtures hero — top 3 match bars only, whole card redirects to Fixtures */}
+          <Pressable style={styles.hero} onPress={() => router.push("/fixtures" as never)} accessibilityRole="button">
+            {previewMatches.length > 0 ? (
+              <View pointerEvents="none" style={styles.preview}>
+                {previewMatches.map((f) => (
+                  <View key={f.id} style={styles.matchRow}>
+                    <Fixture match={f} userId={userId} isOverview />
+                  </View>
+                ))}
               </View>
-              <View style={[styles.memberActions, isDesktop && styles.memberActionsDesktop]}>
-                <ActionCards isMember />
+            ) : (
+              <Text style={styles.heroEmpty}>Gæt resultaterne i denne runde og saml point.</Text>
+            )}
+            <View pointerEvents="none" style={styles.heroCtaWrap}>
+              <View style={styles.heroCta}>
+                <Text style={styles.heroCtaText}>Spil Fixtures</Text>
               </View>
             </View>
-          ) : (
-            <View style={[styles.topGrid, isDesktop && styles.topGridDesktop]}>
-              <View style={[styles.lockedCard, isDesktop && styles.memberCardDesktop]}>
-                <Image source={{ uri: "/images/pllogo.png" }} style={styles.lockedWatermark} resizeMode="contain" />
-                <View style={styles.lockedIconWrap}>
-                  <IconLock size={20} color={GOLD} />
+          </Pressable>
+
+          {/* Hairplant sponsor vote banner — pitch-style card + cut-out hosts (platform gold/dark) */}
+          <Pressable style={styles.vote} onPress={() => openHref(LINKS.playerVote)} disabled={!LINKS.playerVote} accessibilityRole="button">
+            {/* Clipped pitch background (dark + gold floodlight glows) */}
+            <View style={styles.voteBg} pointerEvents="none" />
+            {/* Cut-out hosts — pops above the card top on the right */}
+            <Image source={{ uri: webAsset(HOSTS_CUTOUT) }} style={[styles.voteHosts, isDesktop && styles.voteHostsWide]} resizeMode="contain" />
+            <View style={styles.voteBody}>
+              <Text style={[styles.voteTitle, isDesktop && styles.voteTitleWide]}>
+                STEM PÅ{"\n"}
+                <Text style={styles.voteAccent}>UGENS SPILLER</Text>
+                {"\n"}I PL & VIND PRÆMIER!
+              </Text>
+              <View style={styles.voteCtaRow}>
+                <View style={styles.voteCta}>
+                  <Text style={styles.voteCtaText}>{LINKS.playerVote ? "STEM NU" : "ÅBNER SNART"}</Text>
                 </View>
-                <Text style={styles.lockedTitle}>{"Her kunne dit\ndigitale medlemskort være."}</Text>
-                <Text style={styles.lockedSub}>{"Bliv medlem, aktivér dit medlemskort\n& få adgang til alle fordelene som medlem!"}</Text>
-                <Pressable style={styles.lockedCta} onPress={() => router.push("/member" as any)}>
-                  <Text style={styles.lockedCtaText}>Bliv medlem</Text>
-                </Pressable>
-              </View>
-
-              <View style={[styles.actionCol, isDesktop && styles.actionColDesktop]}>
-                <ActionCards isMember={false} />
+                <Image source={{ uri: webAsset(HAIRPLANT_LOGO) }} style={styles.voteLogo} resizeMode="contain" />
               </View>
             </View>
-          )}
+          </Pressable>
 
-          {/* ── Section: latest episodes ─────────────────── */}
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{isMember ? "Seneste Afsnit" : "Seneste Medlemsindhold"}</Text>
-            <Pressable style={styles.seeAll} onPress={() => router.push("/podcasts" as any)}>
-              <Text style={styles.seeAllText}>Se alle</Text>
-              <IconArrowRight size={14} color={GOLD} />
-            </Pressable>
+          {/* PL-Quizzen */}
+          <Pressable style={styles.quiz} onPress={() => router.push("/quiz" as never)} accessibilityRole="button">
+            <Text style={styles.quizText}>PL-Quizzen</Text>
+            <IconArrowRight size={20} color={INK} />
+          </Pressable>
+
+          {/* Features */}
+          <View style={styles.section}>
+            <View style={styles.grid}>
+              {FEATURES.map((f) => (
+                <FeatureTile key={f.key} feature={f} desktop={isDesktop} />
+              ))}
+            </View>
           </View>
 
-          <View style={[styles.grid, isDesktop && styles.gridDesktop]}>
-            {contentItems.map((ep) => (
-              <EpisodeCard key={`ep-${ep.id}`} item={ep} onPlay={handlePlay} isMember={isMember} />
-            ))}
+          {/* Secondary */}
+          <View style={styles.pills}>
+            <Pressable style={[styles.pill, styles.pillGold]} onPress={() => router.push("/medlemskort" as never)}>
+              <Text style={[styles.pillText, styles.pillTextGold]} numberOfLines={1}>
+                Medlemskort
+              </Text>
+            </Pressable>
+            <Pressable style={styles.pill} onPress={() => router.push("/settings" as never)}>
+              <Text style={styles.pillText} numberOfLines={1}>
+                Indstillinger
+              </Text>
+            </Pressable>
+            <Pressable style={styles.pill} onPress={() => router.push("/settings/subscription" as never)}>
+              <Text style={styles.pillText} numberOfLines={1}>
+                Abonnement
+              </Text>
+            </Pressable>
           </View>
         </View>
       </ScrollView>
-    </>
+
+      {!!drawTime && !drawClosed && (
+        <CountdownBar
+          target={new Date(drawTime).getTime()}
+          title={drawTitle}
+          offset={isDesktop ? SIDEBAR_W : 0}
+          onClose={() => setDrawClosed(true)}
+        />
+      )}
+    </View>
   );
 }
 
-// ── Styles ────────────────────────────────────────────────
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
+const INK = "#0E0A16";
+const SLATE = "#171320";
+const GOLD = "#E8C65A";
+const CLOUD = "#F5F3F8";
+const MUTED = "#9A93A6";
 const BORDER = "rgba(255,255,255,0.08)";
+const GOLD_BORDER = "rgba(232,198,90,0.38)";
+
+// Cross-platform elevation: shadow* / elevation drive native; _web.boxShadow drives web.
+const CARD_SHADOW = { shadowColor: "#000", shadowOffset: { width: 0, height: 14 }, shadowOpacity: 0.45, shadowRadius: 24, elevation: 10 };
+const GOLD_SHADOW = { shadowColor: GOLD, shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.4, shadowRadius: 20, elevation: 8 };
 
 const styles = StyleSheet.create({
-  page: {
-    flex: 1,
-    backgroundColor: DARK,
-  },
-  pageContent: {
-    flexGrow: 1,
-    paddingBottom: 80,
-  },
-  inner: {
-    paddingHorizontal: 20,
-    paddingTop: 24,
-  },
-  innerDesktop: {
-    _web: {
-      maxWidth: 1240,
-      marginHorizontal: "auto" as any,
-      width: "100%",
-      paddingHorizontal: 40,
-      paddingTop: 32,
-    },
-  },
+  page: { flex: 1, backgroundColor: INK },
+  loadingPage: { alignItems: "center", justifyContent: "center", minHeight: 400 },
+  pageContent: { flexGrow: 1, paddingBottom: 96 },
+  inner: { paddingHorizontal: 20, paddingTop: 20, gap: 20 },
+  innerDesktop: { maxWidth: 1100, width: "100%", alignSelf: "center", paddingHorizontal: 40, paddingTop: 28, gap: 24 },
 
-  // ── Header ───────────────────────────────────────────────
-  header: {
-    marginBottom: 40,
-  },
-  eyebrow: {
-    fontFamily: "InterSemiBold",
-    fontSize: 11,
-    letterSpacing: 1.5,
-    color: GOLD,
-    marginBottom: 4,
-  },
-  h1: {
-    fontFamily: "Anton",
-    fontSize: 34,
-    color: CLOUD,
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: "Inter",
-    fontSize: 14,
-    color: GRAY,
-  },
-
-  // ── Top grid: membership card + action cards ──────────────
-  topGrid: {
-    flexDirection: "column",
-    gap: 24,
-    marginBottom: 48,
-  },
-  topGridDesktop: {
-    _web: {
-      display: "grid" as any,
-      gridTemplateColumns: "2fr 1fr" as any,
-      gap: 24,
-    },
-  },
-
-  // ── Member top: embedded membership card + shortcuts ─────
-  memberTop: {
-    flexDirection: "column",
-    gap: 24,
-    marginBottom: 48,
-  },
-  memberTopDesktop: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 28,
-  },
-  membershipCardWrap: {
-    width: "100%",
-    alignItems: "center",
-  },
-  membershipCardWrapDesktop: {
-    width: 340,
-    flexShrink: 0,
-    alignItems: "stretch",
-    justifyContent: "center",
-  },
-  memberActions: {
-    flexDirection: "column",
-    gap: 16,
-  },
-  memberActionsDesktop: {
-    flex: 1,
-    justifyContent: "space-between",
-    gap: 16,
-  },
-  memberCard: {
-    position: "relative",
-    borderRadius: 18,
-    padding: 36,
-    minHeight: 268,
-    justifyContent: "space-between",
-    overflow: "hidden",
+  // Fixtures hero
+  hero: {
+    backgroundColor: "rgba(20,15,30,0.22)",
     borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.3)",
-    backgroundColor: "#8b0000",
-    _web: { boxShadow: "0 24px 56px rgba(60,0,0,0.45)" as any, cursor: "pointer" as any, transition: "transform 0.2s ease, box-shadow 0.2s ease" as any },
-  },
-  memberCardDesktop: {},
-
-  // ── Locked (non-member) membership card ───────────────────
-  lockedCard: {
-    position: "relative",
-    borderRadius: 18,
-    padding: 36,
-    minHeight: 268,
-    justifyContent: "center",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: BORDER,
-    backgroundColor: "#16101f",
-    gap: 8,
-    _web: { cursor: "pointer" as any },
-  },
-  lockedWatermark: {
-    position: "absolute",
-    right: -60,
-    top: -40,
-    width: 260,
-    height: 260,
-    opacity: 0.05,
-  },
-  lockedIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: "rgba(242,201,76,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 14,
-  },
-  lockedTitle: {
-    fontFamily: "Anton",
-    fontSize: 22,
-    lineHeight: 28,
-    color: CLOUD,
-    marginBottom: 10,
-  },
-  lockedSub: {
-    fontFamily: "Inter",
-    fontSize: 13.5,
-    lineHeight: 21,
-    color: GRAY,
-    marginBottom: 22,
-    maxWidth: 380,
-  },
-  lockedCta: {
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    borderColor: GOLD,
-    borderRadius: 24,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    _web: { cursor: "pointer" as any },
-  },
-  lockedCtaText: {
-    fontFamily: "InterSemiBold",
-    fontSize: 13,
-    color: GOLD,
-    letterSpacing: 0.5,
-  },
-
-  memberCardBg: {
-    ...StyleSheet.absoluteFillObject,
-  },
-  memberWatermark: {
-    position: "absolute",
-    right: -70,
-    bottom: -70,
-    width: 320,
-    height: 320,
-    opacity: 0.18,
-  },
-  memberSheen: {
-    position: "absolute",
-    top: -40,
-    bottom: -40,
-    left: "-30%" as any,
-    width: "35%" as any,
-    backgroundColor: "rgba(242,201,76,0.28)",
-    _web: {
-      transform: "skewX(-18deg) translateX(-140%)" as any,
-      transition: "transform 0.7s cubic-bezier(0.22,1,0.36,1)" as any,
-    },
-  },
-  memberSheenActive: {
-    _web: { transform: "skewX(-18deg) translateX(380%)" as any },
-  },
-  memberHint: {
-    position: "absolute",
-    top: 36,
-    right: 36,
-    fontFamily: "InterSemiBold",
-    fontSize: 10,
-    letterSpacing: 1.2,
-    color: "rgba(242,201,76,0.6)",
-    opacity: 0,
-    _web: { transition: "opacity 0.2s ease, transform 0.2s ease" as any, transform: "translateX(-4px)" as any },
-  },
-  memberHintActive: {
-    opacity: 1,
-    _web: { transform: "translateX(0)" as any },
-  },
-  memberBrand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  memberBrandCrest: {
-    width: 34,
-    height: 34,
-  },
-  memberBrandWordmark: {
-    fontFamily: "Anton",
-    fontSize: 16,
-    letterSpacing: 0.5,
-    color: CLOUD,
-  },
-  memberBottomRow: {
-    flexDirection: "column",
-    gap: 24,
-  },
-  memberBottomRowDesktop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  memberInfo: { flexShrink: 1 },
-  memberTierLabel: {
-    fontFamily: "InterSemiBold",
-    fontSize: 11,
-    letterSpacing: 1.5,
-    color: GOLD,
-    marginBottom: 6,
-  },
-  memberName: {
-    fontFamily: "Anton",
-    fontSize: 27,
-    color: CLOUD,
-    marginBottom: 18,
-  },
-  memberDetails: {
-    flexDirection: "row",
-    gap: 40,
-  },
-  memberDetailLabel: {
-    fontFamily: "InterSemiBold",
-    fontSize: 10,
-    letterSpacing: 1,
-    color: "rgba(255,255,255,0.7)",
-    marginBottom: 4,
-  },
-  memberDetailValue: {
-    fontFamily: "Inter",
-    fontSize: 14,
-    color: CLOUD,
-  },
-  memberAvatarRing: {
-    padding: 3,
-    marginTop: 20,
-    borderRadius: 54,
-    backgroundColor: GOLD,
-    alignSelf: "center",
-    flexShrink: 0,
-    _web: { boxShadow: "0 8px 20px rgba(0,0,0,0.35)" as any },
-  },
-  memberAvatarRingDesktop: {
-    marginTop: 0,
-    marginLeft: 32,
-  },
-
-  actionCol: {
-    flexDirection: "column",
-    gap: 16,
-  },
-  actionColDesktop: {
-    _web: { height: "100%" as any },
-  },
-  actionCard: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    backgroundColor: PANEL,
-    borderRadius: 16,
+    borderColor: GOLD_BORDER,
+    borderRadius: 20,
     padding: 20,
-    _web: { cursor: "pointer" as any, transition: "background-color 0.15s ease" as any },
+    gap: 10,
+    ...CARD_SHADOW,
+    _web: { cursor: "pointer" as never, boxShadow: "0 0 0 1px rgba(232,198,90,0.12), 0 24px 54px -18px rgba(0,0,0,0.9)" as never },
   },
-  actionIconWrap: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: BORDER,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  actionTextWrap: {
-    flex: 1,
-  },
-  actionTitle: {
-    fontFamily: "InterSemiBold",
-    fontSize: 15,
-    color: CLOUD,
-    marginBottom: 2,
-  },
-  actionSub: {
-    fontFamily: "Inter",
-    fontSize: 12,
-    color: GRAY,
-  },
-
-  // ── Section header ───────────────────────────────────────
-  sectionHeader: {
+  heroHead: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 22,
   },
-  sectionTitle: {
-    fontFamily: "Anton",
-    fontSize: 20,
-    letterSpacing: 0.5,
-    color: CLOUD,
-  },
-  seeAll: {
+  heroKicker: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.4, color: GOLD },
+  heroEmpty: { fontFamily: "Inter", fontSize: 14, color: MUTED, lineHeight: 21, paddingVertical: 4 },
+
+  // Top-3 preview — blurred backdrop behind the floating CTA.
+  preview: { gap: 10, _web: { filter: "blur(2.5px)" as never } },
+  matchdayHeader: { flexDirection: "row", alignItems: "center", gap: 14, marginTop: 2, marginBottom: 12 },
+  matchdayLine: { flex: 1, height: 1, backgroundColor: BORDER },
+  matchdayTitle: { fontFamily: "InterSemiBold", fontSize: 11, letterSpacing: 1.5, color: MUTED, textTransform: "uppercase" },
+  matchRow: { marginBottom: 10 },
+
+  // Floating CTA — centered overlay over the match bars (whole card still redirects).
+  heroCtaWrap: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center", zIndex: 5 },
+  heroCta: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 7,
-    _web: { cursor: "pointer" as any },
-  },
-  seeAllText: {
-    fontFamily: "InterSemiBold",
-    fontSize: 12,
-    color: GOLD,
-  },
-
-  // ── Grid ─────────────────────────────────────────────────
-  // Mobile-first: single stretched column (cards fill the width). Desktop
-  // switches to an auto-fill CSS grid. The old base used flex-wrap with no card
-  // width, so each card shrank to its title's intrinsic width — inconsistent,
-  // some tiny.
-  grid: {
-    flexDirection: "column",
-    gap: 16,
-  },
-  gridDesktop: {
-    _web: {
-      display: "grid" as any,
-      gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" as any,
-      gap: 24,
-    },
-  },
-
-  // ── Card ─────────────────────────────────────────────────
-  card: {
-    backgroundColor: PANEL,
-    borderRadius: 12,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "transparent",
-    _web: {
-      cursor: "pointer" as any,
-      transition: "border-color 0.2s ease" as any,
-    },
-  },
-  cardHover: {
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: "rgba(10,7,16,0.92)",
+    borderWidth: 1.5,
     borderColor: GOLD,
+    borderRadius: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 24,
+    ...GOLD_SHADOW,
+    _web: { boxShadow: "0 10px 30px -8px rgba(0,0,0,0.9), 0 0 0 4px rgba(10,7,16,0.6)" as never },
   },
-  cardImageWrap: {
+  heroCtaText: { fontFamily: "Anton", fontSize: 15, letterSpacing: 0.6, color: GOLD, textTransform: "uppercase" },
+  heroNote: { fontFamily: "Inter", fontSize: 13, color: MUTED },
+
+  // Hairplant vote banner — pitch card + cut-out hosts (gold/dark)
+  vote: {
     position: "relative",
+    minHeight: 160,
+    borderWidth: 1,
+    borderColor: HP_BORDER,
+    borderRadius: 18,
+    ...CARD_SHADOW,
+    _web: { cursor: "pointer" as never, overflow: "visible" as never, boxShadow: "0 20px 46px -20px rgba(0,0,0,0.85)" as never },
+  },
+  // Clipped background: hairplant teal + faint olive floodlight glows (echoes a lit pitch).
+  voteBg: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 18,
+    backgroundColor: HP_DARK,
     overflow: "hidden",
-    // Web drives height from the 16:10 aspect ratio so full-width mobile cards and
-    // narrower desktop grid cells both stay proportional; native keeps a fixed height.
-    _web: { aspectRatio: "16/10" as any, height: "auto" as any, width: "100%" as any },
-    height: 150,
+    _web: {
+      backgroundImage:
+        `radial-gradient(70% 90% at 12% -15%, rgba(218,220,157,0.16), rgba(218,220,157,0) 60%), radial-gradient(70% 90% at 88% -15%, rgba(218,220,157,0.12), rgba(218,220,157,0) 60%), linear-gradient(180deg, rgba(39,68,63,0.86) 0%, rgba(21,40,42,0.93) 100%), url("${HP_STADIUM}")` as never,
+      backgroundSize: "auto, auto, auto, cover" as never,
+      backgroundPosition: "center, center, center, 50% 32%" as never,
+      backgroundRepeat: "no-repeat" as never,
+    } as never,
   },
-  cardImage: {
-    width: "100%",
-    height: "100%",
-  },
-  premiumBadge: {
-    position: "absolute",
-    top: 10,
-    left: 10,
+  // Cut-out hosts, bottom-anchored on the right, taller than the card so heads pop above its top edge.
+  voteHosts: { position: "absolute", right: 2, bottom: 0, height: 186, width: 168, zIndex: 1 },
+  voteHostsWide: { right: 20, height: 224, width: 202 },
+  voteBody: { flex: 1, gap: 14, padding: 22, justifyContent: "center", zIndex: 2, maxWidth: "58%" },
+  voteTitle: { fontFamily: "Anton", fontSize: 20, lineHeight: 23, letterSpacing: 0.3, color: CLOUD, textTransform: "uppercase" },
+  voteTitleWide: { fontSize: 26, lineHeight: 29 },
+  voteAccent: { color: HP_OLIVE },
+  voteCtaRow: { flexDirection: "row", alignItems: "center", gap: 16 },
+  voteCta: { backgroundColor: HP_OLIVE, borderRadius: 999, paddingVertical: 11, paddingHorizontal: 26 },
+  voteCtaText: { fontFamily: "Anton", fontSize: 14, letterSpacing: 0.6, color: HP_DARK },
+  voteLogo: { width: 72, height: 20 },
+
+  // PL-Quizzen
+  quiz: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 4,
+    justifyContent: "center",
+    gap: 12,
     backgroundColor: GOLD,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 6,
-    boxShadow: "0 2px 8px rgba(0,0,0,0.35)",
-  },
-  premiumBadgeText: {
-    fontFamily: "Anton",
-    fontSize: 10,
-    color: DARK,
-    letterSpacing: 0.7,
-  },
-  lockBadge: {
-    position: "absolute",
-    top: 10,
-    right: 10,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "rgba(14,10,22,0.85)",
-    borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.4)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  durationPill: {
-    position: "absolute",
-    bottom: 10,
-    right: 10,
-    backgroundColor: "rgba(0,0,0,0.7)",
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 4,
-  },
-  durationPillText: {
-    fontFamily: "InterSemiBold",
-    fontSize: 10,
-    color: CLOUD,
-  },
-  cardPlay: {
-    position: "absolute",
-    bottom: 10,
-    left: 10,
-    width: 32,
-    height: 32,
     borderRadius: 16,
-    backgroundColor: CLOUD,
+    paddingVertical: 20,
+    ...GOLD_SHADOW,
+    _web: { cursor: "pointer" as never, boxShadow: "0 18px 42px -14px rgba(232,198,90,0.55)" as never },
+  },
+  quizText: { fontFamily: "Anton", fontSize: 24, letterSpacing: 1, color: INK },
+
+  // Features (photo tiles)
+  section: { gap: 4 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tile: {
+    aspectRatio: 1.05,
+    borderRadius: 16,
+    overflow: "hidden",
+    backgroundColor: SLATE,
+    justifyContent: "center",
+    ...CARD_SHADOW,
+    _web: { cursor: "pointer" as never, boxShadow: "0 16px 34px -18px rgba(0,0,0,0.8)" as never },
+  },
+  tileMobile: { flexBasis: "47%", flexGrow: 1, minWidth: 150 },
+  tileDesktop: { flexBasis: "31%", flexGrow: 1, minWidth: 220 },
+  tileSoon: { _web: { cursor: "default" as never } },
+  tileImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  tileScrim: { ...StyleSheet.absoluteFillObject },
+  tileFoot: { ...StyleSheet.absoluteFillObject, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, padding: 16, zIndex: 2 },
+  tileLabel: {
+    fontFamily: "Anton",
+    fontSize: 21,
+    color: CLOUD,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    textAlign: "center",
+    _web: { textShadow: "0 2px 16px rgba(0,0,0,0.95), 0 1px 4px rgba(0,0,0,0.9)" as never },
+  },
+  tileLabelDesktop: { fontSize: 30, letterSpacing: 0.8 },
+  soonTag: { backgroundColor: "rgba(0,0,0,0.5)", borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
+  soonTagText: { fontFamily: "InterSemiBold", fontSize: 9, letterSpacing: 0.4, color: CLOUD },
+
+  // Secondary pills
+  pills: { flexDirection: "row", gap: 8 },
+  pill: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    opacity: 0,
-    _web: { transition: "opacity 0.2s ease, transform 0.2s ease" as any },
+    borderWidth: 1,
+    borderColor: GOLD_BORDER,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    _web: { cursor: "pointer" as never },
   },
-  cardPlayHover: {
-    opacity: 1,
-    _web: { transform: "scale(1.1)" as any },
+  pillGold: { backgroundColor: GOLD, borderColor: GOLD },
+  pillText: { fontFamily: "InterSemiBold", fontSize: 13, color: GOLD, letterSpacing: 0.2, textAlign: "center" },
+  pillTextGold: { color: INK },
+
+  // Countdown bar (clears the sidebar on desktop via `offset`)
+  cdBar: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    backgroundColor: GOLD,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    _web: { position: "fixed" as never, boxShadow: "0 -8px 24px rgba(0,0,0,0.4)" as never, cursor: "pointer" as never },
   },
-  cardBody: {
-    padding: 16,
-  },
-  cardTitle: {
-    fontFamily: "InterSemiBold",
-    fontSize: 15,
-    color: CLOUD,
-  },
-  cardMeta: {
-    fontFamily: "Inter",
-    fontSize: 11,
-    color: GRAY,
-    marginTop: 4,
+  cdTime: { fontFamily: "Anton", fontSize: 15, letterSpacing: 0.5, color: INK },
+  cdLabel: { flex: 1, fontFamily: "InterSemiBold", fontSize: 12.5, letterSpacing: 0.5, color: "rgba(14,10,22,0.82)" },
+  cdClose: {
+    width: 30,
+    height: 30,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: "rgba(14,10,22,0.5)",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

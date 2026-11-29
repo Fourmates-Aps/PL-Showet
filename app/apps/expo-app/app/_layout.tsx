@@ -17,6 +17,7 @@ import semver from "semver";
 import "react-native-reanimated";
 import * as Sentry from "@sentry/react-native";
 import { useNotificationObserver } from "@/utils/useNotificationObserver";
+import { useNotificationsLaunchPrompt } from "@/utils/useNotificationsLaunchPrompt";
 import { useBuildVersionReload } from "@/utils/useBuildVersionReload";
 import { isWeb } from "@/utils/isIOS";
 import { PublicPlayerProvider } from "@/components/landing/PublicPlayerProvider";
@@ -53,6 +54,10 @@ export default Sentry.wrap(function RootLayout() {
 
 const Layout = () => {
   useNotificationObserver();
+
+  /* Ask for push permission on first launch. Without this nothing ever asked,
+     so no device registered a token and no notification could arrive. */
+  useNotificationsLaunchPrompt();
 
   /* Clubs are admin-managed rows now, not a hardcoded map. Loading them once
      here primes the cache that `getClub` reads synchronously, so every fixture
