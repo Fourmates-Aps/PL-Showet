@@ -165,6 +165,9 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
       "react-native-google-cast",
     ],
     "expo-web-browser",
+    // Pin androidx.mediarouter to a stable version (react-native-google-cast
+    // otherwise pulls 1.9.0-beta01, which needs compileSdk 37 / AGP 9.1.0).
+    "./plugins/withMediaRouterFix",
   ],
   experiments: {
     typedRoutes: true,

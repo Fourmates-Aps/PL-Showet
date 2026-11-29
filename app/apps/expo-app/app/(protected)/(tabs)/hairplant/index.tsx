@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- partner page styles RN primitives directly (twin of hairplant.web.tsx).
-import { Animated, Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
+import { Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
@@ -8,6 +8,7 @@ import { IconArrowDown } from "@tabler/icons-react-native";
 import * as WebBrowser from "expo-web-browser";
 import { antonLineBox } from "@/utils/antonLineBox";
 import { imageSource } from "@/utils/staticAssets";
+import { OmVideo } from "@/components/hairplant/OmVideo";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
 const LINKS = {
@@ -34,14 +35,8 @@ const IMG = {
   om: "/images/hairplant/team-hairplant.jpg",
 };
 
-// Hairplant before/after photos (each a side-by-side before+after pair). Shown one
-// at a time in the offer-card thumbnail as a crossfading slideshow (rotates 5s).
-const OFFER_PHOTOS = [
-  "/images/hairplant/before-after/8.png",
-  "/images/hairplant/before-after/9.png",
-  "/images/hairplant/before-after/10.png",
-  "/images/hairplant/before-after/11.png",
-];
+// Single before/after image for the offer-card thumbnail (the original combined pair).
+const OFFER_PHOTO = "/images/hairplant/before-after.jpg";
 
 // Placeholder modal copy — replace with the real offer description later.
 const OFFER_MODAL = {
@@ -50,31 +45,6 @@ const OFFER_MODAL = {
 };
 
 const DESKTOP = 760;
-
-// Crossfading before/after slideshow — one combined photo at a time. All photos
-// stack absolute-fill in the box; opacity animates so the outgoing fades out as
-// the incoming fades in. The box stretches to the text-block height (offerPhoto).
-const BeforeAfterSlideshow = ({ photos, intervalMs = 5000 }: { photos: string[]; intervalMs?: number }) => {
-  const [i, setI] = useState(0);
-  const opacities = useRef(photos.map((_, idx) => new Animated.Value(idx === 0 ? 1 : 0))).current;
-  useEffect(() => {
-    if (photos.length < 2) return;
-    const id = setInterval(() => setI((p) => (p + 1) % photos.length), intervalMs);
-    return () => clearInterval(id);
-  }, [photos.length, intervalMs]);
-  useEffect(() => {
-    Animated.parallel(
-      opacities.map((v, idx) => Animated.timing(v, { toValue: idx === i ? 1 : 0, duration: 700, useNativeDriver: true })),
-    ).start();
-  }, [i, opacities]);
-  return (
-    <>
-      {photos.map((p, idx) => (
-        <Animated.Image key={p} source={imageSource(p)} style={[styles.slideImg, { opacity: opacities[idx] }]} resizeMode="cover" />
-      ))}
-    </>
-  );
-};
 
 const openHref = (href: string) => {
   if (!href) return;
@@ -108,6 +78,7 @@ export default function Hairplant() {
   const { width } = useWindowDimensions();
   const isWide = width >= DESKTOP;
   const [offerOpen, setOfferOpen] = useState(false);
+  const [omVideo, setOmVideo] = useState(false);
 
   return (
     <>
@@ -176,7 +147,7 @@ export default function Hairplant() {
             style={styles.offerBgImg}
           />
           <View style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}>
-            <BeforeAfterSlideshow photos={OFFER_PHOTOS} />
+            <Image source={imageSource(OFFER_PHOTO)} style={styles.slideImg} resizeMode="cover" />
           </View>
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
@@ -193,7 +164,7 @@ export default function Hairplant() {
             <LinearGradient colors={["rgba(26,47,46,0.4)", "rgba(16,30,31,0.68)"]} style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>KÅRINGER</Text>
           </Pressable>
-          <Pressable style={styles.tile} onPress={() => openHref(LINKS.om)} accessibilityRole="button">
+          <Pressable style={styles.tile} onPress={() => setOmVideo(true)} accessibilityRole="button">
             <Image source={imageSource(IMG.om)} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(26,47,46,0.4)", "rgba(16,30,31,0.68)"]} style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>OM{"\n"}HAIRPLANT</Text>
@@ -220,6 +191,15 @@ export default function Hairplant() {
         </Pressable>
       </Pressable>
     </Modal>
+
+    <OmVideo
+      visible={omVideo}
+      onClose={() => setOmVideo(false)}
+      onBook={() => {
+        setOmVideo(false);
+        openHref(LINKS.book);
+      }}
+    />
     </>
   );
 }
