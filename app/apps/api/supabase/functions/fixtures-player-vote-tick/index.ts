@@ -67,23 +67,27 @@ Deno.serve(async (req) => {
       .throwOnError();
     const activeSeasonId = (seasonRes.data as { id: string } | null)?.id ?? null;
 
-    // Latest round of the active season that has never been opened (closes_at null).
-    let round: { id: string } | null = null;
+    // Candidate rounds of the active season that have never been opened
+    // (closes_at null), highest number first. We iterate and open the FIRST one
+    // that is fully finished — NOT just the highest round. Otherwise a future
+    // round that already exists but hasn't been played (e.g. round 13 scheduled
+    // while round 12 is the one that just finished) would be the "highest" and,
+    // being unfinished, block round 12 from ever opening.
+    let candidates: { id: string }[] = [];
     if (activeSeasonId) {
-      const roundRes = await supabaseAdmin
+      const roundsRes = await supabaseAdmin
         .from("fixtures_rounds")
         .select("id")
         .eq("season_id", activeSeasonId)
         .is("player_vote_closes_at", null as never)
         .order("number", { ascending: false })
-        .limit(1)
-        .maybeSingle()
+        .limit(15)
         .throwOnError();
-      round = (roundRes.data as { id: string } | null) ?? null;
+      candidates = (roundsRes.data as { id: string }[] | null) ?? [];
     }
 
     let opened = 0;
-    if (round) {
+    for (const round of candidates) {
       const { count: total } = await supabaseAdmin
         .from("fixtures_matches")
         .select("id", { count: "exact", head: true })
@@ -95,19 +99,22 @@ Deno.serve(async (req) => {
         .eq("round_id", round.id)
         .in("state", shouldUpdateMatchStates);
 
-      if ((total ?? 0) > 0 && (unfinished ?? 0) === 0) {
-        const count = await syncRoundPlayers(round.id);
-        if (count > 0) {
-          const closesAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-          await supabaseAdmin
-            .from("fixtures_rounds")
-            .update({ player_vote_open: true, player_vote_closes_at: closesAt } as never)
-            .eq("id", round.id)
-            .throwOnError();
-          await notify("open");
-          opened = count;
-        }
+      // Not fully finished → skip to the next (lower) round.
+      if (!((total ?? 0) > 0 && (unfinished ?? 0) === 0)) continue;
+
+      const count = await syncRoundPlayers(round.id);
+      if (count > 0) {
+        const closesAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+        await supabaseAdmin
+          .from("fixtures_rounds")
+          .update({ player_vote_open: true, player_vote_closes_at: closesAt } as never)
+          .eq("id", round.id)
+          .throwOnError();
+        await notify("open");
+        opened = count;
       }
+      // Open at most one round per tick.
+      break;
     }
 
     return res.success(`Player vote tick: closed ${toClose?.length ?? 0} round(s), opened ${opened > 0 ? 1 : 0} round (${opened} candidates)`);
