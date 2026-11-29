@@ -47,22 +47,40 @@ Deno.serve(async (req) => {
       .throwOnError();
 
     for (const r of toClose ?? []) {
-      await supabaseAdmin.from("fixtures_rounds").update({ player_vote_open: false }).eq("id", r.id).throwOnError();
+      await supabaseAdmin.from("fixtures_rounds").update({ player_vote_open: false } as never).eq("id", r.id).throwOnError();
     }
     if ((toClose?.length ?? 0) > 0) {
       await notify("close");
     }
 
     // ── AUTO-OPEN ─────────────────────────────────────────────────────────
-    // Latest round that has never been opened (closes_at null).
-    const { data: round } = await supabaseAdmin
-      .from("fixtures_rounds")
-      .select("id, player_vote_closes_at")
-      .is("player_vote_closes_at", null)
-      .order("number", { ascending: false })
+    // Scope to the ACTIVE season only. Ordering rounds by number across ALL
+    // seasons let an old season's higher round numbers (e.g. round 19 of a past
+    // season) win over the current season's latest round.
+    const seasonRes = await supabaseAdmin
+      .from("fixtures_seasons")
+      .select("id")
+      .eq("active", true)
+      .order("starts_at", { ascending: false })
       .limit(1)
       .maybeSingle()
       .throwOnError();
+    const activeSeasonId = (seasonRes.data as { id: string } | null)?.id ?? null;
+
+    // Latest round of the active season that has never been opened (closes_at null).
+    let round: { id: string } | null = null;
+    if (activeSeasonId) {
+      const roundRes = await supabaseAdmin
+        .from("fixtures_rounds")
+        .select("id")
+        .eq("season_id", activeSeasonId)
+        .is("player_vote_closes_at", null as never)
+        .order("number", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+        .throwOnError();
+      round = (roundRes.data as { id: string } | null) ?? null;
+    }
 
     let opened = 0;
     if (round) {
@@ -83,7 +101,7 @@ Deno.serve(async (req) => {
           const closesAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
           await supabaseAdmin
             .from("fixtures_rounds")
-            .update({ player_vote_open: true, player_vote_closes_at: closesAt })
+            .update({ player_vote_open: true, player_vote_closes_at: closesAt } as never)
             .eq("id", round.id)
             .throwOnError();
           await notify("open");

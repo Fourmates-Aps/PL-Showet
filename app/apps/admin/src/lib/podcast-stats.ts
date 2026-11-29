@@ -100,12 +100,12 @@ export async function getPodcastCatalogue(): Promise<PodcastCatalogueResponse> {
     }
   }
 
-  const byCollection = [...byCollectionMap.entries()]
+  const byCollection = Array.from(byCollectionMap.entries())
     .map(([label, count]) => ({ label, count }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 12);
 
-  const bySeason = [...bySeasonMap.entries()]
+  const bySeason = Array.from(bySeasonMap.entries())
     .map(([label, count]) => ({ label, count }))
     .sort((a, b) => b.count - a.count);
 

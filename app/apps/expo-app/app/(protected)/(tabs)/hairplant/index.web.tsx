@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- partner page styles RN primitives directly (matches sibling web screens).
 import { Image, Linking, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
@@ -60,24 +60,19 @@ const CalendarGraphic = ({ wide }: { wide: boolean }) => (
   </View>
 );
 
-// hairplant's booking widget (loads once, binds to [data-hairplant-booking]).
-const HAIRPLANT_EMBED = "https://hairplant.dk/embed.js?v=1";
+// Open hairplant booking in a NEW TAB. The in-page embed.js iframe is blocked by
+// hairplant's CSP (frame-ancestors) on www.plshowet.dk and leaves a stuck overlay
+// that freezes the page — a new tab sidesteps the iframe entirely.
+const BOOK_URL = "https://www.hairplant.dk/embed/pl-showet?lang=da";
+const openBooking = () => {
+  if (typeof window !== "undefined") window.open(BOOK_URL, "_blank", "noopener,noreferrer");
+};
 
 export default function Hairplant() {
   const { width } = useWindowDimensions();
   const isWide = width >= DESKTOP;
-  // Hidden <button> the widget binds to; tapping the BOOK card clicks it → popup opens.
-  const bookingRef = useRef<HTMLButtonElement | null>(null);
   const [offerOpen, setOfferOpen] = useState(false);
   const [omVideo, setOmVideo] = useState(false);
-
-  useEffect(() => {
-    if (document.querySelector(`script[src="${HAIRPLANT_EMBED}"]`)) return;
-    const s = document.createElement("script");
-    s.src = HAIRPLANT_EMBED;
-    s.async = true;
-    document.body.appendChild(s);
-  }, []);
 
   return (
     <>
@@ -108,20 +103,9 @@ export default function Hairplant() {
           </View>
         </Pressable>
 
-        {/* hairplant booking widget trigger (hidden; the card clicks it) */}
-        <button
-          ref={bookingRef}
-          data-hairplant-booking=""
-          data-partner="pl-showet"
-          data-mode="popup"
-          aria-hidden
-          tabIndex={-1}
-          style={{ position: "absolute", width: 1, height: 1, padding: 0, border: 0, opacity: 0, overflow: "hidden", pointerEvents: "none" }}
-        />
-
         {/* Book a time (cream) */}
         <View style={styles.bookWrap}>
-          <Pressable style={styles.book} onPress={() => bookingRef.current?.click()} accessibilityRole="button">
+          <Pressable style={styles.book} onPress={openBooking} accessibilityRole="button">
             <View style={[styles.bookIcon, isWide && styles.bookIconWide]}>
               <CalendarGraphic wide={isWide} />
             </View>
@@ -183,7 +167,7 @@ export default function Hairplant() {
       onClose={() => setOmVideo(false)}
       onBook={() => {
         setOmVideo(false);
-        bookingRef.current?.click();
+        openBooking();
       }}
     />
     </>
