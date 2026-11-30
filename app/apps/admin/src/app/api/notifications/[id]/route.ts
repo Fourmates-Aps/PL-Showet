@@ -13,7 +13,7 @@ const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
 export async function GET(
   _request: NextRequest,
-  context: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -24,7 +24,7 @@ export async function GET(
       );
     }
 
-    const idParam = context.params?.id;
+    const idParam = (await context.params)?.id;
     if (!idParam) {
       return NextResponse.json(
         { error: 'Notification log ID is required' },
