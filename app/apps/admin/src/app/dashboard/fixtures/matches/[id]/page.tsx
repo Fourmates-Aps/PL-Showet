@@ -31,24 +31,6 @@ export default async function MatchDetailPage(props: PageProps) {
 
   const didMatchStart = typeof match.state === "number" && match.state > 1;
 
-  // Player-of-the-Week vote lives on the round, but is driven from its MOTW match.
-  const roundId = match.round_id;
-  const adminUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const adminKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  const voteAdmin = createClient(adminUrl, adminKey);
-  const { data: round } = await voteAdmin
-    .from('fixtures_rounds')
-    .select('id, number, player_vote_open, player_vote_closes_at')
-    .eq('id', roundId)
-    .maybeSingle();
-  const { count: candidateCount } = await voteAdmin
-    .from('fixtures_round_players')
-    .select('id', { count: 'exact', head: true })
-    .eq('round_id', roundId);
-
-  const closesAt = round?.player_vote_closes_at ? new Date(round.player_vote_closes_at) : null;
-  const voteIsOpen = Boolean(round?.player_vote_open) && (!closesAt || closesAt > new Date());
-
   async function updateMotw(formData: FormData) {
     'use server';
     const motwValue = formData.get('motw');
@@ -65,89 +47,6 @@ export default async function MatchDetailPage(props: PageProps) {
       .from('fixtures_matches')
       .update({ motw: next })
       .eq('id', id);
-    if (updateError) {
-      throw new Error(updateError.message);
-    }
-    revalidatePath(`/dashboard/fixtures/matches/${id}`);
-    redirect(`/dashboard/fixtures/matches/${id}`);
-  }
-
-  // Pull this match's lineup from Sportmonks into the round's vote candidates.
-  async function syncPlayerVote() {
-    'use server';
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const cronSecret = process.env.CRON_SECRET;
-    if (!url || !serviceKey || !cronSecret) {
-      throw new Error('Missing Supabase/cron environment variables');
-    }
-    const res = await fetch(`${url}/functions/v1/fixtures-player-sync`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${serviceKey}`,
-        'x-cron-secret': cronSecret,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ round_id: roundId }),
-    });
-    if (!res.ok) {
-      throw new Error(`Lineup sync failed: ${await res.text()}`);
-    }
-    revalidatePath(`/dashboard/fixtures/matches/${id}`);
-    redirect(`/dashboard/fixtures/matches/${id}`);
-  }
-
-  // Open the vote for 24h and push every opted-in member.
-  async function openPlayerVote() {
-    'use server';
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const cronSecret = process.env.CRON_SECRET;
-    if (!url || !serviceKey) {
-      throw new Error('Missing Supabase environment variables');
-    }
-    const admin = createClient(url, serviceKey);
-    const closesAtIso = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const { error: updateError } = await admin
-      .from('fixtures_rounds')
-      .update({ player_vote_open: true, player_vote_closes_at: closesAtIso })
-      .eq('id', roundId);
-    if (updateError) {
-      throw new Error(updateError.message);
-    }
-    // Fire the open-notification. Don't fail the open if the push call errors.
-    if (cronSecret) {
-      try {
-        await fetch(`${url}/functions/v1/notify-fixtures-player-vote`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${serviceKey}`,
-            'x-cron-secret': cronSecret,
-            'Content-Type': 'application/json',
-          },
-          body: '{}',
-        });
-      } catch (e) {
-        console.error('player-vote open notification failed', e);
-      }
-    }
-    revalidatePath(`/dashboard/fixtures/matches/${id}`);
-    redirect(`/dashboard/fixtures/matches/${id}`);
-  }
-
-  // Close the vote now.
-  async function closePlayerVote() {
-    'use server';
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const serviceKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !serviceKey) {
-      throw new Error('Missing Supabase environment variables');
-    }
-    const admin = createClient(url, serviceKey);
-    const { error: updateError } = await admin
-      .from('fixtures_rounds')
-      .update({ player_vote_open: false })
-      .eq('id', roundId);
     if (updateError) {
       throw new Error(updateError.message);
     }
@@ -195,52 +94,6 @@ export default async function MatchDetailPage(props: PageProps) {
             <DetailItem label='State' value={fixturesMatchStateToReadableFormat[match.state] ?? String(match.state)} />
             </>
           )}
-        </div>
-
-        <div className='rounded-lg border bg-card p-4'>
-          <div className='flex items-start justify-between gap-4'>
-            <div>
-              <h3 className='text-sm font-medium'>Player of the Week vote</h3>
-              <p className='mt-1 text-sm text-muted-foreground'>
-                Opens automatically ~30&nbsp;min after this round&apos;s last match ends: full squads of every match, 24h window,
-                with open &amp; close push notifications. The controls below are a manual override for this round.
-              </p>
-            </div>
-            <div className='text-right text-sm'>
-              <div className={voteIsOpen ? 'font-medium text-green-600' : 'font-medium text-muted-foreground'}>
-                {voteIsOpen ? 'Vote open' : 'Vote closed'}
-              </div>
-              <div className='text-muted-foreground'>{candidateCount ?? 0} candidates</div>
-              {closesAt && (
-                <div className='text-muted-foreground'>
-                  {voteIsOpen ? 'Closes' : 'Closed'} {closesAt.toLocaleString('da-DK')}
-                </div>
-              )}
-            </div>
-          </div>
-          <div className='mt-3 flex flex-wrap items-center gap-2'>
-            <form action={syncPlayerVote}>
-              <button type='submit' className='inline-flex items-center rounded-md border px-3 py-1.5 text-sm'>
-                Sync squads &rarr; candidates
-              </button>
-            </form>
-            {voteIsOpen ? (
-              <form action={closePlayerVote}>
-                <button type='submit' className='inline-flex items-center rounded-md border px-3 py-1.5 text-sm'>
-                  Close vote now
-                </button>
-              </form>
-            ) : (
-              <form action={openPlayerVote}>
-                <button
-                  type='submit'
-                  className='inline-flex items-center rounded-md border border-green-600/40 bg-green-600/10 px-3 py-1.5 text-sm font-medium text-green-700'
-                >
-                  Open vote for 24h + notify
-                </button>
-              </form>
-            )}
-          </div>
         </div>
 
         <div className='grid gap-4 xl:grid-cols-3'>

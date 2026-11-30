@@ -110,6 +110,14 @@ export const navItems: NavItem[] = [
     items: []
   },
   {
+    title: 'Player of the Week',
+    url: '/dashboard/fixtures/player-of-the-week',
+    icon: 'shirt',
+    shortcut: ['n', 'p'],
+    isActive: false,
+    items: []
+  },
+  {
     title: 'Fixtures Stats',
     url: '/dashboard/fixtures/reporting',
     icon: 'reportAnalytics',
