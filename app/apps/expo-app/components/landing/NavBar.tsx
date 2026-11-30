@@ -6,7 +6,7 @@ import { IconMenu2, IconSearch, IconX } from "@tabler/icons-react-native";
 import { useSelector } from "@/redux";
 import { userSelectors } from "@/redux/user.slice";
 
-const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "BLIV MEDLEM", "OM PL SHOWET"];
+const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "HAIRPLANT", "BLIV MEDLEM", "OM PL SHOWET"];
 
 // Marketing links point at their public pages. FIXTURES is resolved per-user in
 // the component (see `routeFor`): the game route is protected, so a logged-out
@@ -14,6 +14,7 @@ const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "BLIV MEDLEM", "OM PL SHOWE
 const NAV_ROUTES: Record<string, string> = {
   PODCASTS: "/oplev-podcasts",
   REJSER: "/oplev-rejser",
+  HAIRPLANT: "/hairplant",
   "BLIV MEDLEM": "/priser",
   "OM PL SHOWET": "/om-pl-showet",
 };

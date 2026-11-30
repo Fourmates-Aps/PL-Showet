@@ -3,6 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { LinearGradient } from "expo-linear-gradient";
+import { Redirect } from "expo-router";
+import { useSelector } from "@/redux";
+import { userSelectors } from "@/redux/user.slice";
 import { useActivePlayerVoteRound, useCastPlayerVote, useRoundPlayerVote } from "@/api/fixtures";
 import { BrandedLoader } from "@/components/BrandedLoader";
 import { getClub } from "@/utils/getClub";
@@ -80,6 +83,13 @@ export default function PlayerVote() {
   const isDesktop = width >= DESKTOP;
   const columns = isDesktop ? 3 : 2;
 
+  // Voting is members-only. /hairplant is public, but this subroute asks
+  // signed-out visitors to log in first. (Selectors are hooks — declared up here
+  // with the rest; the redirect itself fires below, after every hook has run.)
+  const isSignedIn = useSelector(userSelectors.selectIsSignedIn);
+  const onboarded = useSelector(userSelectors.selectDidCompleteOnboarding);
+  const canVote = isSignedIn && onboarded;
+
   const { data: voteRound } = useActivePlayerVoteRound();
   const roundId = voteRound?.roundId;
   const open = !!voteRound?.open;
@@ -123,6 +133,10 @@ export default function PlayerVote() {
       (p) => (!club || p.club === club) && (!position || p.position === position) && (!q || p.name.toLowerCase().includes(q)),
     );
   }, [players, club, position, search]);
+
+  // All hooks have run above — safe to bail out here. Signed-out visitors who
+  // reach the vote page are sent to log in.
+  if (!canVote) return <Redirect href="/auth" />;
 
   if (roundId && isLoading) {
     return (

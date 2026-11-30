@@ -47,7 +47,7 @@ import { NAVBAR_HEIGHT } from "./constants";
 // ── Signed out: the marketing menu ───────────────────────────────────────────
 /* IAP disabled: "BLIV MEDLEM" removed — it led to /priser, which no longer sells
    anything. Was: [..., "REJSER", "BLIV MEDLEM", "OM PL SHOWET", ...] */
-const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "OM PL SHOWET", "LOG IND"];
+const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "HAIRPLANT", "OM PL SHOWET", "LOG IND"];
 
 /* Same destinations as the website's own NAV_ROUTES — every one now has a native
    screen. FIXTURES is resolved per-user, exactly as on the site: the game route
@@ -56,6 +56,7 @@ const NAV_LINKS = ["PODCASTS", "FIXTURES", "REJSER", "OM PL SHOWET", "LOG IND"];
 const NAV_ROUTES: Record<string, Href> = {
   PODCASTS: "/oplev-podcasts",
   REJSER: "/oplev-rejser",
+  HAIRPLANT: "/hairplant",
   /* "BLIV MEDLEM": "/priser" — removed with the link above. */
   "OM PL SHOWET": "/om-pl-showet",
 };

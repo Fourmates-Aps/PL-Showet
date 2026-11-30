@@ -1,4 +1,5 @@
 import { CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { webAsset } from "@/utils/webAsset";
 
 // Web plays the compressed MP4 progressively. The file is encoded with
@@ -15,8 +16,12 @@ const TEAL = "#1E3233";
 const OLIVE = "#DADC9D";
 
 export function OmVideo({ visible, onClose, onBook }: { visible: boolean; onClose: () => void; onBook?: () => void }) {
-  if (!visible) return null;
-  return (
+  if (!visible || typeof document === "undefined") return null;
+  // Portal to <body>: on the public page this renders inside PageShell's
+  // ScrollView, whose transform would otherwise trap position:fixed inside the
+  // scroll content (you'd have to scroll up to see it). The portal anchors the
+  // overlay to the viewport so it pops over everything, wherever you've scrolled.
+  return createPortal(
     <div style={backdrop} onClick={onClose} role="button" aria-label="Luk">
       <div style={card} onClick={(e) => e.stopPropagation()}>
         <div style={header}>
@@ -44,7 +49,8 @@ export function OmVideo({ visible, onClose, onBook }: { visible: boolean; onClos
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -9,6 +9,9 @@ import * as WebBrowser from "expo-web-browser";
 import { antonLineBox } from "@/utils/antonLineBox";
 import { imageSource } from "@/utils/staticAssets";
 import { OmVideo } from "@/components/hairplant/OmVideo";
+import { PageShell } from "@/components/landing/PageShell";
+import { useSelector } from "@/redux";
+import { userSelectors } from "@/redux/user.slice";
 
 // Destinations to wire once hairplant provides them (booking, vote, sub-pages).
 const LINKS = {
@@ -74,16 +77,16 @@ const CalendarGraphic = ({ wide }: { wide: boolean }) => (
   </View>
 );
 
-export default function Hairplant() {
+const goToAuth = () => router.push("/auth" as never);
+
+function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
   const { width } = useWindowDimensions();
   const isWide = width >= DESKTOP;
   const [offerOpen, setOfferOpen] = useState(false);
   const [omVideo, setOmVideo] = useState(false);
 
-  return (
-    <>
-    <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
-      <View style={[styles.inner, isWide && styles.innerWide]}>
+  const content = (
+      <View style={[styles.inner, isWide && styles.innerWide, isPublic && styles.innerPublic]}>
         {/* Brand */}
         <View style={styles.brandWrap}>
           <Image
@@ -94,8 +97,8 @@ export default function Hairplant() {
           <Text style={styles.partner}>OFFICIEL PL SHOWET-PARTNER</Text>
         </View>
 
-        {/* Hero — vote */}
-        <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={() => openHref(LINKS.vote)} accessibilityRole="button">
+        {/* Hero — vote. Members-only: public visitors are sent to log in. */}
+        <Pressable style={[styles.hero, isWide && styles.heroWide]} onPress={isPublic ? goToAuth : () => openHref(LINKS.vote)} accessibilityRole="button">
           <Image source={imageSource(IMG.hero)} style={styles.heroImg} resizeMode="cover" />
           <LinearGradient
             colors={["rgba(31,54,51,0.28)", "rgba(22,41,41,0.44)", "rgba(13,24,25,0.58)"]}
@@ -115,12 +118,13 @@ export default function Hairplant() {
               VIND EN MYSTERY BOX!
             </Text>
             <View style={styles.heroCta}>
-              <Text style={styles.heroCtaText}>STEM NU</Text>
+              <Text style={styles.heroCtaText}>{isPublic ? "LOG IND FOR AT STEMME" : "STEM NU"}</Text>
             </View>
+            {isPublic && <Text style={styles.lockNote}>🔒 Kun for medlemmer</Text>}
           </View>
         </Pressable>
 
-        {/* Book a time (cream) */}
+        {/* Book a time (cream) — OPEN to everyone, logged in or not. */}
         <View style={styles.bookWrap}>
           <Pressable style={styles.book} onPress={() => openHref(LINKS.book)} accessibilityRole="button">
             <View style={[styles.bookIcon, isWide && styles.bookIconWide]}>
@@ -157,9 +161,9 @@ export default function Hairplant() {
           </View>
         </Pressable>
 
-        {/* Two tiles */}
+        {/* Two tiles. KÅRINGER is members-only; OM HAIRPLANT (video) is open. */}
         <View style={styles.tiles}>
-          <Pressable style={styles.tile} onPress={() => openHref(LINKS.karinger)} accessibilityRole="button">
+          <Pressable style={styles.tile} onPress={isPublic ? goToAuth : () => openHref(LINKS.karinger)} accessibilityRole="button">
             <Image source={imageSource(IMG.karinger)} style={styles.tileImg} resizeMode="cover" />
             <LinearGradient colors={["rgba(26,47,46,0.4)", "rgba(16,30,31,0.68)"]} style={styles.tileScrim} />
             <Text style={[styles.tileLabel, isWide && styles.tileLabelWide]}>KÅRINGER</Text>
@@ -171,7 +175,17 @@ export default function Hairplant() {
           </Pressable>
         </View>
       </View>
-    </ScrollView>
+  );
+
+  return (
+    <>
+    {isPublic ? (
+      content
+    ) : (
+      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
+        {content}
+      </ScrollView>
+    )}
 
     <Modal visible={offerOpen} transparent animationType="fade" onRequestClose={() => setOfferOpen(false)}>
       <Pressable style={styles.modalBackdrop} onPress={() => setOfferOpen(false)}>
@@ -204,6 +218,26 @@ export default function Hairplant() {
   );
 }
 
+// /hairplant is a shared route (public + members). Signed-out visitors get the
+// public marketing chrome (PageShell) and the "log in to vote" state; members
+// get the full page. The vote subroute stays login-gated.
+export default function HairplantRoute() {
+  const isSignedIn = useSelector(userSelectors.selectIsSignedIn);
+  const onboarded = useSelector(userSelectors.selectDidCompleteOnboarding);
+  const canPlay = isSignedIn && onboarded;
+
+  if (canPlay) return <HairplantPage />;
+
+  return (
+    <PageShell
+      metaTitle="Hairplant — officiel PL Showet-partner"
+      metaDescription="Book en gratis og uforpligtende hårtransplantations-konsultation hos Hairplant, og få en fodboldtrøje til op til 2000 kr. som medlem af PL Showet."
+    >
+      <HairplantPage isPublic />
+    </PageShell>
+  );
+}
+
 const DARK = "#0E0A16";
 const GOLD = "#DADC9D";
 const SLATE = "#1E3233";
@@ -218,6 +252,9 @@ const styles = StyleSheet.create({
   pageContent: { flexGrow: 1, paddingBottom: 96 },
   inner: { paddingHorizontal: 16, paddingTop: 20, gap: 20 },
   innerWide: { maxWidth: 720, width: "100%", alignSelf: "center", paddingHorizontal: 24, paddingTop: 28, gap: 24 },
+  // Public (oplev-hairplant) renders inside PageShell's own scroll.
+  innerPublic: { paddingBottom: 56 },
+  lockNote: { fontFamily: "InterSemiBold", fontSize: 12, letterSpacing: 0.4, color: CLOUD, textTransform: "uppercase", marginTop: 2 },
 
   // Brand
   brandWrap: { alignItems: "center", gap: 6, paddingVertical: 8 },
