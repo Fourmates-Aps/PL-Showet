@@ -120,6 +120,11 @@ const Layout = () => {
               auth flow is a full-bleed branded page (no gray modal scrim). */}
           <Stack.Screen name="auth" options={{ presentation: isWeb ? "card" : "modal" }} />
         </Stack.Protected>
+        {/* Shared: /hairplant is public (enter without login) AND available to
+            members — so it lives outside both auth guards. The page itself shows
+            the public "log in to vote" state when signed out and the full page
+            when signed in; the vote subroute stays under (protected). */}
+        <Stack.Screen name="hairplant" options={{ headerShown: false }} />
         <Stack.Screen name="+not-found" />
         {/* <Stack.Screen name="(tabs)" options={{ headerShown: false }} /> */}
         {/* <Stack.Screen name="podcast" options={{ presentation: "modal", headerShown: false }} /> */}
