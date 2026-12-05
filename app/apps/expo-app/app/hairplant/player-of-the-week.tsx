@@ -78,6 +78,56 @@ const PlayerCard = ({
   );
 };
 
+// Top-3 podium. Winner is the big card; 2nd and 3rd sit smaller in a row below.
+// No player photos (brand rule) — club gradient + jersey number, as the grid uses.
+const RANK_COLORS: Record<number, string> = { 1: "#DADC9D", 2: "#C9CDD6", 3: "#CD9B6A" };
+
+const PodiumCard = ({ player, rank, total, big }: { player: PlayerVoteStat; rank: number; total: number; big?: boolean }) => {
+  const club = getClub(player.club as ClubName);
+  const gradient = (club.colors.background ?? [SLATE, INK]) as [string, string, ...string[]];
+  const votes = Number(player.votes ?? 0);
+  const share = total > 0 ? Math.round((votes / total) * 100) : 0;
+  const accent = RANK_COLORS[rank] ?? GOLD;
+  return (
+    <View style={[styles.podCard, big ? styles.podCardBig : styles.podCardSmall, { borderColor: accent }]}>
+      <View style={[styles.podRank, { backgroundColor: accent }]}>
+        <Text style={styles.podRankText}>{rank}</Text>
+      </View>
+      <View style={[styles.podBadge, big && styles.podBadgeBig]}>
+        <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFillObject} />
+        <Text style={[styles.podBadgeNum, big && styles.podBadgeNumBig, { color: club.colors.foreground }]}>{player.jersey_number ?? "–"}</Text>
+      </View>
+      <Text style={[styles.podName, big && styles.podNameBig]} numberOfLines={1}>
+        {player.name}
+      </Text>
+      <Text style={styles.podClub} numberOfLines={1}>
+        {player.club}
+        {player.position ? ` · ${player.position}` : ""}
+      </Text>
+      <Text style={[styles.podVotes, { color: accent }]}>
+        {votes} {votes === 1 ? "stemme" : "stemmer"} · {share}%
+      </Text>
+    </View>
+  );
+};
+
+const Podium = ({ top3, total, open }: { top3: PlayerVoteStat[]; total: number; open: boolean }) => {
+  if (top3.length === 0 || total <= 0) return null;
+  const [first, second, third] = top3;
+  return (
+    <View style={styles.podium}>
+      <Text style={styles.podiumTitle}>{open ? "🏆 Fører lige nu" : "🏆 Top 3"}</Text>
+      <PodiumCard player={first} rank={1} total={total} big />
+      {(second || third) && (
+        <View style={styles.podRow}>
+          {second ? <PodiumCard player={second} rank={2} total={total} /> : <View style={styles.podCardSmall} />}
+          {third ? <PodiumCard player={third} rank={3} total={total} /> : <View style={styles.podCardSmall} />}
+        </View>
+      )}
+    </View>
+  );
+};
+
 export default function PlayerVote() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= DESKTOP;
@@ -134,6 +184,16 @@ export default function PlayerVote() {
     );
   }, [players, club, position, search]);
 
+  // Top 3 by votes (ties → higher first, then name). Ignores the search/club
+  // filters: the podium always reflects the real leaders, not the filtered view.
+  const top3 = useMemo(
+    () =>
+      [...players]
+        .sort((a, b) => Number(b.votes ?? 0) - Number(a.votes ?? 0) || a.name.localeCompare(b.name))
+        .slice(0, 3),
+    [players],
+  );
+
   // All hooks have run above — safe to bail out here. Signed-out visitors who
   // reach the vote page are sent to log in.
   if (!canVote) return <Redirect href="/auth" />;
@@ -157,12 +217,15 @@ export default function PlayerVote() {
       >
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
           <Text style={styles.kicker}>UGENS SPILLER</Text>
-          <Text style={styles.title}>Stem på ugens spiller</Text>
+          <Text style={styles.title}>{total > 0 ? "Rundens resultat" : "Stem på ugens spiller"}</Text>
+          <Podium top3={top3} total={total} open={false} />
           <View style={styles.closedCard}>
             <Text style={styles.closedBadge}>LUKKET</Text>
             <Text style={styles.closedTitle}>Afstemningen er lukket</Text>
             <Text style={styles.closedBody}>
-              Afstemningen for denne runde er afsluttet, og du kan ikke stemme lige nu. Kom tilbage, når næste runde åbner.
+              {total > 0
+                ? "Afstemningen for denne runde er afsluttet. Her er top 3 — kom tilbage, når næste runde åbner."
+                : "Afstemningen for denne runde er afsluttet, og du kan ikke stemme lige nu. Kom tilbage, når næste runde åbner."}
             </Text>
           </View>
         </View>
@@ -178,6 +241,8 @@ export default function PlayerVote() {
         {open ? "Vælg spilleren der imponerede mest i ugens runde." : "Afstemningen er lukket — se resultatet herunder."}
       </Text>
       {countdown ? <Text style={styles.countdown}>⏳ {countdown}</Text> : null}
+
+      <Podium top3={top3} total={total} open={open} />
 
       {players.length > 0 && (
         <View style={styles.filters}>
@@ -259,6 +324,41 @@ const styles = StyleSheet.create({
   title: { fontFamily: "Anton", fontSize: 26, color: CLOUD, letterSpacing: 0.3 },
   sub: { fontFamily: "Inter", fontSize: 13.5, lineHeight: 20, color: MUTED },
   countdown: { fontFamily: "InterSemiBold", fontSize: 13, color: GOLD, marginTop: 4 },
+
+  // Top 3 podium
+  podium: { gap: 10, marginTop: 16 },
+  podiumTitle: { fontFamily: "Anton", fontSize: 18, color: GOLD, letterSpacing: 0.5 },
+  podRow: { flexDirection: "row", gap: 10 },
+  podCard: {
+    backgroundColor: SLATE,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    alignItems: "center",
+    gap: 5,
+    overflow: "hidden",
+  },
+  podCardBig: { paddingVertical: 20 },
+  podCardSmall: { flex: 1, paddingVertical: 14 },
+  podRank: {
+    position: "absolute",
+    top: 10,
+    left: 10,
+    width: 24,
+    height: 24,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  podRankText: { fontFamily: "Anton", fontSize: 13, color: INK },
+  podBadge: { width: 52, height: 52, borderRadius: 999, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  podBadgeBig: { width: 74, height: 74 },
+  podBadgeNum: { fontFamily: "Anton", fontSize: 20 },
+  podBadgeNumBig: { fontSize: 32 },
+  podName: { fontFamily: "InterSemiBold", fontSize: 14, color: CLOUD, textAlign: "center" },
+  podNameBig: { fontFamily: "Anton", fontSize: 21, letterSpacing: 0.3, color: CLOUD },
+  podClub: { fontFamily: "Inter", fontSize: 11.5, color: MUTED, textAlign: "center" },
+  podVotes: { fontFamily: "InterSemiBold", fontSize: 12.5, marginTop: 1 },
 
   filters: { gap: 10, marginTop: 14, marginBottom: 2 },
   search: {

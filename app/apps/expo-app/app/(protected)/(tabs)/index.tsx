@@ -44,10 +44,10 @@ const FEATURES: Feature[] = [
   { key: "rabatter", label: "Rabatter", img: "/images/app/become-member-3.jpg", href: "/rabatkoder" },
 ];
 
-const FeatureTile = ({ feature }: { feature: Feature }) => {
+const FeatureTile = ({ feature, size }: { feature: Feature; size: { width: number; height: number } }) => {
   const soon = !feature.href;
   return (
-    <Pressable style={[styles.tile, soon && styles.tileSoon]} disabled={soon} onPress={() => openHref(feature.href)} accessibilityRole="button">
+    <Pressable style={[styles.tile, { width: size.width, height: size.height }, soon && styles.tileSoon]} disabled={soon} onPress={() => openHref(feature.href)} accessibilityRole="button">
       <Image source={imageSource(feature.img)} style={styles.tileImg} resizeMode="cover" />
       <LinearGradient colors={["rgba(10,7,16,0.12)", "rgba(10,7,16,0.5)", "rgba(10,7,16,0.12)"]} locations={[0, 0.5, 1]} style={styles.tileScrim} />
       <View style={styles.tileFoot}>
@@ -102,6 +102,13 @@ const CountdownBar = ({ target, title, onClose }: { target: number; title: strin
 export default function Home() {
   const { width } = useWindowDimensions();
   const isWide = width >= 700;
+
+  // Explicit 2-col tile sizing from the measured width. Must match `inner`'s
+  // paddingHorizontal (20, or 40 when wide → maxWidth 1100) and `grid`'s 12 gap.
+  const gridPad = isWide ? 40 : 20;
+  const gridWidth = Math.min(width, isWide ? 1100 : width) - gridPad * 2;
+  const tileW = Math.floor((gridWidth - 12) / 2);
+  const tileSize = { width: tileW, height: Math.floor(tileW / 1.05) };
 
   const { data: profile, isLoading } = useUserProfile();
   const { data: round } = useFixturesLatestRound();
@@ -193,7 +200,7 @@ export default function Home() {
           <View style={styles.section}>
             <View style={styles.grid}>
               {FEATURES.map((f) => (
-                <FeatureTile key={f.key} feature={f} />
+                <FeatureTile key={f.key} feature={f} size={tileSize} />
               ))}
             </View>
           </View>
@@ -316,10 +323,10 @@ const styles = StyleSheet.create({
   section: { gap: 4 },
   grid: { flexDirection: "row", flexWrap: "wrap", alignContent: "flex-start", gap: 12 },
   tile: {
-    // width (not flexBasis+flexGrow): flexGrow on wrapped items with aspectRatio
-    // makes Yoga over-measure the grid's height on native → a phantom gap below it.
-    width: "48%",
-    aspectRatio: 1.05,
+    // width + height are set inline from measured screen width (see Home). No
+    // percentage width and NO aspectRatio here: aspectRatio on wrapped flex items
+    // makes Yoga over-measure the grid's height on native → a phantom gap below
+    // the grid. Explicit pixel sizes give the grid a deterministic height.
     borderRadius: 16,
     overflow: "hidden",
     backgroundColor: SLATE,
