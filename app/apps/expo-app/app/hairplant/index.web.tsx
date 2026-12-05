@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { IconArrowDown } from "@tabler/icons-react-native";
 import { webAsset } from "@/utils/webAsset";
 import { OmVideo } from "@/components/hairplant/OmVideo";
+import { BackButton } from "@/components/BackButton";
 import { PageShell } from "@/components/landing/PageShell";
 import { useSelector } from "@/redux";
 import { userSelectors } from "@/redux/user.slice";
@@ -155,6 +156,9 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
 
   return (
     <>
+    {/* Signed-in page has no app chrome here — give it a back arrow. The public
+        page uses PageShell's NavBar instead. */}
+    {!isPublic && <BackButton />}
     {isPublic ? (
       content
     ) : (

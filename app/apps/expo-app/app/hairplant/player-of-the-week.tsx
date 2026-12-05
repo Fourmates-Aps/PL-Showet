@@ -8,6 +8,7 @@ import { useSelector } from "@/redux";
 import { userSelectors } from "@/redux/user.slice";
 import { useActivePlayerVoteRound, useCastPlayerVote, useRoundPlayerVote } from "@/api/fixtures";
 import { BrandedLoader } from "@/components/BrandedLoader";
+import { BackButton } from "@/components/BackButton";
 import { getClub } from "@/utils/getClub";
 import { ClubName } from "@/types/club";
 import { PlayerVoteStat } from "@/types/Fixtures";
@@ -210,6 +211,8 @@ export default function PlayerVote() {
   // clear nobody can vote right now.
   if (roundId && !open) {
     return (
+      <>
+      <BackButton />
       <ScrollView
         style={styles.page}
         contentContainerStyle={[styles.content, isDesktop && styles.contentDesktop]}
@@ -230,6 +233,7 @@ export default function PlayerVote() {
           </View>
         </View>
       </ScrollView>
+      </>
     );
   }
 
@@ -285,6 +289,8 @@ export default function PlayerVote() {
   );
 
   return (
+    <>
+    <BackButton />
     <FlatList
       key={`cols-${columns}`}
       style={styles.page}
@@ -299,6 +305,7 @@ export default function PlayerVote() {
         <PlayerCard player={item} total={total} open={open} columns={columns} onVote={() => open && cast.mutate({ playerId: item.player_id })} />
       )}
     />
+    </>
   );
 }
 

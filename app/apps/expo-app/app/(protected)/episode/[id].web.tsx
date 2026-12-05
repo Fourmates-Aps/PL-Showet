@@ -3,7 +3,7 @@ import { useEffect, useMemo } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconArrowLeft } from "@tabler/icons-react-native";
-import { Link, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useContent } from "@/api/content";
 import { Collection, Episode, TimelineContent } from "@/types/Content";
 import { useMediaPlayer } from "@/components/mediaPlayer/useMediaPlayer";
@@ -98,13 +98,13 @@ export default function EpisodePage() {
   );
 }
 
+// Go back to wherever the user came from (history), not always /podcasts;
+// fall back to /podcasts when there's no history (e.g. deep link / fresh tab).
 const BackLink = () => (
-  <Link href="/podcasts" asChild>
-    <Pressable style={styles.back}>
-      <IconArrowLeft size={18} color={GRAY} />
-      <Text style={styles.backText}>Tilbage til Podcasts</Text>
-    </Pressable>
-  </Link>
+  <Pressable style={styles.back} onPress={() => (router.canGoBack() ? router.back() : router.push("/podcasts"))}>
+    <IconArrowLeft size={18} color={GRAY} />
+    <Text style={styles.backText}>Tilbage</Text>
+  </Pressable>
 );
 
 const styles = StyleSheet.create({
