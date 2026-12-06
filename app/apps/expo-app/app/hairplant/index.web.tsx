@@ -129,11 +129,13 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
         {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg. Whole card opens the info modal. */}
         <Pressable style={styles.offer} onPress={() => setOfferOpen(true)} accessibilityRole="button" accessibilityLabel="Se mere om tilbuddet">
           <View style={styles.offerBg} />
-          <View style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}>
-            {/* contain: show the WHOLE before/after (both heads); cover was cropping
-                to the before-shot's grey wall → looked blank. */}
-            <Image source={{ uri: webAsset(OFFER_PHOTO) }} style={styles.slideImg} resizeMode="contain" />
-          </View>
+          {/* Image IS the sized box (no nested absolute-fill wrapper). contain shows
+              the WHOLE before/after; cover was cropping to the grey wall → blank. */}
+          <Image
+            source={{ uri: webAsset(OFFER_PHOTO) }}
+            style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}
+            resizeMode="contain"
+          />
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
             <Text style={styles.offerSub}>
