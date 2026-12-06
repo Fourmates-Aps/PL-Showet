@@ -88,6 +88,8 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
 
   const content = (
       <View style={[styles.inner, isWide && styles.innerWide, isPublic && styles.innerPublic]}>
+        {/* In-flow back (signed-in only; public page uses PageShell's NavBar). */}
+        {!isPublic && <BackButton inline />}
         {/* Brand */}
         <View style={styles.brandWrap}>
           <Image
@@ -180,9 +182,6 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
 
   return (
     <>
-    {/* Signed-in page has no app chrome here — give it a back arrow. The public
-        page uses PageShell's NavBar instead. */}
-    {!isPublic && <BackButton />}
     {isPublic ? (
       content
     ) : (
@@ -332,8 +331,10 @@ const styles = StyleSheet.create({
   // Slideshow box stretches to the text-block height; the image absolute-fills it.
   // Fixed aspect ≈ the before/after image (1000×870) so cover shows the FULL pair.
   // A stretched-tall box cropped to the white center of the side-by-side image.
-  offerPhoto: { width: 128, aspectRatio: 1.15, alignSelf: "center", borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
-  offerPhotoWide: { width: 150, borderRadius: 14 },
+  // Explicit height (not aspectRatio) so the before/after box never collapses to
+  // 0 height. Box ratio ≈ the image's (1000×870), so cover shows the full pair.
+  offerPhoto: { width: 128, height: 112, alignSelf: "center", borderRadius: 12, overflow: "hidden", backgroundColor: "#0E0A16" },
+  offerPhotoWide: { width: 150, height: 130, borderRadius: 14 },
   slideImg: { ...StyleSheet.absoluteFillObject },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase", ...antonLineBox(24, 28) },

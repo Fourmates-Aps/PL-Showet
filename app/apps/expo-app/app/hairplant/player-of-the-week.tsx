@@ -211,14 +211,13 @@ export default function PlayerVote() {
   // clear nobody can vote right now.
   if (roundId && !open) {
     return (
-      <>
-      <BackButton />
       <ScrollView
         style={styles.page}
         contentContainerStyle={[styles.content, isDesktop && styles.contentDesktop]}
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
+          <BackButton inline />
           <Text style={styles.kicker}>UGENS SPILLER</Text>
           <Text style={styles.title}>{total > 0 ? "Rundens resultat" : "Stem på ugens spiller"}</Text>
           <Podium top3={top3} total={total} open={false} />
@@ -233,12 +232,12 @@ export default function PlayerVote() {
           </View>
         </View>
       </ScrollView>
-      </>
     );
   }
 
   const header = (
     <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
+      <BackButton inline />
       <Text style={styles.kicker}>UGENS SPILLER</Text>
       <Text style={styles.title}>Stem på ugens spiller</Text>
       <Text style={styles.sub}>
@@ -289,8 +288,6 @@ export default function PlayerVote() {
   );
 
   return (
-    <>
-    <BackButton />
     <FlatList
       key={`cols-${columns}`}
       style={styles.page}
@@ -305,7 +302,6 @@ export default function PlayerVote() {
         <PlayerCard player={item} total={total} open={open} columns={columns} onVote={() => open && cast.mutate({ playerId: item.player_id })} />
       )}
     />
-    </>
   );
 }
 

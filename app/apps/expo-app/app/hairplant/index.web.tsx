@@ -82,6 +82,8 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
 
   const content = (
       <View style={[styles.inner, isWide && styles.innerWide, isPublic && styles.innerPublic]}>
+        {/* In-flow back (signed-in only; public page uses PageShell's NavBar). */}
+        {!isPublic && <BackButton inline />}
         {/* Brand */}
         <View style={styles.brandWrap}>
           <Image
@@ -156,9 +158,6 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
 
   return (
     <>
-    {/* Signed-in page has no app chrome here — give it a back arrow. The public
-        page uses PageShell's NavBar instead. */}
-    {!isPublic && <BackButton />}
     {isPublic ? (
       content
     ) : (
@@ -331,15 +330,19 @@ const styles = StyleSheet.create({
   // Slideshow box stretches to the text-block height; the image absolute-fills it.
   // Fixed aspect ≈ the before/after image so cover shows the FULL pair (a
   // stretched-tall box crops to the white center of the side-by-side image).
+  // Explicit height (not aspectRatio): RN-Web fails to derive a height from
+  // aspectRatio inside this flex row → 0-height box → the before/after image
+  // vanished on mobile. Fixed box ≈ the image ratio (1000×870) so cover shows
+  // the full pair.
   offerPhoto: {
     width: 128,
-    aspectRatio: 1.15,
+    height: 112,
     alignSelf: "center",
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#0E0A16",
   },
-  offerPhotoWide: { width: 164, borderRadius: 14 },
+  offerPhotoWide: { width: 164, height: 143, borderRadius: 14 },
   slideImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },
