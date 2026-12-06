@@ -154,7 +154,9 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
             style={styles.offerBgImg}
           />
           <View style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}>
-            <Image source={imageSource(OFFER_PHOTO)} style={styles.slideImg} resizeMode="cover" />
+            {/* contain: show the WHOLE before/after (both heads); cover was cropping
+                to the before-shot's grey wall → looked blank. */}
+            <Image source={imageSource(OFFER_PHOTO)} style={styles.slideImg} resizeMode="contain" />
           </View>
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
