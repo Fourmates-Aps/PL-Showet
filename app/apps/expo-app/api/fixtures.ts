@@ -11,6 +11,7 @@ import {
   PlayerVoteWinner,
 } from "@/types/Fixtures";
 import { canSubmitGuess } from "@/utils/didMatchStart";
+import { pickPlayerVoteRound, type ActiveVoteRound } from "@/utils/pickPlayerVoteRound";
 import { InfiniteData, QueryKey, useInfiniteQuery, UseInfiniteQueryResult, useMutation, useQuery } from "@tanstack/react-query";
 import { Tables } from "auth/supabase/database.types";
 import { FixturesMatchState } from "auth/types";
@@ -963,28 +964,27 @@ export const useActivePlayerVoteRound = () =>
     // Re-evaluate the open/closed window on its own (no server round-trip needed
     // to flip to closed once closes_at passes).
     refetchInterval: 60 * 1000,
-    queryFn: async (): Promise<{ roundId: string; open: boolean; closesAt: string | null } | null> => {
-      const { data: rows } = await supabase.from("fixtures_round_players").select("round_id").throwOnError();
-      const roundIds = Array.from(new Set((rows ?? []).map((r) => r.round_id)));
-      if (roundIds.length === 0) return null;
-
+    queryFn: async (): Promise<ActiveVoteRound | null> => {
+      // Ask for the rounds directly, with a candidate COUNT per round. Never scan
+      // every fixtures_round_players row: PostgREST caps responses at 1000 rows
+      // and each round has ~590 candidates, so from the third voted round on the
+      // open round fell past the cap and the app showed the previous one as closed.
       const { data: rounds } = await supabase
         .from("fixtures_rounds")
-        .select("id, player_vote_open, player_vote_closes_at")
-        .in("id", roundIds)
-        .order("number", { ascending: false })
+        .select("id, player_vote_open, player_vote_closes_at, fixtures_round_players(count)")
+        .or("player_vote_open.eq.true,player_vote_closes_at.not.is.null")
+        .order("player_vote_closes_at", { ascending: false, nullsFirst: false })
+        .limit(20)
         .throwOnError();
 
-      const list = rounds ?? [];
-      const isOpen = (r: { player_vote_open: boolean; player_vote_closes_at: string | null }) =>
-        r.player_vote_open && (!r.player_vote_closes_at || new Date(r.player_vote_closes_at).getTime() > Date.now());
-
-      // Prefer the round whose vote is currently open; otherwise the most recent
-      // round with candidates (to show the last result once closed).
-      const round = list.find(isOpen) ?? list[0];
-      if (!round) return null;
-
-      return { roundId: round.id, open: isOpen(round), closesAt: round.player_vote_closes_at };
+      return pickPlayerVoteRound(
+        (rounds ?? []).map((r) => ({
+          id: r.id,
+          player_vote_open: r.player_vote_open,
+          player_vote_closes_at: r.player_vote_closes_at,
+          candidates: (r.fixtures_round_players as unknown as { count: number }[] | null)?.[0]?.count ?? 0,
+        })),
+      );
     },
   });
 

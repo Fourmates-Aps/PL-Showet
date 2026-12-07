@@ -9,8 +9,8 @@
 -- Postgres reject the user's entire batch (the "can't send guesses" bug).
 -- ============================================================================
 
-create role authenticated nologin;
-create role service_role nologin bypassrls;
+do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role service_role nologin bypassrls; exception when duplicate_object then null; end $$;
 
 create schema auth;
 grant usage on schema auth to authenticated, service_role;
