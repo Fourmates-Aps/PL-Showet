@@ -9,6 +9,7 @@ import { userSelectors } from "@/redux/user.slice";
 import { useActivePlayerVoteRound, useCastPlayerVote, useRoundPlayerVote } from "@/api/fixtures";
 import { BrandedLoader } from "@/components/BrandedLoader";
 import { BackButton } from "@/components/BackButton";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getClub } from "@/utils/getClub";
 import { ClubName } from "@/types/club";
 import { PlayerVoteStat } from "@/types/Fixtures";
@@ -105,9 +106,8 @@ const PodiumCard = ({ player, rank, total, big }: { player: PlayerVoteStat; rank
         {player.club}
         {player.position ? ` · ${player.position}` : ""}
       </Text>
-      <Text style={[styles.podVotes, { color: accent }]}>
-        {votes} {votes === 1 ? "stemme" : "stemmer"} · {share}%
-      </Text>
+      {/* Share only — vote counts aren't shown publicly. */}
+      <Text style={[styles.podVotes, { color: accent }]}>{share}%</Text>
     </View>
   );
 };
@@ -133,6 +133,8 @@ export default function PlayerVote() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= DESKTOP;
   const columns = isDesktop ? 3 : 2;
+  // Shared route = no app top bar, so clear the status bar ourselves.
+  const insets = useSafeAreaInsets();
 
   // Voting is members-only. /hairplant is public, but this subroute asks
   // signed-out visitors to log in first. (Selectors are hooks — declared up here
@@ -213,7 +215,7 @@ export default function PlayerVote() {
     return (
       <ScrollView
         style={styles.page}
-        contentContainerStyle={[styles.content, isDesktop && styles.contentDesktop]}
+        contentContainerStyle={[styles.content, isDesktop && styles.contentDesktop, { paddingTop: insets.top }]}
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
@@ -296,7 +298,7 @@ export default function PlayerVote() {
       numColumns={columns}
       columnWrapperStyle={styles.column}
       ListHeaderComponent={header}
-      contentContainerStyle={[styles.content, isDesktop && styles.contentDesktop]}
+      contentContainerStyle={[styles.content, isDesktop && styles.contentDesktop, { paddingTop: insets.top }]}
       showsVerticalScrollIndicator={false}
       renderItem={({ item }) => (
         <PlayerCard player={item} total={total} open={open} columns={columns} onVote={() => open && cast.mutate({ playerId: item.player_id })} />
