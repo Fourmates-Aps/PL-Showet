@@ -5,7 +5,9 @@
   "main": "index.js",
   "scripts": {
     "make": "./make.sh",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "pnpm test:unit && pnpm test:functions",
+    "test:unit": "node --import tsx --test \"apps/expo-app/**/*.test.ts\" \"apps/admin/src/**/*.test.ts\"",
+    "test:functions": "cd apps/api/supabase/functions && deno test --allow-env --allow-read",
     "lint": "eslint .",
     "format": "prettier --write .",
     "common": "pnpm --filter common",
@@ -42,6 +44,7 @@
     "husky": "^9.1.7",
     "lint-staged": "^15.2.11",
     "prettier": "^3.6.2",
+    "tsx": "4.20.5",
     "typescript-eslint": "^8.44.0"
   },
   "pnpm": {

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native-unistyles";
 import { Stack, usePathname, useRouter, type Href } from "expo-router";
 import {
+  IconArrowLeft,
   IconBrain,
   IconCalendar,
   IconChevronDown,
@@ -200,6 +201,20 @@ export default function AppLayout() {
     <View style={styles.container}>
       {/* ── Top bar ─────────────────────────────────────── */}
       <View style={[styles.topbar, { paddingTop: insets.top, height: TOPBAR_HEIGHT + insets.top }]}>
+        {/* Back arrow whenever there's somewhere to go back to (Stack history).
+            Keeps the hamburger — the drawer is this app's main nav hub. pathname
+            is read above, so this re-evaluates on every navigation. */}
+        {router.canGoBack() && (
+          <Pressable
+            style={styles.hamburgerBtn}
+            onPress={() => router.back()}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Gå tilbage"
+          >
+            <IconArrowLeft size={22} color={CLOUD} />
+          </Pressable>
+        )}
         <Pressable
           style={styles.hamburgerBtn}
           onPress={() => setDrawerOpen(true)}

@@ -1,0 +1,101 @@
+# CI — runs on every push and every PR to main. A red check means don't ship.
+#
+#   edge-functions  Deno unit tests + type-check ratchet for Supabase functions
+#   database        RLS/trigger tests against a real Postgres 15
+#   app-and-admin   Unit tests (app + admin), admin type-check (must be clean),
+#                   app type-check ratchet
+#
+# Ratchets: the number after the label is today's known type-error backlog.
+# CI fails if it goes UP. When you fix some, lower the number here.
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app
+
+env:
+  NO_COLOR: "1"
+
+jobs:
+  edge-functions:
+    name: Edge functions (Deno)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.7.14
+      - name: Unit tests
+        working-directory: app/apps/api/supabase/functions
+        run: deno test --allow-env --allow-read
+      - name: Type-check ratchet
+        working-directory: app/apps/api/supabase/functions
+        run: >
+          ../../../../scripts/ci/typecheck-ratchet.sh "edge functions" 8
+          sh -c 'deno check $(for d in */; do [ -f "$d/index.ts" ] && echo "${d}index.ts"; done)'
+
+  database:
+    name: Database (RLS + triggers)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      # Each test gets its own fresh database (roles are shared, schemas aren't).
+      - name: Guesses never fail as a batch
+        run: |
+          createdb t_guesses
+          psql -d t_guesses -v ON_ERROR_STOP=1 \
+            -f supabase/tests/isolated/fixtures_submissions_batch.1_setup.sql \
+            -f supabase/migrations/20261207120000_skip_closed_match_submissions.sql \
+            -f supabase/tests/isolated/fixtures_submissions_batch.2_assert.sql
+      - name: App always sees the open Player-of-the-Week vote
+        run: |
+          createdb t_vote
+          psql -d t_vote -v ON_ERROR_STOP=1 \
+            -f supabase/tests/isolated/player_vote_current_round.1_setup.sql \
+            -f supabase/migrations/20261207130000_player_vote_current_round.sql \
+            -f supabase/tests/isolated/player_vote_current_round.2_assert.sql
+
+  app-and-admin:
+    name: App + admin (Node)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Unit tests
+        run: node --import tsx --test "apps/expo-app/**/*.test.ts" "apps/admin/src/**/*.test.ts"
+      - name: Admin type-check (must be clean)
+        run: scripts/ci/typecheck-ratchet.sh "admin" 0 pnpm --filter admin exec tsc --noEmit
+      - name: App type-check ratchet
+        run: scripts/ci/typecheck-ratchet.sh "expo-app" 4 pnpm --filter expo-app exec tsc --noEmit

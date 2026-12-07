@@ -30,11 +30,5 @@
     "semiColons": true,
     "singleQuote": false,
     "proseWrap": "preserve"
-  },
-  "permissions": {
-    "env": true,
-    "read": true,
-    "write": true,
-    "net": true
   }
 }

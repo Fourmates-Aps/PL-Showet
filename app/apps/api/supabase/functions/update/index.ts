@@ -23,7 +23,10 @@ Deno.serve(async (req) => {
       .limit(50) /* Sportmonks multi endpoint has a limit of 50 fixtures */
       .throwOnError();
 
-    if (rows.count === 0) {
+    // `count` is only populated when the query asks for it, so it was always null
+    // here — with no live matches the function went on to call Sportmonks with an
+    // empty id list and 500'd every minute ("Error: Fetching matches").
+    if (!rows.data?.length) {
       return res.success("No fixtures to update");
     }
 

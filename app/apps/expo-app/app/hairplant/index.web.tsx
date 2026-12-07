@@ -7,6 +7,7 @@ import { router } from "expo-router";
 import { IconArrowDown } from "@tabler/icons-react-native";
 import { webAsset } from "@/utils/webAsset";
 import { OmVideo } from "@/components/hairplant/OmVideo";
+import { BackButton } from "@/components/BackButton";
 import { PageShell } from "@/components/landing/PageShell";
 import { useSelector } from "@/redux";
 import { userSelectors } from "@/redux/user.slice";
@@ -81,6 +82,8 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
 
   const content = (
       <View style={[styles.inner, isWide && styles.innerWide, isPublic && styles.innerPublic]}>
+        {/* In-flow back (signed-in only; public page uses PageShell's NavBar). */}
+        {!isPublic && <BackButton inline />}
         {/* Brand */}
         <View style={styles.brandWrap}>
           <Image
@@ -126,9 +129,13 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
         {/* Jersey offer (forest) — classic PL jerseys blended into the teal bg. Whole card opens the info modal. */}
         <Pressable style={styles.offer} onPress={() => setOfferOpen(true)} accessibilityRole="button" accessibilityLabel="Se mere om tilbuddet">
           <View style={styles.offerBg} />
-          <View style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}>
-            <Image source={{ uri: webAsset(OFFER_PHOTO) }} style={styles.slideImg} resizeMode="cover" />
-          </View>
+          {/* Image IS the sized box (no nested absolute-fill wrapper). contain shows
+              the WHOLE before/after; cover was cropping to the grey wall → blank. */}
+          <Image
+            source={{ uri: webAsset(OFFER_PHOTO) }}
+            style={[styles.offerPhoto, isWide && styles.offerPhotoWide]}
+            resizeMode="contain"
+          />
           <View style={styles.offerBody}>
             <Text style={[styles.offerTitle, isWide && styles.offerTitleWide]}>{"VI GI'R EN FODBOLDTRØJE"}</Text>
             <Text style={styles.offerSub}>
@@ -327,15 +334,19 @@ const styles = StyleSheet.create({
   // Slideshow box stretches to the text-block height; the image absolute-fills it.
   // Fixed aspect ≈ the before/after image so cover shows the FULL pair (a
   // stretched-tall box crops to the white center of the side-by-side image).
+  // Explicit height (not aspectRatio): RN-Web fails to derive a height from
+  // aspectRatio inside this flex row → 0-height box → the before/after image
+  // vanished on mobile. Fixed box ≈ the image ratio (1000×870) so cover shows
+  // the full pair.
   offerPhoto: {
     width: 128,
-    aspectRatio: 1.15,
+    height: 112,
     alignSelf: "center",
     borderRadius: 12,
     overflow: "hidden",
     backgroundColor: "#0E0A16",
   },
-  offerPhotoWide: { width: 164, borderRadius: 14 },
+  offerPhotoWide: { width: 164, height: 143, borderRadius: 14 },
   slideImg: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
   offerBody: { flex: 1, gap: 6 },
   offerTitle: { fontFamily: "Anton", fontSize: 24, lineHeight: 28, letterSpacing: 0.3, color: GOLD, textTransform: "uppercase" },

@@ -4,6 +4,7 @@ import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { Avatar } from "@/components/Avatar";
 import { Slot, usePathname, useRouter } from "expo-router";
 import {
+  IconArrowLeft,
   IconBrain,
   IconCalendar,
   IconChevronDown,
@@ -125,6 +126,11 @@ export default function TabLayoutWeb() {
     <View style={[styles.container, !isDesktop && styles.containerMobile]}>
       {!isDesktop && (
         <View style={styles.topbar}>
+          {router.canGoBack() && (
+            <Pressable style={styles.hamburgerBtn} onPress={() => router.back()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Gå tilbage">
+              <IconArrowLeft size={22} color={CLOUD} />
+            </Pressable>
+          )}
           <Pressable style={styles.hamburgerBtn} onPress={() => setDrawerOpen(true)} hitSlop={8}>
             <IconMenu2 size={22} color={CLOUD} />
           </Pressable>

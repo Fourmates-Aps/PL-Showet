@@ -25,6 +25,14 @@ Deno.serve(async (req) => {
     const season = await getActiveSeason(tournament);
     const latestRound = await getLatestRound(season);
 
+    // Self-heal: a round that was created but never published is invisible in
+    // the app, so nobody can guess and no Player-of-the-Week vote follows.
+    // (There is no "unpublish" in the admin, so a hidden latest round is always
+    // a miss, never intent.)
+    if (latestRound && !latestRound.published && (latestRound.matches?.length ?? 0) > 0) {
+      await publishRound(latestRound.id);
+    }
+
     const nextRound = await getNextRound({ latestRound, tournament, season });
 
     if (!nextRound) {
@@ -48,13 +56,26 @@ Deno.serve(async (req) => {
       .upsert(fixtures)
       .throwOnError();
 
+    // Publish straight away so the round is visible and guessable without an
+    // admin. The UPDATE fires trigger_fixtures_new_round_notification → the
+    // usual "new round" push, still gated by the admin's fixtures toggle.
+    await publishRound(roundWithStartingDate.id);
+
     await sendFixturesRoundSummaryNotifications(latestRound);
 
-    return res.success("Fixtures created");
+    return res.success("Fixtures created and published");
   } catch (e) {
     return res.error(e);
   }
 });
+
+const publishRound = async (roundId: string) => {
+  await supabaseAdmin
+    .from("fixtures_rounds")
+    .update({ published: true })
+    .eq("id", roundId)
+    .throwOnError();
+};
 
 /* To invoke locally:
 

@@ -7,7 +7,7 @@ import { userActions, userSelectors } from "@/redux/user.slice";
 import { ClubName, resolveClubCode } from "@/types/club";
 import { getClub } from "@/utils/getClub";
 import { FixturesMatch } from "@/types/Fixtures";
-import { didMatchStart as checkDidMatchStart } from "@/utils/didMatchStart";
+import { canSubmitGuess } from "@/utils/didMatchStart";
 import { didRoundStart } from "@/utils/didRoundStart";
 import { isWeb } from "@/utils/isIOS";
 import { Direction, setFixturesFocus, setFixturesFocusWeb } from "@/utils/setFixturesFocus";
@@ -39,9 +39,10 @@ export const Team = ({ location, children, match, index, guess, userId }: TeamPr
   const userProfileId = useUserProfileId();
   const isOwnProfile = userProfileId === userId;
   const [isFocused, setIsFocused] = useState(false);
-  const didMatchStart = checkDidMatchStart(match);
-  const isHighlighted = (guess === null || guess === undefined) && index === 0 && !isFocused && isHome && !didMatchStart && isOwnProfile;
-  const shouldDisplayGuessContainer = !didMatchStart || guess !== null;
+  // Locked for guessing: started, kickoff passed (state can lag), or postponed/TBA.
+  const isLocked = !canSubmitGuess(match);
+  const isHighlighted = (guess === null || guess === undefined) && index === 0 && !isFocused && isHome && !isLocked && isOwnProfile;
+  const shouldDisplayGuessContainer = !isLocked || guess !== null;
   const didDisplayDeleteToast = useSelector(userSelectors.selectDidDisplayDeleteToast);
   const { data: round } = useFixturesLatestRound();
 
@@ -170,7 +171,7 @@ export const Team = ({ location, children, match, index, guess, userId }: TeamPr
       return;
     }
 
-    if (didMatchStart) {
+    if (isLocked) {
       return;
     }
 
@@ -179,7 +180,7 @@ export const Team = ({ location, children, match, index, guess, userId }: TeamPr
   };
 
   const handleFocus = async () => {
-    if (didMatchStart) {
+    if (isLocked) {
       return;
     }
 
@@ -192,7 +193,7 @@ export const Team = ({ location, children, match, index, guess, userId }: TeamPr
 
   return (
     <>
-      {!didMatchStart && (
+      {!isLocked && (
         <TextInput
           ref={inputRef}
           value=""

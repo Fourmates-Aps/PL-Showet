@@ -10,12 +10,20 @@ import { incrementDateByDays } from "./incrementDateByDays.ts";
 import { incrementDateBySeconds } from "./incrementDateBySeconds.ts";
 import { isBetween } from "./isBetween.ts";
 import { didMatchFinish } from "./didMatchFinish.ts";
+import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
+import { selectNextRoundMatches } from "./selectNextRoundMatches.ts";
 
 /* Number of days to extend the date range if no matches are found */
 const DEFAULT_ROUND_INTERVAL = 7;
 
 /* Number of times to extend the date range if no matches are found (including the initial round) */
 const MAX_DEPTH = 3;
+
+/* How far ahead to look for the next matchweek — covers an international break. */
+const MATCHWEEK_LOOKAHEAD_DAYS = 21;
+
+/* Smallest matchweek worth creating: a round with a postponed game or two still qualifies. */
+const MIN_MATCHWEEK_SIZE = 4;
 
 interface GetNextRoundProps {
   latestRound: LatestRound;
@@ -44,6 +52,31 @@ export const getNextRound = async ({ latestRound, season, tournament }: GetNextR
 
   if (!didMatchFinish(latestMatch)) {
     return;
+  }
+
+  // Preferred path: take the next whole matchweek by Sportmonks round_id. Only
+  // falls through to the date-window heuristic below when Sportmonks sends no
+  // round info at all.
+  if (depth === 1) {
+    const matchweek = await getNextMatchweek({ season, currentDate, minMatchesPerRound });
+
+    if (matchweek === "wait") return;
+
+    if (matchweek) {
+      const lastKickoff = new Date(matchweek[matchweek.length - 1].starting_at_timestamp * 1000);
+      const endsAt = Math.max(incrementDateByDays(currentDate, interval).getTime(), incrementDateByDays(lastKickoff, 1).getTime());
+
+      return {
+        matches: matchweek,
+        round: {
+          id: crypto.randomUUID(),
+          season_id: season.id,
+          number: round.number + 1,
+          ends_at: new Date(endsAt).toISOString(),
+          active: false, // getLatestRound flips this once the round starts
+        },
+      };
+    }
   }
 
   const startDate = incrementDateByDays(currentDate, 1);
@@ -77,8 +110,52 @@ export const getNextRound = async ({ latestRound, season, tournament }: GetNextR
       season_id: season.id,
       number: round.number + 1,
       ends_at: endDate.toISOString(),
+      active: false,
     }
   };
+};
+
+/**
+ * The next matchweek's fixtures, "wait" when there is nothing to create yet, or
+ * null when Sportmonks sent no round_id (→ date-window fallback).
+ */
+const getNextMatchweek = async ({
+  season,
+  currentDate,
+  minMatchesPerRound,
+}: {
+  season: ActiveSeason;
+  currentDate: Date;
+  minMatchesPerRound: number;
+}): Promise<SportmonksMatch[] | "wait" | null> => {
+  const matches = await fetchMatchesByDateRange({
+    startDate: currentDate,
+    endDate: incrementDateByDays(currentDate, MATCHWEEK_LOOKAHEAD_DAYS),
+    seasonSportmonksId: season.sportmonks_id,
+    perPage: 50,
+  });
+
+  const { data: stored } = await supabaseAdmin
+    .from("fixtures_matches")
+    .select("sportmonks_id")
+    .eq("season_id", season.id)
+    .throwOnError();
+
+  const selection = selectNextRoundMatches(matches, {
+    knownSportmonksIds: new Set((stored ?? []).map((row) => row.sportmonks_id)),
+    now: currentDate,
+  });
+
+  if (selection.kind === "none") return "wait";
+  if (selection.kind === "no-round-info") return null;
+
+  const minimum = Math.min(minMatchesPerRound, MIN_MATCHWEEK_SIZE);
+  if (selection.matches.length < minimum) {
+    console.warn(`[getNextRound]: matchweek ${selection.roundId} has ${selection.matches.length} fixtures (< ${minimum}); waiting`);
+    return "wait";
+  }
+
+  return selection.matches;
 };
 
 type BaseRoundProps = Pick<Tables<"fixtures_rounds">, "starts_at" | "ends_at" | "number">;
