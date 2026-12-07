@@ -139,7 +139,7 @@ export default function QuizListScreen() {
       <View style={styles.inner}>
         <Text style={styles.breadcrumb}>PROFIL / QUIZ</Text>
         <Text style={styles.h1}>Quiz</Text>
-        <Text style={styles.subtitle}>Svar rigtigt og saml point. +2 point for hvert korrekt svar — se hvor du ligger på ranglisten.</Text>
+        <Text style={styles.subtitle}>Svar rigtigt og saml point. +1 point for hvert korrekt svar — se hvor du ligger på ranglisten.</Text>
 
         {/* Your standing */}
         <View style={styles.standing}>
