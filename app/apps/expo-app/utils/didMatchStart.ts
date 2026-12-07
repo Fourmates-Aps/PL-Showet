@@ -13,6 +13,18 @@ export const notStartedMatchStates = [
 
 export const didMatchStart = (match: Pick<FixturesMatch, "state">) => !notStartedMatchStates.includes(match.state);
 
+/**
+ * Can a guess for this match still be saved? Mirrors the server rule exactly
+ * (RLS + skip_closed_match_submission): NOT_STARTED *and* kickoff still ahead.
+ *
+ * `didMatchStart` only looks at `state`, which lags at kickoff (the live-score job
+ * runs once a minute and Sportmonks is slow to flip), and it treats POSTPONED /
+ * TBA / DELAYED as "not started" — but the server rejects those. Sending such a
+ * row used to fail the user's whole save, so gate guessing on this instead.
+ */
+export const canSubmitGuess = (match: Pick<FixturesMatch, "state" | "starts_at">, now: number = Date.now()) =>
+  match.state === FixturesMatchState.NOT_STARTED && new Date(match.starts_at).getTime() > now;
+
 export const didMatchFinish = (match: Pick<FixturesMatch, "state">) => [
   FixturesMatchState.FULL_TIME,
   FixturesMatchState.FULL_TIME_AFTER_PENALTY_SHOOTOUT,

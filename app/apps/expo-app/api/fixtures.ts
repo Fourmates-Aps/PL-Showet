@@ -10,7 +10,7 @@ import {
   PlayerVoteStat,
   PlayerVoteWinner,
 } from "@/types/Fixtures";
-import { didMatchStart } from "@/utils/didMatchStart";
+import { canSubmitGuess } from "@/utils/didMatchStart";
 import { InfiniteData, QueryKey, useInfiniteQuery, UseInfiniteQueryResult, useMutation, useQuery } from "@tanstack/react-query";
 import { Tables } from "auth/supabase/database.types";
 import { FixturesMatchState } from "auth/types";
@@ -372,7 +372,9 @@ export const useUpdateFixturesSubmissions = () => {
         throw new Error("`submissions` is not an array");
       }
 
-      const remainingMatches = submissions.filter((submission) => !didMatchStart(submission.match) && submission !== undefined);
+      // Only matches the server will still accept (see canSubmitGuess). A single
+      // closed match in the batch used to make the whole save fail.
+      const remainingMatches = submissions.filter((submission) => submission !== undefined && canSubmitGuess(submission.match));
       const upsertMatches = remainingMatches.map(({ match: _match, points: _points, ...submission }) => submission);
 
       return await supabase
