@@ -10,6 +10,7 @@ import { antonLineBox } from "@/utils/antonLineBox";
 import { imageSource } from "@/utils/staticAssets";
 import { OmVideo } from "@/components/hairplant/OmVideo";
 import { BackButton } from "@/components/BackButton";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PageShell } from "@/components/landing/PageShell";
 import { useSelector } from "@/redux";
 import { userSelectors } from "@/redux/user.slice";
@@ -82,6 +83,8 @@ const goToAuth = () => router.push("/auth" as never);
 
 function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
   const { width } = useWindowDimensions();
+  // Shared route = no app top bar, so clear the status bar ourselves.
+  const insets = useSafeAreaInsets();
   const isWide = width >= DESKTOP;
   const [offerOpen, setOfferOpen] = useState(false);
   const [omVideo, setOmVideo] = useState(false);
@@ -189,7 +192,7 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
     {isPublic ? (
       content
     ) : (
-      <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
+      <ScrollView style={styles.page} contentContainerStyle={[styles.pageContent, { paddingTop: insets.top }]} showsVerticalScrollIndicator={false}>
         {content}
       </ScrollView>
     )}

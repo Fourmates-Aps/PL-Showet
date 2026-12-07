@@ -7,6 +7,7 @@ import { IconChecks, IconChevronRight, IconClockHour3, IconHourglassHigh, IconTr
 import { useUserProfileId } from "@/api/profile";
 import { useQuizzes, useQuizStanding, type QuizListItem } from "@/api/quizzes";
 import { webAsset } from "@/utils/webAsset";
+import { antonLineBox } from "@/utils/antonLineBox";
 
 const DARK = "#0E0A16";
 const PANEL = "#1C1625";
@@ -207,7 +208,8 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
   },
   standingMain: { minWidth: 72 },
-  standingPoints: { fontFamily: "Anton", fontSize: 38, color: GOLD, lineHeight: 40 },
+  // antonLineBox: Anton below its natural line height clips the glyph tops on iOS ("0" showed half).
+  standingPoints: { fontFamily: "Anton", fontSize: 38, color: GOLD, lineHeight: 40, ...antonLineBox(38, 40) },
   standingLabel: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1.2, color: GRAY, marginTop: 2 },
   standingDivider: { width: 1, alignSelf: "stretch", backgroundColor: BORDER },
   standingCol: { gap: 2 },

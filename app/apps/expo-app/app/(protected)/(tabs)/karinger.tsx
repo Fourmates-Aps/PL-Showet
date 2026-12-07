@@ -9,6 +9,12 @@ import { getClub } from "@/utils/getClub";
 import { ClubName } from "@/types/club";
 import { PlayerVoteWinner } from "@/types/Fixtures";
 
+/** Winner's share of the round's votes, e.g. "43%". Counts aren't shown publicly. */
+const votePct = (winner: PlayerVoteWinner) => {
+  const total = Number((winner as PlayerVoteWinner & { total_votes?: number | null }).total_votes ?? 0);
+  return total > 0 ? `${Math.round((Number(winner.votes) / total) * 100)}%` : "–";
+};
+
 const Badge = ({ winner, size }: { winner: PlayerVoteWinner; size: number }) => {
   const club = getClub(winner.club as ClubName);
   const gradient = (club.colors.background ?? [SLATE, INK]) as [string, string, ...string[]];
@@ -41,7 +47,7 @@ const FeaturedWinner = ({ winner }: { winner: PlayerVoteWinner }) => (
       {winner.name}
     </Text>
     <Text style={styles.featuredMeta}>
-      {winner.club} · {winner.votes} stemmer
+      {winner.club} · {votePct(winner)} af stemmerne
     </Text>
   </View>
 );
@@ -60,8 +66,8 @@ const WinnerRow = ({ winner }: { winner: PlayerVoteWinner }) => (
       </Text>
     </View>
     <View style={styles.rowVotes}>
-      <Text style={styles.rowVotesNum}>{winner.votes}</Text>
-      <Text style={styles.rowVotesLabel}>stemmer</Text>
+      <Text style={styles.rowVotesNum}>{votePct(winner)}</Text>
+      <Text style={styles.rowVotesLabel}>af stemmerne</Text>
     </View>
   </View>
 );
