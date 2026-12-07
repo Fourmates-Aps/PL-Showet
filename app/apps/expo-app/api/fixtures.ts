@@ -10,7 +10,7 @@ import {
   PlayerVoteStat,
   PlayerVoteWinner,
 } from "@/types/Fixtures";
-import { canSubmitGuess } from "@/utils/didMatchStart";
+import { isGuessReadyToSave } from "@/utils/didMatchStart";
 import { pickPlayerVoteRound, type ActiveVoteRound } from "@/utils/pickPlayerVoteRound";
 import { InfiniteData, QueryKey, useInfiniteQuery, UseInfiniteQueryResult, useMutation, useQuery } from "@tanstack/react-query";
 import { Tables } from "auth/supabase/database.types";
@@ -373,9 +373,9 @@ export const useUpdateFixturesSubmissions = () => {
         throw new Error("`submissions` is not an array");
       }
 
-      // Only matches the server will still accept (see canSubmitGuess). A single
-      // closed match in the batch used to make the whole save fail.
-      const remainingMatches = submissions.filter((submission) => submission !== undefined && canSubmitGuess(submission.match));
+      // Only complete guesses on matches the server will still accept. A single
+      // closed match or half-filled guess in the batch used to fail the whole save.
+      const remainingMatches = submissions.filter((submission) => submission !== undefined && isGuessReadyToSave(submission));
       const upsertMatches = remainingMatches.map(({ match: _match, points: _points, ...submission }) => submission);
 
       return await supabase

@@ -69,6 +69,7 @@ jobs:
           psql -d t_guesses -v ON_ERROR_STOP=1 \
             -f supabase/tests/isolated/fixtures_submissions_batch.1_setup.sql \
             -f supabase/migrations/20261207120000_skip_closed_match_submissions.sql \
+            -f supabase/migrations/20261208120000_skip_incomplete_guesses.sql \
             -f supabase/tests/isolated/fixtures_submissions_batch.2_assert.sql
       - name: App always sees the open Player-of-the-Week vote
         run: |
@@ -77,6 +78,13 @@ jobs:
             -f supabase/tests/isolated/player_vote_current_round.1_setup.sql \
             -f supabase/migrations/20261207130000_player_vote_current_round.sql \
             -f supabase/tests/isolated/player_vote_current_round.2_assert.sql
+      - name: Point credits survive standings recalculation
+        run: |
+          createdb t_credits
+          psql -d t_credits -v ON_ERROR_STOP=1 \
+            -f supabase/tests/isolated/point_adjustments.1_setup.sql \
+            -f supabase/migrations/20261208130000_fixtures_point_adjustments.sql \
+            -f supabase/tests/isolated/point_adjustments.2_assert.sql
 
   app-and-admin:
     name: App + admin (Node)
