@@ -27,8 +27,8 @@ create table public.fixtures_matches (
 create table public.fixtures_submissions (
   user_id uuid not null,
   match_id uuid not null references public.fixtures_matches (id),
-  home_score smallint,
-  away_score smallint,
+  home_score smallint not null,
+  away_score smallint not null,
   points smallint not null default 0,
   updated_at timestamptz default now(),
   primary key (user_id, match_id)
@@ -105,6 +105,26 @@ begin
     raise exception 'RED check failed: expected the batch to be rejected without the fix';
   exception when insufficient_privilege then
     raise notice 'PASS (red): without the fix, one kicked-off match rejects the whole batch';
+  end;
+end
+$$;
+reset role;
+reset request.jwt.claim.sub;
+
+-- RED 2: without the fix, one half-filled guess (away score missing) rejects the whole batch.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000ee';
+do $$
+begin
+  begin
+    insert into public.fixtures_submissions (user_id, match_id, home_score, away_score) values
+      (auth.uid(), '00000000-0000-0000-0000-0000000000a1', 1, 0),
+      (auth.uid(), '00000000-0000-0000-0000-0000000000a4', 2, null)
+    on conflict (user_id, match_id) do update
+      set home_score = excluded.home_score, away_score = excluded.away_score;
+    raise exception 'RED 2 check failed: expected the batch to be rejected without the fix';
+  exception when not_null_violation then
+    raise notice 'PASS (red): without the fix, one half-filled guess rejects the whole batch';
   end;
 end
 $$;

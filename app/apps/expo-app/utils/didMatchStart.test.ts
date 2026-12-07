@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FixturesMatchState } from "auth/types";
-import { canSubmitGuess, didMatchStart } from "./didMatchStart";
+import { canSubmitGuess, didMatchStart, isGuessReadyToSave } from "./didMatchStart";
 
 const NOW = Date.parse("2026-12-05T12:30:30Z"); // 30s after a 12:30 kickoff
 const match = (state: FixturesMatchState, startsAt: string) => ({ state, starts_at: startsAt });
@@ -51,4 +51,17 @@ test("a Saturday batch keeps only what the server accepts", () => {
     batch.filter((m) => canSubmitGuess(m, NOW)).map((m) => m.starts_at),
     ["2026-12-05T15:00:00Z", "2026-12-05T17:30:00Z"],
   );
+});
+
+test("a half-filled guess is held back; complete guesses on open matches go", () => {
+  const open = match(FixturesMatchState.NOT_STARTED, "2026-12-05T15:00:00Z");
+  assert.equal(isGuessReadyToSave({ home_score: 2, away_score: 1, match: open }, NOW), true);
+  assert.equal(isGuessReadyToSave({ home_score: 2, away_score: null, match: open }, NOW), false);
+  assert.equal(isGuessReadyToSave({ home_score: undefined, away_score: 0, match: open }, NOW), false);
+  assert.equal(isGuessReadyToSave({ home_score: 0, away_score: 0, match: open }, NOW), true, "0-0 is a real guess");
+});
+
+test("a complete guess on a kicked-off match is still held back", () => {
+  const kickedOff = match(FixturesMatchState.NOT_STARTED, "2026-12-05T12:30:00Z");
+  assert.equal(isGuessReadyToSave({ home_score: 1, away_score: 0, match: kickedOff }, NOW), false);
 });

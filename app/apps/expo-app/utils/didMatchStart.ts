@@ -30,3 +30,13 @@ export const didMatchFinish = (match: Pick<FixturesMatch, "state">) => [
   FixturesMatchState.FULL_TIME_AFTER_PENALTY_SHOOTOUT,
   FixturesMatchState.FINISHED_AFTER_EXTRA_TIME,
 ].includes(match.state);
+
+/**
+ * Is this guess ready to be saved? Both scores filled in AND the match still open.
+ * A half-filled guess (one score missing) violates NOT NULL on the server and used
+ * to fail the user's whole save, so it waits until both scores are entered.
+ */
+export const isGuessReadyToSave = (
+  guess: { home_score: number | null | undefined; away_score: number | null | undefined; match: Pick<FixturesMatch, "state" | "starts_at"> },
+  now: number = Date.now(),
+) => guess.home_score != null && guess.away_score != null && canSubmitGuess(guess.match, now);

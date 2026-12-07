@@ -97,3 +97,25 @@ begin
 end
 $$;
 reset role;
+
+-- 6. A half-filled guess is skipped; the complete guesses in the batch still save.
+set role authenticated;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-0000000000dd';
+insert into public.fixtures_submissions (user_id, match_id, home_score, away_score) values
+  (auth.uid(), '00000000-0000-0000-0000-0000000000a1', 2, 1),
+  (auth.uid(), '00000000-0000-0000-0000-0000000000a4', 3, null)
+on conflict (user_id, match_id) do update
+  set home_score = excluded.home_score, away_score = excluded.away_score;
+do $$
+begin
+  if not exists (select 1 from public.fixtures_submissions where user_id = auth.uid() and match_id = '00000000-0000-0000-0000-0000000000a1') then
+    raise exception 'the complete guess must be saved even when another row is half-filled';
+  end if;
+  if exists (select 1 from public.fixtures_submissions where user_id = auth.uid() and match_id = '00000000-0000-0000-0000-0000000000a4') then
+    raise exception 'the half-filled guess must be skipped, not stored';
+  end if;
+  raise notice 'PASS: half-filled guess skipped, complete guesses saved';
+end
+$$;
+reset role;
+reset request.jwt.claim.sub;
