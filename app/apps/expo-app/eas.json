@@ -28,6 +28,7 @@
   "submit": {
     "production": {
       "ios": {
+        "ascAppId": "6746252229",
         "appleId": "hello@mortenkaltoft.com",
         "appleTeamId": "45PZ85XW57"
       },
