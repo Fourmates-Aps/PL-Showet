@@ -86,6 +86,14 @@ export default ({ config: _config }: ConfigContext): ExpoConfig => ({
       backgroundColor: "#0E0A16",
     },
     permissions: ["WAKE_LOCK"],
+    /* expo-image-picker's config plugin injects READ_MEDIA_IMAGES into the
+       manifest, which makes Google Play demand a Photo and Video Permissions
+       declaration justifying why the system photo picker is insufficient.
+       It is not insufficient: the only use is useUploadAvatar picking one
+       square avatar, and launchImageLibraryAsync goes through the system
+       picker, which needs no permission. Nothing in the app ever calls
+       requestMediaLibraryPermissionsAsync, so nothing gates on it. */
+    blockedPermissions: ["android.permission.READ_MEDIA_IMAGES"],
     package: getUniqueIdentifier(),
     edgeToEdgeEnabled: true,
     googleServicesFile: getGoogleServicesFile(),
