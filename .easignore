@@ -83,3 +83,26 @@ app/apps/expo-app/android
 **/web-build
 **/*.tsbuildinfo
 **/.DS_Store
+
+# ── The three biggest things still in the upload (measured, not guessed) ────
+# `eas build:inspect --stage archive` put the tarball on disk at 523 MB:
+#   246 MB  .git
+#   106 MB  app/apps/expo-app/public
+#    76 MB  app/apps/expo-app/media
+# Together 428 MB of it. All three are reachable only from here, because the
+# .easignore that used to list them sat in app/apps/expo-app/ and was never
+# read — see the header above.
+
+# Git history. The build machine clones nothing and compiles from the files in
+# the tarball; EAS passes the commit separately as EAS_BUILD_GIT_COMMIT_HASH.
+/.git
+
+# Expo s WEB static directory. Native never reads it: utils/webAsset.ts rewrites
+# every "/images/..." path to an absolute URL off-platform, so the app fetches
+# these from the site rather than carrying them. assets/ is what native really
+# bundles through require(), and it deliberately stays.
+app/apps/expo-app/public
+
+# Raw photographs, including single files of 27 MB and 23 MB, that nothing in
+# the codebase references. Source material parked in the repo.
+app/apps/expo-app/media
