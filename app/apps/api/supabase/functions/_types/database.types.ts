@@ -447,6 +447,7 @@ export type Database = {
           motw: boolean
           round_id: string
           round_number: number
+          score_locked: boolean
           season_id: string
           sportmonks_id: number
           starts_at: string
@@ -461,6 +462,7 @@ export type Database = {
           motw?: boolean
           round_id: string
           round_number?: number
+          score_locked?: boolean
           season_id?: string
           sportmonks_id: number
           starts_at: string
@@ -475,6 +477,7 @@ export type Database = {
           motw?: boolean
           round_id?: string
           round_number?: number
+          score_locked?: boolean
           season_id?: string
           sportmonks_id?: number
           starts_at?: string

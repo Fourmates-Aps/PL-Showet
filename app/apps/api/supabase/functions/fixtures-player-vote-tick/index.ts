@@ -1,14 +1,15 @@
 // Player-of-the-Week automation tick (cron, ~every 30 min):
-//   • AUTO-CLOSE  rounds whose 24h window has lapsed → close + "closed" push.
-//   • AUTO-OPEN   the latest round once every match has concluded and it has
-//                 never been opened → sync the full squads, open for 24h, "open" push.
+//   • AUTO-CLOSE  rounds whose window has lapsed → close + "closed" push.
+//   • AUTO-OPEN   every Monday 00:00 Copenhagen: the weekend's round (latest
+//                 round that has kicked off, never opened) → sync the full
+//                 squads, open until Tuesday 00:00 Copenhagen, "open" push.
 // Idempotent: a round opens once (closes_at stays set) and closes once (only
 // player_vote_open=true rows are processed). Cron-guarded.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { cronGuard } from "../_shared/guard.ts";
 import { res } from "../_utils/res.ts";
-import { shouldUpdateMatchStates } from "../_utils/matchStates.ts";
+import { isVoteDay, nextCopenhagenMidnight, pickRoundToOpen } from "../_utils/voteSchedule.ts";
 import { syncRoundPlayers } from "../_utils/syncRoundPlayers.ts";
 
 const SUPABASE_URL = "https://cbcjdibvxujfpdkqnpsz.supabase.co";
@@ -67,54 +68,34 @@ Deno.serve(async (req) => {
       .throwOnError();
     const activeSeasonId = (seasonRes.data as { id: string } | null)?.id ?? null;
 
-    // Candidate rounds of the active season that have never been opened
-    // (closes_at null), highest number first. We iterate and open the FIRST one
-    // that is fully finished — NOT just the highest round. Otherwise a future
-    // round that already exists but hasn't been played (e.g. round 13 scheduled
-    // while round 12 is the one that just finished) would be the "highest" and,
-    // being unfinished, block round 12 from ever opening.
-    let candidates: { id: string }[] = [];
-    if (activeSeasonId) {
+    // Fixed weekly window: open all of Monday, Copenhagen time (00:00 → Tue
+    // 00:00), for the weekend's round. Any tick on Monday can open it, so a
+    // missed 00:00 tick self-heals at 00:30. Rounds with a Monday-night match
+    // open too — full squads are candidates, so those players are votable.
+    let opened = 0;
+    const nowDate = new Date();
+    if (activeSeasonId && isVoteDay(nowDate)) {
       const roundsRes = await supabaseAdmin
         .from("fixtures_rounds")
-        .select("id")
+        .select("id, number, player_vote_closes_at, fixtures_matches!fixtures_matches_round_id_fkey(starts_at)")
         .eq("season_id", activeSeasonId)
-        .is("player_vote_closes_at", null as never)
         .order("number", { ascending: false })
-        .limit(15)
+        .limit(5)
         .throwOnError();
-      candidates = (roundsRes.data as { id: string }[] | null) ?? [];
-    }
+      const round = pickRoundToOpen((roundsRes.data ?? []) as never, nowDate);
 
-    let opened = 0;
-    for (const round of candidates) {
-      const { count: total } = await supabaseAdmin
-        .from("fixtures_matches")
-        .select("id", { count: "exact", head: true })
-        .eq("round_id", round.id);
-
-      const { count: unfinished } = await supabaseAdmin
-        .from("fixtures_matches")
-        .select("id", { count: "exact", head: true })
-        .eq("round_id", round.id)
-        .in("state", shouldUpdateMatchStates);
-
-      // Not fully finished → skip to the next (lower) round.
-      if (!((total ?? 0) > 0 && (unfinished ?? 0) === 0)) continue;
-
-      const count = await syncRoundPlayers(round.id);
-      if (count > 0) {
-        const closesAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-        await supabaseAdmin
-          .from("fixtures_rounds")
-          .update({ player_vote_open: true, player_vote_closes_at: closesAt } as never)
-          .eq("id", round.id)
-          .throwOnError();
-        await notify("open");
-        opened = count;
+      if (round) {
+        const count = await syncRoundPlayers(round.id);
+        if (count > 0) {
+          await supabaseAdmin
+            .from("fixtures_rounds")
+            .update({ player_vote_open: true, player_vote_closes_at: nextCopenhagenMidnight(nowDate).toISOString() } as never)
+            .eq("id", round.id)
+            .throwOnError();
+          await notify("open");
+          opened = count;
+        }
       }
-      // Open at most one round per tick.
-      break;
     }
 
     return res.success(`Player vote tick: closed ${toClose?.length ?? 0} round(s), opened ${opened > 0 ? 1 : 0} round (${opened} candidates)`);

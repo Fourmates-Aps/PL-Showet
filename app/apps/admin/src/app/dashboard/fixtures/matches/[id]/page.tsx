@@ -9,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { fixturesMatchStateToReadableFormat } from 'auth/types';
 import MatchSubmissionsChart from '@/features/fixtures/components/match-submissions-chart';
 import MatchOutcomeChart from '@/features/fixtures/components/match-outcome-chart';
+import { isAdmin } from '@/lib/adminAuth';
 
 export const metadata = { title: 'Dashboard: Fixtures – Match' };
 
@@ -21,7 +22,7 @@ export default async function MatchDetailPage(props: PageProps) {
 
   const { data: match, error } = await supabase
     .from('fixtures_matches')
-    .select('id, round_id, home, away, home_score, away_score, motw, state')
+    .select('id, round_id, home, away, home_score, away_score, motw, state, score_locked')
     .eq('id', id)
     .single();
 
@@ -30,6 +31,38 @@ export default async function MatchDetailPage(props: PageProps) {
   }
 
   const didMatchStart = typeof match.state === "number" && match.state > 1;
+  const canCorrectScore = didMatchStart && (await isAdmin());
+
+  // Correct a wrong Sportmonks result. Saving rescores every guess on the match
+  // (DB trigger) and, when locked, the update job never overwrites it again.
+  async function updateScore(formData: FormData) {
+    'use server';
+    // ADMIN_EMAILS-only: this changes every member's points for the match.
+    if (!(await isAdmin())) throw new Error('Forbidden');
+    const home = Number(formData.get('home_score'));
+    const away = Number(formData.get('away_score'));
+    if (![home, away].every((n) => Number.isInteger(n) && n >= 0 && n <= 30)) {
+      throw new Error('Scores must be whole numbers between 0 and 30');
+    }
+    const locked = formData.get('score_locked') === 'on';
+
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const serviceKey =
+      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!url || !serviceKey) {
+      throw new Error('Missing Supabase environment variables');
+    }
+    const admin = createClient(url, serviceKey);
+    const { error: updateError } = await admin
+      .from('fixtures_matches')
+      .update({ home_score: home, away_score: away, score_locked: locked })
+      .eq('id', id);
+    if (updateError) {
+      throw new Error(updateError.message);
+    }
+    revalidatePath(`/dashboard/fixtures/matches/${id}`);
+    redirect(`/dashboard/fixtures/matches/${id}`);
+  }
 
   async function updateMotw(formData: FormData) {
     'use server';
@@ -92,6 +125,32 @@ export default async function MatchDetailPage(props: PageProps) {
             <DetailItem label='Home Score' value={String(match.home_score)} />
             <DetailItem label='Away Score' value={String(match.away_score)} />
             <DetailItem label='State' value={fixturesMatchStateToReadableFormat[match.state] ?? String(match.state)} />
+            {canCorrectScore && (
+              <div className='rounded-lg border bg-card p-4 md:col-span-2 lg:col-span-3'>
+                <div className='text-sm text-muted-foreground'>
+                  Correct result {match.score_locked ? '(locked — Sportmonks updates ignored)' : '(follows Sportmonks)'}
+                </div>
+                <form action={updateScore} className='mt-2 flex flex-wrap items-center gap-2'>
+                  <label className='text-sm'>{match.home}</label>
+                  <input type='number' name='home_score' min={0} max={30} required defaultValue={match.home_score}
+                    className='w-16 rounded-md border bg-background px-2 py-1 text-sm' />
+                  <span>–</span>
+                  <input type='number' name='away_score' min={0} max={30} required defaultValue={match.away_score}
+                    className='w-16 rounded-md border bg-background px-2 py-1 text-sm' />
+                  <label className='text-sm'>{match.away}</label>
+                  <label className='ml-4 flex items-center gap-1 text-sm'>
+                    <input type='checkbox' name='score_locked' defaultChecked />
+                    Lock (stop Sportmonks overwriting it)
+                  </label>
+                  <button type='submit' className='inline-flex items-center rounded-md border px-2 py-1 text-sm'>
+                    Save and rescore
+                  </button>
+                </form>
+                <p className='mt-2 text-xs text-muted-foreground'>
+                  Saving recalculates every member&apos;s points for this match and the standings. Untick Lock to hand the match back to Sportmonks.
+                </p>
+              </div>
+            )}
             </>
           )}
         </div>

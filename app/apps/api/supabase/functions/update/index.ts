@@ -7,6 +7,8 @@ import { fetchMatchesByRows } from "../_utils/fetchMatchesByRows.ts";
 import { getFixtures } from "../_utils/getFixtures.ts";
 import { res } from "../_utils/res.ts";
 import { shouldUpdateMatchStates } from "../_utils/matchStates.ts";
+import { matchFinishedStates } from "../_utils/didMatchFinish.ts";
+import { RECHECK_FINISHED_HOURS, selectFixtureChanges } from "../_utils/fixtureChanges.ts";
 import { cronGuard } from "../_shared/guard.ts";
 import { sendFixturesCorrectResultNotifications } from "../_utils/sendFixturesCorrectResultNotifications.ts";
 
@@ -14,12 +16,17 @@ Deno.serve(async (req) => {
   try {
     cronGuard(req);
 
+    // Upcoming/live matches, plus matches that finished recently: Sportmonks
+    // sometimes corrects a score after full time (VAR, data fixes), so finished
+    // matches are re-checked for RECHECK_FINISHED_HOURS after kick-off. Matches an
+    // admin corrected by hand (score_locked) are never touched again.
+    const recheckSince = new Date(Date.now() - RECHECK_FINISHED_HOURS * 60 * 60 * 1000).toISOString();
     const rows = await supabaseAdmin
       .from("fixtures_matches")
       .select("*")
-      .in("state", shouldUpdateMatchStates)
-      // .lt("starts_at", new Date().toISOString())
-      // .gt("home_score", 8)
+      .eq("score_locked", false)
+      .or(`state.in.(${shouldUpdateMatchStates.join(",")}),and(state.in.(${matchFinishedStates.join(",")}),starts_at.gt.${recheckSince})`)
+      .order("starts_at", { ascending: true })
       .limit(50) /* Sportmonks multi endpoint has a limit of 50 fixtures */
       .throwOnError();
 
@@ -32,13 +39,20 @@ Deno.serve(async (req) => {
 
     const matches = await fetchMatchesByRows(rows);
     const fixtures = getFixtures({ rows, matches });
+    // Write only real changes (the rescoring trigger fires per write), and push
+    // "correct result" only when a match first reaches full time.
+    const { changed, justFinished } = selectFixtureChanges(rows.data, fixtures);
+
+    if (changed.length === 0) {
+      return res.success("No fixture changes");
+    }
 
     await supabaseAdmin
       .from("fixtures_matches")
-      .upsert(fixtures)
+      .upsert(changed)
       .throwOnError();
 
-    await sendFixturesCorrectResultNotifications(fixtures);
+    await sendFixturesCorrectResultNotifications(justFinished);
 
     // The upsert above fires the scoring trigger (points + round stats). If that
     // just completed the round, open the Player-of-the-Week vote right away —
