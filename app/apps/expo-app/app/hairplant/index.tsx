@@ -219,10 +219,10 @@ function HairplantPage({ isPublic = false }: { isPublic?: boolean }) {
     <OmVideo
       visible={omVideo}
       onClose={() => setOmVideo(false)}
-      onBook={() => {
-        setOmVideo(false);
-        openHref(LINKS.book);
-      }}
+      /* No setOmVideo(false) here: the native twin closes itself first and only
+         calls this once the modal is fully gone. Dismissing and opening the
+         in-app browser in the same tick is what froze the app on iOS. */
+      onBook={() => openHref(LINKS.book)}
     />
     </>
   );

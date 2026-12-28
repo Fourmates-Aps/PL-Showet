@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- small self-contained modal; styles RN primitives directly.
-import { ActivityIndicator, Modal, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Modal, Platform, Pressable, Text, View } from "react-native";
 import Video from "react-native-video";
 import { StyleSheet } from "react-native-unistyles";
 
@@ -15,10 +15,71 @@ const DARK = "#0A0710";
 export function OmVideo({ visible, onClose, onBook }: { visible: boolean; onClose: () => void; onBook?: () => void }) {
   const [loading, setLoading] = useState(true);
 
+  /* iOS presents this <Modal> as its own view controller. If onBook opened the
+     in-app browser straight away, iOS would be asked to present Safari from a
+     controller that is already being dismissed: Safari flashes up, is torn down
+     with its presenter, and the half-dismissed modal can survive as an
+     invisible full-screen layer that still swallows every touch — the app looks
+     normal and ignores all taps.
+
+     So the CTA only starts the dismissal, and onBook runs once the modal is
+     really gone. The caller therefore must NOT close the modal itself. */
+  const bookPending = useRef(false);
+  const fallback = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearFallback = () => {
+    if (!fallback.current) return;
+    clearTimeout(fallback.current);
+    fallback.current = null;
+  };
+
+  const runPendingBook = () => {
+    clearFallback();
+    if (!bookPending.current) return;
+    bookPending.current = false;
+    onBook?.();
+  };
+
+  const handleBookPress = () => {
+    bookPending.current = true;
+    clearFallback();
+    /* onDismiss is the real trigger; this only guarantees the CTA can never
+       become a dead button if it fails to fire. A second is well past the fade,
+       so the modal is gone either way, and whichever path runs first wins
+       because runPendingBook clears the flag. */
+    fallback.current = setTimeout(runPendingBook, 1000);
+    onClose();
+  };
+
+  const handleClosePress = () => {
+    bookPending.current = false;
+    clearFallback();
+    onClose();
+  };
+
+  useEffect(() => clearFallback, []);
+
+  /* Modal's onDismiss is iOS-only, so mirror it off the visible flag elsewhere.
+     Android has no presenting view controller to race, so firing on the
+     transition is equivalent there. */
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (Platform.OS === "ios") return;
+    if (wasVisible.current && !visible) runPendingBook();
+    wasVisible.current = visible;
+  });
+
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} supportedOrientations={["portrait"]}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={handleClosePress}
+      onDismiss={Platform.OS === "ios" ? runPendingBook : undefined}
+      supportedOrientations={["portrait"]}
+    >
       <View style={styles.backdrop}>
-        <Pressable style={StyleSheet.absoluteFillObject} onPress={onClose} accessibilityRole="button" accessibilityLabel="Luk" />
+        <Pressable style={StyleSheet.absoluteFillObject} onPress={handleClosePress} accessibilityRole="button" accessibilityLabel="Luk" />
         <View style={styles.frame}>
           <View style={styles.videoBox}>
             {visible && (
@@ -33,12 +94,12 @@ export function OmVideo({ visible, onClose, onBook }: { visible: boolean; onClos
               />
             )}
             {loading && <ActivityIndicator style={styles.spinner} color={GOLD} />}
-            <Pressable style={styles.close} onPress={onClose} accessibilityRole="button" accessibilityLabel="Luk">
+            <Pressable style={styles.close} onPress={handleClosePress} accessibilityRole="button" accessibilityLabel="Luk">
               <Text style={styles.closeText}>✕</Text>
             </Pressable>
           </View>
           {onBook && (
-            <Pressable style={styles.cta} onPress={onBook} accessibilityRole="button" accessibilityLabel="Book en tid">
+            <Pressable style={styles.cta} onPress={handleBookPress} accessibilityRole="button" accessibilityLabel="Book en tid">
               <Text style={styles.ctaTitle}>BOOK EN TID I DAG</Text>
               <Text style={styles.ctaSub}>Gratis & uforpligtende snak med Team Hairplant</Text>
             </Pressable>
