@@ -27,7 +27,6 @@ const goToAuth = () => router.push("/auth");
 // Each logo carries its own width/height (matched to its real crop) — the source
 // files have very different aspect ratios.
 const PARTNERS: { name: string; logo: string; width: number; height: number }[] = [
-  { name: "Power", logo: "/images/app/sponsors/power.png", width: 122, height: 36 },
   { name: "The Old Irish Pub", logo: "/images/app/sponsors/Shop-designs.png", width: 92, height: 49 },
   { name: "Travel Sense", logo: "/images/app/sponsors/travelsense.png", width: 140, height: 26 },
   { name: "Din Hjemmebane", logo: "/images/app/sponsors/dinhjemmebane.png", width: 96, height: 38 },

@@ -20,7 +20,6 @@ const TRAVELSENSE = require("@/assets/images/app/sponsors/travelsense.png");
 // Each logo carries its own width/height (matched to its real crop) rather than
 // a shared box — the source files have very different aspect ratios and padding.
 const PARTNERS: { name: string; logo?: string; width?: number; height?: number }[] = [
-  { name: "Power", logo: "/images/app/sponsors/power.png", width: 132, height: 39 },
   { name: "The Old Irish Pub", logo: "/images/app/sponsors/Shop-designs.png", width: 104, height: 56 },
   { name: "Travel Sense", logo: "/images/app/sponsors/travelsense.png", width: 152, height: 28 },
   { name: "Din Hjemmebane", logo: "/images/app/sponsors/dinhjemmebane.png", width: 104, height: 41 },

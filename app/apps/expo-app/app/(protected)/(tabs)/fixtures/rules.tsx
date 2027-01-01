@@ -116,7 +116,9 @@ export default function FixturesRules() {
           </View>
           <View style={styles.noteTextWrap}>
             <Text style={styles.noteTitle}>Præmier</Text>
-            <Text style={styles.noteBody}>Vinderen findes efter sidste spillerunde af 2026/27-sæsonen. Se præmierne under fanen “Præmier”.</Text>
+            <Text style={styles.noteBody}>
+              Vinderne findes efter hver halvsæson, hvor præmierne uddeles, spillet nulstilles & vi dyster på ny. Efterårssæsonen er derfor de første 19 runder, mens forårssæsonen er de sidste 19 runder.
+            </Text>
           </View>
         </View>
 
