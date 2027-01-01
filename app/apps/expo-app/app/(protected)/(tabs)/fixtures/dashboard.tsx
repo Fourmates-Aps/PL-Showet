@@ -76,7 +76,7 @@ export default function FixturesDashboard() {
   const { data: profile } = useUserProfile();
   const { data: activeSeasonId } = useFixturesActiveSeasonId();
   const { data: seasons } = useFixturesSeasons();
-  const { data: roundNumber } = useRoundNumber();
+  const { data: liveRound } = useRoundNumber();
   const { width } = useWindowDimensions();
   const isPhone = width < 620;
 
@@ -85,6 +85,9 @@ export default function FixturesDashboard() {
   const [seasonOpen, setSeasonOpen] = useState(false);
   const seasonId = pickedSeasonId ?? activeSeasonId;
   const season = seasons?.find((s) => s.id === seasonId);
+  /* The live round belongs to the active season. Applied to a finished one it
+     would show that season after the same round number, not its final result. */
+  const roundNumber = seasonId === activeSeasonId ? liveRound : undefined;
 
   const { data: stats } = useFixturesStats({ userId, seasonId });
   const { data: lifetime } = useFixturesLifetimeStats(userId);

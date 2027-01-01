@@ -148,7 +148,7 @@ export default function FixturesLeaderboard() {
                   <Pressable
                     key={b}
                     style={[styles.segmentBtn, activeSeg && styles.segmentBtnActive]}
-                    onPress={() => router.replace({ pathname: "/fixtures/leaderboard", params: { type: b } })}
+                    onPress={() => router.setParams({ type: b })}
                   >
                     <Text style={[styles.segmentText, activeSeg && styles.segmentTextActive]}>{b === "overall" ? "Samlet" : "Runde"}</Text>
                   </Pressable>

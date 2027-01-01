@@ -284,6 +284,8 @@ export const useFixturesSeasons = () => {
   return useQuery({
     queryKey: ["fixtures_seasons"],
     queryFn: () => getFixturesSeasons(),
+    // A new season can start while the app is open; the rest of the section follows from this.
+    refetchInterval: 60 * 1000,
   });
 };
 
