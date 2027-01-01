@@ -9,6 +9,7 @@ import { Pressable, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { Icon } from "../icon/Icon";
 import { Text } from "../text/Text";
+import { GOLD } from "@/components/fixtures/palette";
 
 interface MatchStatsProps {
   match: FixturesMatch;
@@ -211,7 +212,7 @@ const styles = StyleSheet.create((theme) => ({
   barFill: {
     height: "100%",
     borderRadius: 3,
-    backgroundColor: theme.color.foreground.secondary,
+    backgroundColor: GOLD,
   },
   barValue: {
     width: 34,
@@ -219,11 +220,11 @@ const styles = StyleSheet.create((theme) => ({
     color: theme.color.foreground.primary,
     textAlign: "right",
   },
-  /* The one line the client wants picked out in gold — it is the answer people
-     actually came for, the rest is supporting detail. */
+  /* The one line the client wants picked out in the accent colour — it is the
+     answer people actually came for, the rest is supporting detail. */
   popular: {
     fontSize: theme.font.size[2],
-    color: theme.color.foreground.secondary,
+    color: GOLD,
     paddingTop: theme.spacing.core["25"],
   },
   locked: {

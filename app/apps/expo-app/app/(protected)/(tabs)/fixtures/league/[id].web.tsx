@@ -33,15 +33,7 @@ import { getClub } from "@/utils/getClub";
 import { FixturesLeagueMember } from "@/types/Fixtures";
 import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
 import { wait } from "@/utils/wait";
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GOLD_SOFT = "rgba(242,201,76,0.12)";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
-const RED = "#F87171";
+import { BORDER, CLOUD, DARK, GOLD, GOLD_SOFT, GRAY, PANEL, RED, WELL, gold } from "@/components/fixtures/palette";
 
 type LeagueView = "overall" | "round";
 
@@ -515,7 +507,7 @@ const styles = StyleSheet.create({
     top: 48,
     right: 0,
     minWidth: 180,
-    backgroundColor: "#160020",
+    backgroundColor: WELL,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
     borderRadius: 10,
@@ -537,7 +529,7 @@ const styles = StyleSheet.create({
   boardHeadText: { fontFamily: "InterSemiBold", fontSize: 10, letterSpacing: 1, color: GRAY, textTransform: "uppercase" },
 
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 10, borderRadius: 12, paddingHorizontal: 6, _web: { cursor: "pointer" as any } },
-  rowMe: { backgroundColor: GOLD_SOFT, borderWidth: 1, borderColor: "rgba(242,201,76,0.35)" },
+  rowMe: { backgroundColor: GOLD_SOFT, borderWidth: 1, borderColor: gold(0.35) },
   rankCol: { width: 34, alignItems: "center", justifyContent: "center" },
   rank: { fontFamily: "Anton", fontSize: 16, color: CLOUD },
   info: { flex: 1, gap: 2 },
@@ -552,7 +544,7 @@ const styles = StyleSheet.create({
   mePanel: {
     backgroundColor: GOLD_SOFT,
     borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.3)",
+    borderColor: gold(0.3),
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 12,

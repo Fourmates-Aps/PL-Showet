@@ -10,13 +10,7 @@ import { useIsMember } from "@/utils/useUserProfile";
 import { useSubscribe } from "@/services/subscription/useSubscribe";
 import { track } from "@/tracking";
 import { FixturesLeague } from "@/types/Fixtures";
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL, gold } from "@/components/fixtures/palette";
 
 const LeagueCard = ({ league, selfId }: { league: FixturesLeague; selfId: string | null }) => {
   const members = league.members ?? [];
@@ -162,7 +156,7 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 11,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -178,7 +172,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,

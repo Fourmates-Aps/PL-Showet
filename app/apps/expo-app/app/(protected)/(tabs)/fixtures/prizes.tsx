@@ -1,86 +1,55 @@
 // eslint-disable-next-line no-restricted-imports -- mirrors the web Præmier screen, which styles RN primitives directly.
 import { Image, Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconAlertSquareRounded, IconExternalLink } from "@tabler/icons-react-native";
-import { useFixturesMainPrizes, useFixturesRoundPrizes } from "@/api/fixtures";
+import { IconAlertSquareRounded, IconExternalLink, IconTrophy } from "@tabler/icons-react-native";
+import { FixturesMainPrize, useFixturesMainPrizes, useFixturesRoundPrizes, useFixturesSeasons } from "@/api/fixtures";
 import { isIOS } from "@/utils/isIOS";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL, WELL, gold } from "@/components/fixtures/palette";
+import { announcedPrizes } from "@/utils/announcedPrizes";
 
 /**
  * Native twin of `fixtures/prizes.web.tsx`.
  *
- * Same podium cards, same round-prize rows, same admin-editable data with the
- * same hard-coded fallback. The Apple disclaimer below is the only addition: App
+ * Same podium cards, same round-prize rows, same admin-editable data and the same
+ * "Kommer snart" until prizes are announced. The Apple disclaimer below is the only addition: App
  * Store review requires a sweepstakes to state Apple is not involved, so it
  * shows on iOS only, carried over from the screen this replaces.
  */
 
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
-
 // Podium accent per placement.
 const RANK_COLORS: Record<number, string> = { 1: "#F2C94C", 2: "#C4CBD4", 3: "#CD8B54" };
-
-interface MainPrize {
-  number: number;
-  name: string;
-  price: string;
-  link: string;
-  source: string;
-}
-
-const MAIN_PRIZES: MainPrize[] = [
-  {
-    number: 1,
-    name: 'Cepter 55" 4K UHD Google TV',
-    price: "5.499 kr.",
-    link: "https://www.power.dk/tv-og-lyd/tv/cepter-55-4k-uhd-google-tv-cr55eu6002a/p-4119759/",
-    source: "https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize1.png",
-  },
-  {
-    number: 2,
-    name: 'Cepter Atilius X1 27" QHD gamingskærm',
-    price: "2.499 kr.",
-    link: "https://www.power.dk/cepter-atilius-x1-27-qhd-gamingskaerm/p-4110017/",
-    source: "https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize2.png",
-  },
-  {
-    number: 3,
-    name: "Cepter Soundbar 3",
-    price: "1.499 kr.",
-    link: "https://www.power.dk/cepter-soundbar-3-21-soundbar-graa/p-3076355/",
-    source: "https://ik.imagekit.io/dhc3ewhwfu/prizes/pl-2025-26/prize3.png",
-  },
-];
 
 const openLink = (url?: string | null) => {
   if (url) Linking.openURL(url).catch(() => {});
 };
 
-const PrizeCard = ({ prize, isDesktop }: { prize: MainPrize; isDesktop: boolean }) => {
-  const accent = RANK_COLORS[prize.number] ?? GOLD;
+const PrizeCard = ({ prize, isDesktop }: { prize: FixturesMainPrize; isDesktop: boolean }) => {
+  const accent = RANK_COLORS[prize.rank] ?? GOLD;
   return (
-    <Pressable style={[styles.prizeCard, isDesktop && styles.prizeCardDesktop]} onPress={() => openLink(prize.link)}>
+    <Pressable style={[styles.prizeCard, isDesktop && styles.prizeCardDesktop]} disabled={!prize.link} onPress={() => openLink(prize.link)}>
       <View style={[styles.rankBadge, { backgroundColor: accent }]}>
-        <Text style={styles.rankBadgeText}>{prize.number}</Text>
+        <Text style={styles.rankBadgeText}>{prize.rank}</Text>
       </View>
       <View style={styles.prizeImageWrap}>
-        <Image source={{ uri: prize.source }} style={styles.prizeImage} resizeMode="contain" />
+        {prize.image ? (
+          <Image source={{ uri: prize.image }} style={styles.prizeImage} resizeMode="contain" />
+        ) : (
+          <IconTrophy size={56} color={accent} />
+        )}
       </View>
       <View style={styles.prizeBody}>
-        <Text style={styles.prizePlace}>{prize.number}. PLADS</Text>
+        <Text style={styles.prizePlace}>{prize.rank}. PLADS</Text>
         <Text style={styles.prizeName} numberOfLines={2}>
           {prize.name}
         </Text>
         <View style={styles.prizeFooter}>
           <Text style={[styles.prizeValue, { color: accent }]}>{prize.price}</Text>
-          <View style={styles.prizeLink}>
-            <Text style={styles.prizeLinkText}>Se hos POWER</Text>
-            <IconExternalLink size={13} color={GRAY} />
-          </View>
+          {!!prize.link && (
+            <View style={styles.prizeLink}>
+              <Text style={styles.prizeLinkText}>Se præmien</Text>
+              <IconExternalLink size={13} color={GRAY} />
+            </View>
+          )}
         </View>
       </View>
     </Pressable>
@@ -91,36 +60,38 @@ export default function FixturesPrizes() {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
   const { data: roundPrizes } = useFixturesRoundPrizes();
-  const { data: mainPrizes } = useFixturesMainPrizes();
+  const { data: mainPrizes, isLoading } = useFixturesMainPrizes();
+  const { data: seasons } = useFixturesSeasons();
+  const seasonName = seasons?.find((s) => s.active)?.name;
 
-  // Admin-editable prizes take over when present; otherwise keep the hardcoded podium.
-  const prizes: MainPrize[] =
-    mainPrizes && mainPrizes.length > 0
-      ? mainPrizes.map((p) => ({
-          number: p.rank,
-          name: p.name,
-          price: p.price ?? "",
-          link: p.link ?? "",
-          source: p.image ?? "",
-        }))
-      : MAIN_PRIZES;
+  // Edited in the admin panel. Nothing announced yet reads "Kommer snart".
+  const prizes = announcedPrizes(mainPrizes);
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <Text style={styles.breadcrumb}>PROFIL / FIXTURES / PRÆMIER</Text>
-        <Text style={styles.h1}>Fixtures-præmier 2026/27</Text>
+        <Text style={styles.h1}>{seasonName ? `Fixtures-præmier · ${seasonName}` : "Fixtures-præmier"}</Text>
         <Text style={styles.subtitle}>De tre bedste i den samlede stilling når sæsonen er slut, vinder følgende præmier!</Text>
 
-        <View style={[styles.prizeGrid, isDesktop && styles.prizeGridDesktop]}>
-          {prizes.map((p, i) => (
-            <PrizeCard key={`${p.number}-${i}`} prize={p} isDesktop={isDesktop} />
-          ))}
-        </View>
+        {prizes.length > 0 ? (
+          <View style={[styles.prizeGrid, isDesktop && styles.prizeGridDesktop]}>
+            {prizes.map((p) => (
+              <PrizeCard key={p.id} prize={p} isDesktop={isDesktop} />
+            ))}
+          </View>
+        ) : (
+          !isLoading && (
+            <View style={styles.comingSoon}>
+              <IconTrophy size={34} color={GOLD} />
+              <Text style={styles.comingSoonText}>Kommer snart</Text>
+            </View>
+          )
+        )}
 
         {!!roundPrizes && roundPrizes.length > 0 && (
           <>
-            <Text style={styles.sectionTitle}>Rundepræmier · forår 2026</Text>
+            <Text style={styles.sectionTitle}>{seasonName ? `Rundepræmier · ${seasonName}` : "Rundepræmier"}</Text>
             <Text style={styles.subtitle}>
               Udover hovedpræmierne er der også en præmie på højkant hver runde til spilleren med flest point i runden.
             </Text>
@@ -142,7 +113,7 @@ export default function FixturesPrizes() {
                     </View>
                     {clickable && (
                       <View style={styles.roundLink}>
-                        <Text style={styles.roundLinkText}>Se hos POWER</Text>
+                        <Text style={styles.roundLinkText}>Se præmien</Text>
                         <IconExternalLink size={14} color={GRAY} />
                       </View>
                     )}
@@ -180,6 +151,19 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 26, maxWidth: 620 },
   sectionTitle: { fontFamily: "Anton", fontSize: 18, color: CLOUD, marginTop: 12, marginBottom: 12 },
 
+  comingSoon: {
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: PANEL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 16,
+    paddingVertical: 44,
+    paddingHorizontal: 20,
+    marginBottom: 12,
+  },
+  comingSoonText: { fontFamily: "Anton", fontSize: 24, color: CLOUD },
+
   prizeGrid: { gap: 16, marginBottom: 12 },
   prizeGridDesktop: { flexDirection: "row" },
   prizeCard: {
@@ -206,7 +190,7 @@ const styles = StyleSheet.create({
   rankBadgeText: { fontFamily: "Anton", fontSize: 15, color: DARK },
   prizeImageWrap: {
     height: 180,
-    backgroundColor: "#12001a",
+    backgroundColor: WELL,
     alignItems: "center",
     justifyContent: "center",
     padding: 20,
@@ -236,7 +220,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -245,7 +229,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 10,
-    backgroundColor: "#12001a",
+    backgroundColor: WELL,
     borderWidth: 1,
     borderColor: BORDER,
   },
@@ -271,7 +255,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
   },

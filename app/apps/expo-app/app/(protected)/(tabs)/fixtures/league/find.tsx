@@ -5,6 +5,7 @@ import { StyleSheet } from "react-native-unistyles";
 import { router } from "expo-router";
 import { IconArrowLeft, IconChevronRight, IconSearch } from "@tabler/icons-react-native";
 import { useFixturesLeagueSearch } from "@/api/fixtures";
+import { BORDER, CLOUD, DARK, GRAY, PANEL } from "@/components/fixtures/palette";
 
 /**
  * Native twin of `fixtures/league/find.web.tsx`. Same search, same result rows,
@@ -12,12 +13,6 @@ import { useFixturesLeagueSearch } from "@/api/fixtures";
  * The `Input` + `List` components are replaced by the site's own search box and
  * rows; nothing about the query or navigation changes.
  */
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
 
 export default function FindLeague() {
   const { width } = useWindowDimensions();

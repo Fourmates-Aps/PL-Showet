@@ -9,13 +9,7 @@ import { showToast } from "@/components/Toast";
 import { log } from "@/logging";
 import { track } from "@/tracking";
 import { useIsMember } from "@/utils/useUserProfile";
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL, gold } from "@/components/fixtures/palette";
 
 export default function CreateLeagueWeb() {
   const { width } = useWindowDimensions();
@@ -106,7 +100,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 15,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,

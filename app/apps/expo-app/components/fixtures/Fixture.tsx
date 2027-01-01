@@ -9,6 +9,7 @@ import { Team } from "./Team";
 import { Time } from "./Time";
 import { useUserProfileId } from "@/api/profile";
 import { useIsMember } from "@/utils/useUserProfile";
+import { GOLD } from "@/components/fixtures/palette";
 
 interface FixtureProps {
   style?: StyleProp<ViewStyle>;
@@ -86,7 +87,7 @@ export const styles = StyleSheet.create((theme) => ({
      rounded corners of the row it wraps. */
   exactScore: (isOverview: boolean) => ({
     borderWidth: 2,
-    borderColor: theme.color.foreground.secondary,
+    borderColor: GOLD,
     borderRadius: isOverview ? 0 : theme.dimension.borderRadius.small,
   }),
 }));

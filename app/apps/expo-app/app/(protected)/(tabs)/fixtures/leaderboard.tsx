@@ -14,6 +14,7 @@ import { getClub } from "@/utils/getClub";
 import { FixturesLeagueMember } from "@/types/Fixtures";
 import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
 import { useSelectSeason } from "@/utils/useSelectSeason";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL, gold } from "@/components/fixtures/palette";
 
 /**
  * Native twin of `fixtures/leaderboard.web.tsx` — the standings.
@@ -34,13 +35,6 @@ import { useSelectSeason } from "@/utils/useSelectSeason";
  * The web pins its own row with `position: sticky`; here it is a bar laid over
  * the foot of the screen, which is what sticky resolves to at this position.
  */
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
 
 const MEDALS: Record<number, string> = { 1: "#F2C94C", 2: "#C4CBD4", 3: "#CD8B54" };
 
@@ -312,7 +306,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.04)",
   },
-  rowSelf: { backgroundColor: "rgba(242,201,76,0.08)" },
+  rowSelf: { backgroundColor: gold(0.08) },
   rowSticky: { borderBottomWidth: 0 },
   rankCol: { width: 32, alignItems: "center" },
   rank: { fontFamily: "Anton", fontSize: 16, color: CLOUD },

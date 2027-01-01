@@ -3,6 +3,7 @@ import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconAlertSquareRounded, IconTrophy } from "@tabler/icons-react-native";
 import { isIOS } from "@/utils/isIOS";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, GREEN, PANEL, gold } from "@/components/fixtures/palette";
 
 /**
  * Native twin of `fixtures/rules.web.tsx` — the scoring rules.
@@ -13,14 +14,6 @@ import { isIOS } from "@/utils/isIOS";
  * styled as one of the page's own note cards rather than the app's purple
  * Message, which would read as a foreign element here.
  */
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
-const GREEN = "#4ADE80";
 
 // The three scoring components, and worked examples for the bet "Man City 3–1".
 const POINT_RULES = [
@@ -184,9 +177,9 @@ const styles = StyleSheet.create({
   // Example
   exampleWrap: { marginBottom: 28 },
   exampleBet: {
-    backgroundColor: "rgba(242,201,76,0.1)",
+    backgroundColor: gold(0.1),
     borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.3)",
+    borderColor: gold(0.3),
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 18,
@@ -234,7 +227,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -259,7 +252,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "rgba(242,201,76,0.14)",
+    backgroundColor: gold(0.14),
     alignItems: "center",
     justifyContent: "center",
   },

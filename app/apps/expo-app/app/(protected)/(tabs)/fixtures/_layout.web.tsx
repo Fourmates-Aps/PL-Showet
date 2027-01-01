@@ -1,6 +1,7 @@
 import { Slot, usePathname, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { GOLD } from '@/components/fixtures/palette';
 
 // Order and wording are the client's (Aug 2026): play first, then how you are
 // doing, then who you are doing it against, and the reference pages last.
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     _web: { cursor: 'pointer' as any },
   },
   pillActive: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: GOLD,
   },
   pillText: {
     fontFamily: 'InterSemiBold',

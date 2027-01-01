@@ -2,6 +2,7 @@
 import { Image, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconTool } from "@tabler/icons-react-native";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL, WELL, gold } from "@/components/fixtures/palette";
 
 /**
  * Native twin of `fixtures/challenge.web.tsx` — the "in the workshop" notice.
@@ -10,13 +11,6 @@ import { IconTool } from "@tabler/icons-react-native";
  * matching the site's own commented-out menu entry; it still renders for anyone
  * who reaches it by URL.
  */
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
 
 export default function FixturesChallenge() {
   const { width } = useWindowDimensions();
@@ -65,7 +59,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 16,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,
@@ -74,5 +68,5 @@ const styles = StyleSheet.create({
   h1: { fontFamily: "Anton", fontSize: 26, color: CLOUD, marginBottom: 12, textAlign: "center" },
   body: { fontFamily: "Inter", fontSize: 14.5, color: GRAY, lineHeight: 23, textAlign: "center", maxWidth: 460, marginBottom: 16 },
   sign: { fontFamily: "InterSemiBold", fontSize: 13, color: CLOUD, marginBottom: 24 },
-  image: { width: "100%", aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: "#12001a" },
+  image: { width: "100%", aspectRatio: 4 / 3, borderRadius: 12, backgroundColor: WELL },
 });

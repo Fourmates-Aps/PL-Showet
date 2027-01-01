@@ -6,6 +6,7 @@ import { Stack, usePathname, useRouter } from "expo-router";
 import { queryClient } from "@/api/client";
 import { getFixturesLeaderboard, getFixturesLeagues, useFixturesActiveSeasonId, useFixturesLatestRound } from "@/api/fixtures";
 import { useUserProfileId } from "@/api/profile";
+import { GOLD } from "@/components/fixtures/palette";
 
 /**
  * Fixtures section navigation.
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)",
   },
   pillActive: {
-    backgroundColor: "#DFB50C",
+    backgroundColor: GOLD,
   },
   pillText: {
     fontFamily: "InterSemiBold",
