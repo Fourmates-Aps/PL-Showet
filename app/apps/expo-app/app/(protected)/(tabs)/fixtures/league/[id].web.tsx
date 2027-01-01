@@ -542,7 +542,7 @@ const styles = StyleSheet.create({
   emptyBoard: { fontFamily: "Inter", fontSize: 14, color: GRAY, textAlign: "center", paddingVertical: 40 },
 
   mePanel: {
-    backgroundColor: GOLD_SOFT,
+    backgroundColor: PANEL,
     borderWidth: 1,
     borderColor: gold(0.3),
     borderRadius: 14,

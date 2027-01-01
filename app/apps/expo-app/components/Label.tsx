@@ -2,6 +2,7 @@ import { StyleProp, TextStyle } from "react-native";
 import { StyleSheet, UnistylesVariants } from "react-native-unistyles";
 import { Text } from "./text/Text";
 import { core } from "@/theme/color/core";
+import { GOLD, PANEL } from "@/components/fixtures/palette";
 
 type Variant = UnistylesVariants<typeof styles>;
 
@@ -42,8 +43,8 @@ const styles = StyleSheet.create((theme) => ({
           color: core["neutral-100"],
         },
         motw: {
-          backgroundColor: theme.color.background.motw,
-          color: theme.color.foreground.onMotw,
+          backgroundColor: PANEL,
+          color: GOLD,
         },
         ft: {
           backgroundColor: "transparent",

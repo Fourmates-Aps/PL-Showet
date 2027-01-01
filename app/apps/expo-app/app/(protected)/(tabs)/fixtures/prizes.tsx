@@ -71,7 +71,8 @@ export default function FixturesPrizes() {
     <ScrollView style={styles.page} contentContainerStyle={styles.pageContent} showsVerticalScrollIndicator={false}>
       <View style={[styles.inner, isDesktop && styles.innerDesktop]}>
         <Text style={styles.breadcrumb}>PROFIL / FIXTURES / PRÆMIER</Text>
-        <Text style={styles.h1}>{seasonName ? `Fixtures-præmier · ${seasonName}` : "Fixtures-præmier"}</Text>
+        {/* No-break space: a phone wraps before the season name, not inside it. */}
+        <Text style={styles.h1}>Fixtures-præmier {seasonName?.replace(" ", "\u00A0")}</Text>
         <Text style={styles.subtitle}>De tre bedste i den samlede stilling når sæsonen er slut, vinder følgende præmier!</Text>
 
         {prizes.length > 0 ? (

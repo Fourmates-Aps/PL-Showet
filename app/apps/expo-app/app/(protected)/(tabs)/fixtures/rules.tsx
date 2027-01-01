@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   // Example
   exampleWrap: { marginBottom: 28 },
   exampleBet: {
-    backgroundColor: gold(0.1),
+    backgroundColor: PANEL,
     borderWidth: 1,
     borderColor: gold(0.3),
     borderRadius: 12,
