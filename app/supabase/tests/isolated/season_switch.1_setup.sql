@@ -171,6 +171,7 @@ insert into public.fixtures_rounds (id, season_id, number, active, published, st
   ('00000000-0000-0000-0000-000000000020', '122760da-de01-469e-bbda-10fb2804f154', 20, false, true, now() + interval '35 hours', now() + interval '6 days', false, null);
 
 insert into public.fixtures_matches (id, round_id, season_id, round_number, sportmonks_id, home, away, home_score, away_score, state, starts_at) values
+  ('00000000-0000-0000-0000-000000001801', '00000000-0000-0000-0000-000000000018', '122760da-de01-469e-bbda-10fb2804f154', 18, 1801, 'EVE', 'FUL', 0, 3, 5, now() - interval '5 days'),
   ('00000000-0000-0000-0000-000000001901', '00000000-0000-0000-0000-000000000019', '122760da-de01-469e-bbda-10fb2804f154', 19, 1901, 'ARS', 'IPS', 2, 0, 5, now() - interval '2 days'),
   ('00000000-0000-0000-0000-000000001902', '00000000-0000-0000-0000-000000000019', '122760da-de01-469e-bbda-10fb2804f154', 19, 1902, 'MCI', 'TOT', 1, 1, 5, now() - interval '17 hours'),
   ('00000000-0000-0000-0000-000000002001', '00000000-0000-0000-0000-000000000020', '122760da-de01-469e-bbda-10fb2804f154', 20, 2001, 'LIV', 'CHE', 0, 0, 1, now() + interval '36 hours'),

@@ -38,6 +38,10 @@ select pg_temp.expect_stop('a round 19 match is not finished',
   $q$update public.fixtures_matches set state = 1 where home = 'MCI'$q$, 'STOP:%MCI-TOT%');
 select pg_temp.expect_stop('a round 19 match is postponed',
   $q$update public.fixtures_matches set state = 10 where home = 'ARS'$q$, 'STOP:%ARS-IPS%');
+select pg_temp.expect_stop('an older autumn match was never played',
+  $q$update public.fixtures_matches set state = 10 where home = 'EVE'$q$, 'STOP:%EVE-FUL%');
+select pg_temp.expect_stop('round 19 is not marked as started, so the final table would open on round 18',
+  $q$update public.fixtures_rounds set active = false where number = 19 and season_id = '122760da-de01-469e-bbda-10fb2804f154'$q$, 'STOP:%started%');
 select pg_temp.expect_stop('round 19 has no leaderboard yet',
   $q$delete from public.fixtures_stats where round_number = 19 and season_id = '122760da-de01-469e-bbda-10fb2804f154'$q$, 'STOP:%leaderboard%');
 select pg_temp.expect_stop('the Player of the Week vote has not opened',

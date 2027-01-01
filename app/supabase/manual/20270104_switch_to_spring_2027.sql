@@ -52,12 +52,17 @@ begin
     if not found then
       raise exception 'STOP: round % was not found.', _last_number;
     end if;
+    -- The leaderboard opens on the latest round that is marked as started.
+    if not _last.active then
+      raise exception 'STOP: round % is not marked as started yet.', _last_number;
+    end if;
 
-    select string_agg(m.home || '-' || m.away, ', ' order by m.starts_at) into _unfinished
+    -- Any round: a postponed autumn match would also block the round after this one.
+    select string_agg(format('%s-%s (round %s)', m.home, m.away, m.round_number), ', ' order by m.starts_at) into _unfinished
     from public.fixtures_matches m
-    where m.round_id = _last.id and m.state not in (5, 7, 8);
+    where m.season_id = _autumn and m.round_number <= _last_number and m.state not in (5, 7, 8);
     if _unfinished is not null then
-      raise exception 'STOP: these matches in round % are not finished: %.', _last_number, _unfinished;
+      raise exception 'STOP: these autumn matches are not finished: %.', _unfinished;
     end if;
 
     select count(*) into _players from public.fixtures_stats where season_id = _autumn and round_number = _last_number;
