@@ -3,6 +3,9 @@
 -- and only possible before the first match of round 1 (Tuesday 5 January 20:30,
 -- Danish time). Same two steps: run it as it is (test), then change `true` to
 -- `false` in the last line and run it again.
+--
+-- Friend-league trophies are recalculated from last spring's result with today's
+-- members, so a few can differ from what they showed before the switch.
 -- ============================================================================
 
 create or replace function pg_temp.undo_fixtures_season_switch(_test boolean)

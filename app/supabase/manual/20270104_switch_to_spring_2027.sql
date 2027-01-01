@@ -4,8 +4,12 @@
 -- WHEN: Monday 4 January 2027 after 01:00, and before Tuesday 5 January 19:30
 --       (Danish time). Paste the whole file into the Supabase SQL editor.
 --
+-- BEFORE: finish any prediction corrections for autumn in the admin panel.
+--         Afterwards it only lists the running season.
+--
 -- 1. Run it exactly as it is. This is a TEST: it does everything, checks the
---    result and undoes it again. Nothing is changed.
+--    result and undoes it again. Nothing is changed. The editor may warn about
+--    "destructive operations"; that is expected, choose to run the query.
 -- 2. If every line says OK, change `true` to `false` in the last line and run
 --    the whole file once more. That is the real switch.
 --
@@ -72,7 +76,7 @@ begin
 
     -- The vote only opens for the active season, so autumn must stay active until it has.
     if _last.player_vote_closes_at is null then
-      raise exception 'STOP: the Player of the Week vote for round % has not opened yet. Try again on Monday after 01:00 Danish time.', _last_number;
+      raise exception 'STOP: the Player of the Week vote for round % has not opened yet. Before Monday 01:00 Danish time: wait. After that: open it in the admin panel (Player of the Week, 2026-27, Runde %, "Open vote for 24h + notify") and run this again.', _last_number, _last_number;
     end if;
 
     select * into _next from public.fixtures_rounds where season_id = _autumn and number = _last_number + 1;
@@ -87,6 +91,10 @@ begin
     if _kickoff <= now() then
       raise exception 'STOP: the new round has already kicked off.';
     end if;
+
+    -- Only an admin correction before kick-off leaves these. Nothing has been played, and
+    -- moved along they would give round 1 the autumn totals.
+    delete from public.fixtures_stats where season_id = _autumn and round_number = _next.number;
 
     select count(*) into _guesses
     from public.fixtures_submissions s join public.fixtures_matches m on m.id = s.match_id

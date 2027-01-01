@@ -68,7 +68,27 @@ begin
   raise notice 'PASS: prizes the client already sent are kept';
 end $$;
 
--- 4. The real switch.
+-- 4. An admin corrected a guess in the new round before the switch. That writes
+--    leaderboard rows for a round nobody has played; they must not stop the
+--    switch, and must not give spring the autumn totals.
+do $$
+declare _spring_rows int; _autumn_rounds int;
+begin
+  begin
+    insert into public.fixtures_stats (season_id, user_id, round_number, points, rank, total_points, overall_rank)
+      select season_id, user_id, 20, 0, 1, total_points, overall_rank from public.fixtures_stats
+      where round_number = 19 and season_id = '122760da-de01-469e-bbda-10fb2804f154';
+    perform * from pg_temp.switch_fixtures_season(false);
+    select count(*) into _spring_rows from public.fixtures_stats s join public.fixtures_seasons f on f.id = s.season_id where f.name = 'Forår 2027';
+    select max(round_number) into _autumn_rounds from public.fixtures_stats where season_id = '122760da-de01-469e-bbda-10fb2804f154';
+    raise exception 'undo this case' using errcode = 'ZZ999';
+  exception when sqlstate 'ZZ999' then null;
+  end;
+  if _spring_rows <> 0 or _autumn_rounds <> 19 then raise exception 'unplayed leaderboard rows survived: spring %, autumn round %', _spring_rows, _autumn_rounds; end if;
+  raise notice 'PASS: an early admin correction neither blocks the switch nor leaks autumn points';
+end $$;
+
+-- 5. The real switch.
 create temp table autumn_before as
   select * from public.fixtures_stats where season_id = '122760da-de01-469e-bbda-10fb2804f154';
 create temp table report as select * from pg_temp.switch_fixtures_season(false);
@@ -83,7 +103,7 @@ begin
   select * into _new from public.fixtures_seasons where name = 'Forår 2027';
 
   if _old.name <> 'Efterår 2026' or _old.active or not _old.published then raise exception 'autumn season wrong: %', _old; end if;
-  if not _new.active or not _new.published or _new.ends_at < '2027-05-30' then raise exception 'spring season wrong: %', _new; end if;
+  if not _new.active or not _new.published or _new.ends_at <> (select season_ends_at from public.state_before) then raise exception 'spring season wrong: %', _new; end if;
   if _new.sportmonks_id <> 28083 or _new.tournament_id <> _old.tournament_id then raise exception 'spring season must use the same league data'; end if;
   if (select count(*) from public.fixtures_seasons where active) <> 1 then raise exception 'exactly one season must be active'; end if;
   raise notice 'PASS: autumn is renamed and closed, spring is running';
@@ -134,7 +154,7 @@ begin
   raise notice 'PASS: the report says it is done';
 end $$;
 
--- 5. It cannot run twice.
+-- 6. It cannot run twice.
 select pg_temp.expect_stop('it has already been done', 'select 1', 'STOP:%already%');
 
 create table public.state_switched as select public.fixtures_state() as state;

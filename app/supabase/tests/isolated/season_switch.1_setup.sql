@@ -162,7 +162,7 @@ insert into public.fixtures_tournaments (id) values ('1d4993b0-1574-495b-bfa6-16
 
 insert into public.fixtures_seasons (id, tournament_id, sportmonks_id, name, active, published, starts_at, ends_at) values
   ('a36f24e7-290a-477a-b456-1faa887460d6', '1d4993b0-1574-495b-bfa6-16bcd550deb7', 25583, 'Forår ''26', false, true, '2026-01-02 22:24:24+00', '2026-05-25 21:23:49+00'),
-  ('122760da-de01-469e-bbda-10fb2804f154', '1d4993b0-1574-495b-bfa6-16bcd550deb7', 28083, '2026-27', true, true, '2026-08-20 08:00:00+00', '2027-05-31 05:48:48+00');
+  ('122760da-de01-469e-bbda-10fb2804f154', '1d4993b0-1574-495b-bfa6-16bcd550deb7', 28083, '2026-27', true, true, now() - interval '4 months', now() + interval '5 months');
 
 insert into public.fixtures_rounds (id, season_id, number, active, published, starts_at, ends_at, player_vote_open, player_vote_closes_at) values
   ('00000000-0000-0000-0000-000000002619', 'a36f24e7-290a-477a-b456-1faa887460d6', 19, true, true, '2026-05-23', '2026-05-26', false, '2026-11-30'),
@@ -219,4 +219,5 @@ create function public.fixtures_state() returns text language sql stable as $$
     'prizes', (select jsonb_agg(jsonb_build_array(p.rank, p.name, p.price, p.image, p.link) order by p.rank) from public.fixtures_main_prizes p)
   )::text)
 $$;
-create table public.state_before as select public.fixtures_state() as state;
+create table public.state_before as
+  select public.fixtures_state() as state, (select ends_at from public.fixtures_seasons where active) as season_ends_at;
