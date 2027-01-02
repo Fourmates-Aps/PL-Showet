@@ -102,6 +102,13 @@ jobs:
             -f supabase/migrations/20261208100000_player_vote_winners_total.sql \
             -f supabase/migrations/20270102090000_player_vote_winners_newest_first.sql \
             -f supabase/tests/isolated/player_vote_winners_order.2_assert.sql
+      - name: Deadline reminder reaches people who forgot round 1 of a season
+        run: |
+          createdb t_reminder
+          psql -d t_reminder -v ON_ERROR_STOP=1 \
+            -f supabase/tests/isolated/deadline_reminder.1_setup.sql \
+            -f supabase/migrations/20270102120000_deadline_reminder_across_seasons.sql \
+            -f supabase/tests/isolated/deadline_reminder.2_assert.sql
 
   app-and-admin:
     name: App + admin (Node)
