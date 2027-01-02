@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 // eslint-disable-next-line no-restricted-imports -- matches sibling web dashboard screens which use RN Text directly.
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
-import { IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
+import { IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight } from "@tabler/icons-react-native";
 import { router } from "expo-router";
 import {
   useFixturesOverallLeaderboard,
@@ -16,13 +16,7 @@ import { Avatar } from "@/components/Avatar";
 import { getClub } from "@/utils/getClub";
 import { FixturesLeagueMember } from "@/types/Fixtures";
 import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL, WELL, gold } from "@/components/fixtures/palette";
 
 const MEDALS: Record<number, string> = { 1: "#F2C94C", 2: "#C4CBD4", 3: "#CD8B54" };
 
@@ -73,7 +67,10 @@ export default function FixturesLeaderboardWeb() {
   const profileId = useUserProfileId();
   const { data: profile } = useUserProfile();
   const { data: seasons } = useFixturesSeasons();
-  const seasonId = seasons?.find((s) => s.active)?.id ?? seasons?.[0]?.id;
+  const [pickedSeasonId, setPickedSeasonId] = useState<string | undefined>();
+  const [seasonOpen, setSeasonOpen] = useState(false);
+  const seasonId = pickedSeasonId ?? seasons?.find((s) => s.active)?.id ?? seasons?.[0]?.id;
+  const season = seasons?.find((s) => s.id === seasonId);
   const { data: activeRounds } = useFixturesRounds(seasonId, true);
   const { data: allRounds } = useFixturesRounds(seasonId);
   // Overall standings read the live round (which has stats); the round board can
@@ -114,20 +111,52 @@ export default function FixturesLeaderboardWeb() {
           <Text style={styles.h1}>Stillingen</Text>
           <Text style={styles.subtitle}>Se hvor du ligger — samlet for sæsonen eller for den aktuelle runde.</Text>
 
-          {/* Segmented toggle */}
-          <View style={styles.segment}>
-            {(["overall", "round"] as Board[]).map((b) => {
-              const activeSeg = board === b;
-              return (
-                <Pressable
-                  key={b}
-                  style={[styles.segmentBtn, activeSeg && styles.segmentBtnActive]}
-                  onPress={() => router.replace({ pathname: "/fixtures/leaderboard", params: { type: b } })}
-                >
-                  <Text style={[styles.segmentText, activeSeg && styles.segmentTextActive]}>{b === "overall" ? "Samlet" : "Runde"}</Text>
+          <View style={styles.controlRow}>
+            {/* Segmented toggle */}
+            <View style={styles.segment}>
+              {(["overall", "round"] as Board[]).map((b) => {
+                const activeSeg = board === b;
+                return (
+                  <Pressable
+                    key={b}
+                    style={[styles.segmentBtn, activeSeg && styles.segmentBtnActive]}
+                    onPress={() => router.setParams({ type: b })}
+                  >
+                    <Text style={[styles.segmentText, activeSeg && styles.segmentTextActive]}>{b === "overall" ? "Samlet" : "Runde"}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            {/* Season picker, so finished seasons stay viewable (the app has one too) */}
+            {(seasons?.length ?? 0) > 1 && (
+              <View style={styles.seasonWrap}>
+                <Pressable style={styles.seasonBtn} onPress={() => setSeasonOpen((o) => !o)} accessibilityRole="button" accessibilityLabel="Vælg sæson">
+                  <Text style={styles.seasonBtnText}>{season?.name ?? "Vælg sæson"}</Text>
+                  <IconChevronDown size={14} color={GRAY} />
                 </Pressable>
-              );
-            })}
+                {seasonOpen && (
+                  <>
+                    <Pressable style={styles.menuBackdrop} onPress={() => setSeasonOpen(false)} />
+                    <View style={styles.seasonMenu}>
+                      {seasons?.map((s) => (
+                        <Pressable
+                          key={s.id}
+                          style={styles.seasonItem}
+                          onPress={() => {
+                            setPickedSeasonId(s.id);
+                            setSeasonOpen(false);
+                          }}
+                        >
+                          <Text style={[styles.seasonItemText, s.id === seasonId && styles.seasonItemTextActive]}>{s.name}</Text>
+                          {s.id === seasonId && <IconCheck size={15} color={CLOUD} />}
+                        </Pressable>
+                      ))}
+                    </View>
+                  </>
+                )}
+              </View>
+            )}
           </View>
 
           {/* Round picker (round board only) */}
@@ -205,6 +234,40 @@ const styles = StyleSheet.create({
   h1: { fontFamily: "Anton", fontSize: 32, color: CLOUD, marginBottom: 10 },
   subtitle: { fontFamily: "Inter", fontSize: 14, color: GRAY, lineHeight: 22, marginBottom: 22, maxWidth: 560 },
 
+  /* Above the table below it, so the open season menu is not covered. */
+  controlRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 20, zIndex: 200 },
+  seasonWrap: { position: "relative", zIndex: 200 },
+  seasonBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    height: 42,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: BORDER,
+    backgroundColor: PANEL,
+    _web: { cursor: "pointer" as never },
+  },
+  seasonBtnText: { fontFamily: "InterSemiBold", fontSize: 13, color: CLOUD },
+  menuBackdrop: { _web: { position: "fixed" as never }, top: 0, left: 0, right: 0, bottom: 0, zIndex: 40 },
+  seasonMenu: {
+    position: "absolute",
+    top: 48,
+    right: 0,
+    minWidth: 180,
+    backgroundColor: WELL,
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 10,
+    paddingVertical: 6,
+    zIndex: 50,
+    _web: { boxShadow: "0 12px 32px rgba(0,0,0,0.5)" as never },
+  },
+  seasonItem: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 10, paddingHorizontal: 14, _web: { cursor: "pointer" as never } },
+  seasonItemText: { fontFamily: "Inter", fontSize: 14, color: "rgba(250,249,251,0.6)" },
+  seasonItemTextActive: { fontFamily: "InterSemiBold", color: CLOUD },
+
   segment: {
     flexDirection: "row",
     backgroundColor: PANEL,
@@ -213,7 +276,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 4,
     alignSelf: "flex-start",
-    marginBottom: 20,
   },
   segmentBtn: { paddingVertical: 8, paddingHorizontal: 22, borderRadius: 9, _web: { cursor: "pointer" as any } },
   segmentBtnActive: { backgroundColor: GOLD },
@@ -274,7 +336,7 @@ const styles = StyleSheet.create({
       transitionDuration: "150ms" as any,
     },
   },
-  rowSelf: { backgroundColor: "rgba(242,201,76,0.08)" },
+  rowSelf: { backgroundColor: gold(0.08) },
   rowSticky: { borderBottomWidth: 0 },
   rankCol: { width: 32, alignItems: "center" },
   rank: { fontFamily: "Anton", fontSize: 16, color: CLOUD },

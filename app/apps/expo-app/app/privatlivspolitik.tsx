@@ -109,7 +109,7 @@ const BLOCKS: LegalBlock[] = [
       '- Torbistvej 13',
       '- 2610 Rødovre',
       'Vedrørende videregivelse af personoplysninger til samarbejdspartnere ved samtykke',
-      'Jeg giver hermed samtykke til at PL Showet bruger mine oplysninger (herunder e-mail-adresse) til at sende mig nyt om PL Showet, FIXTURES, PL Klubben og tilbud/kampagner fra vores tilhørende partnere, herunder POWER, FitsCPH & Travel Sense. Samtykket kan til enhver tid tilbagekaldes efter proceduren nævnt i handelsbetingelserne.',
+      'Jeg giver hermed samtykke til at PL Showet bruger mine oplysninger (herunder e-mail-adresse) til at sende mig nyt om PL Showet, FIXTURES, PL Klubben og tilbud/kampagner fra vores tilhørende partnere, herunder Hairplant, Din Hjemmebane & Travel Sense. Samtykket kan til enhver tid tilbagekaldes efter proceduren nævnt i handelsbetingelserne.',
     ],
   },
 ];

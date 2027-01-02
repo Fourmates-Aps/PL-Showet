@@ -15,7 +15,7 @@ interface UseSelectSeasonProps {
 export const useSelectSeason = ({ shouldSetHeaderRightButton = true }: UseSelectSeasonProps = {}) => {
   const navigation = useNavigation();
   const { data } = useFixturesSeasons();
-  const [selectedSeasonId, setSelectedSeasonId] = useState<string | undefined>();
+  const [pickedSeasonId, setPickedSeasonId] = useState<string | undefined>();
   const modalRef = useRef<SelectRef>(null);
 
   const seasons = useMemo(
@@ -28,6 +28,10 @@ export const useSelectSeason = ({ shouldSetHeaderRightButton = true }: UseSelect
     [data],
   );
 
+  /* Until someone picks a season, follow the newest one. Derived rather than stored,
+     so an app that stays open when a new season starts moves along with it. */
+  const selectedSeasonId = pickedSeasonId ?? data?.[0]?.id;
+
   const season = useMemo(() => data?.find((season) => season.id === selectedSeasonId), [seasons, selectedSeasonId]);
   const isSeasonActive = !!season?.active;
 
@@ -38,12 +42,7 @@ export const useSelectSeason = ({ shouldSetHeaderRightButton = true }: UseSelect
   const selectSeason = (value: RadioButtonValue) => {
     if (!seasons || typeof value !== "string") return;
 
-    if (!seasons.find((season) => season.value === value)) {
-      setSelectedSeasonId(value);
-      return;
-    }
-
-    setSelectedSeasonId(value);
+    setPickedSeasonId(value);
   };
 
   const SelectSeasonHeaderRightButton = () => (
@@ -78,16 +77,6 @@ export const useSelectSeason = ({ shouldSetHeaderRightButton = true }: UseSelect
       ),
     });
   }, [shouldSetHeaderRightButton]);
-
-  useEffect(() => {
-    if (!seasons || seasons.length === 0 || selectedSeasonId) return;
-
-    const newValue = seasons[0].value;
-
-    if (!newValue) return;
-
-    selectSeason(newValue);
-  }, [seasons, selectedSeasonId, selectSeason]);
 
   return {
     SelectSeasonHeaderRightButton,

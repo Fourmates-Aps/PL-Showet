@@ -85,6 +85,30 @@ jobs:
             -f supabase/tests/isolated/point_adjustments.1_setup.sql \
             -f supabase/migrations/20261208130000_fixtures_point_adjustments.sql \
             -f supabase/tests/isolated/point_adjustments.2_assert.sql
+      - name: Season switch keeps leaderboards and guesses, and can be undone
+        run: |
+          createdb t_season
+          psql -d t_season -v ON_ERROR_STOP=1 \
+            -f supabase/tests/isolated/season_switch.1_setup.sql \
+            -f supabase/manual/20270104_switch_to_spring_2027.sql \
+            -f supabase/tests/isolated/season_switch.2_assert.sql \
+            -f supabase/manual/20270104_undo_switch_to_spring_2027.sql \
+            -f supabase/tests/isolated/season_switch.3_assert_undo.sql
+      - name: Newest Player-of-the-Week winner comes first across seasons
+        run: |
+          createdb t_winners
+          psql -d t_winners -v ON_ERROR_STOP=1 \
+            -f supabase/tests/isolated/player_vote_winners_order.1_setup.sql \
+            -f supabase/migrations/20261208100000_player_vote_winners_total.sql \
+            -f supabase/migrations/20270102090000_player_vote_winners_newest_first.sql \
+            -f supabase/tests/isolated/player_vote_winners_order.2_assert.sql
+      - name: Deadline reminder reaches people who forgot round 1 of a season
+        run: |
+          createdb t_reminder
+          psql -d t_reminder -v ON_ERROR_STOP=1 \
+            -f supabase/tests/isolated/deadline_reminder.1_setup.sql \
+            -f supabase/migrations/20270102120000_deadline_reminder_across_seasons.sql \
+            -f supabase/tests/isolated/deadline_reminder.2_assert.sql
 
   app-and-admin:
     name: App + admin (Node)

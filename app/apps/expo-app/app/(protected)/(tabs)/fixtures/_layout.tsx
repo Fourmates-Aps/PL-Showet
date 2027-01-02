@@ -6,6 +6,7 @@ import { Stack, usePathname, useRouter } from "expo-router";
 import { queryClient } from "@/api/client";
 import { getFixturesLeaderboard, getFixturesLeagues, useFixturesActiveSeasonId, useFixturesLatestRound } from "@/api/fixtures";
 import { useUserProfileId } from "@/api/profile";
+import { DARK, GOLD } from "@/components/fixtures/palette";
 
 /**
  * Fixtures section navigation.
@@ -96,12 +97,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     flexDirection: "column",
-    backgroundColor: "#0D0013",
+    backgroundColor: DARK,
   },
   tabBar: {
     borderBottomWidth: 1,
     borderBottomColor: "rgba(255,255,255,0.06)",
-    backgroundColor: "#0D0013",
+    backgroundColor: DARK,
   },
   tabBarInner: {
     flexDirection: "row",
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.05)",
   },
   pillActive: {
-    backgroundColor: "#DFB50C",
+    backgroundColor: GOLD,
   },
   pillText: {
     fontFamily: "InterSemiBold",
@@ -125,12 +126,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   pillTextActive: {
-    color: "#0D0013",
+    color: DARK,
   },
   content: {
     flex: 1,
   },
   screen: {
-    backgroundColor: "#0D0013",
+    backgroundColor: DARK,
   },
 });

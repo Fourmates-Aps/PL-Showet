@@ -29,16 +29,9 @@ import { didRoundStart } from "@/utils/didRoundStart";
 import { useConfig } from "@/utils/useConfig";
 import { useIsMember } from "@/utils/useUserProfile";
 import { wait } from "@/utils/wait";
+import { webAsset } from "@/utils/webAsset";
 import { log } from "@/logging";
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
-const GREEN = "#4ADE80";
-const RED = "#F87171";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, GREEN, PANEL, RED, gold } from "@/components/fixtures/palette";
 
 // The most recent stat row up to and including `roundNumber` — the running
 // season standing *as of* that round. Used for the Point total / Placering
@@ -222,13 +215,13 @@ export default function FixturesGameWeb() {
             </Text>
           </View>
 
-          {/* Power Fixtures partner logo, with the round selector below it. */}
+          {/* Sponsor logo, with the round selector below it. */}
           <View style={[styles.headerRight, !isDesktop && styles.headerRightMobile]}>
             <Image
-              source={{ uri: "https://plshowet.dk/images/powerFixturesLogo.png" }}
+              source={{ uri: webAsset("/images/hairplant/hairplant-wordmark-olive.png") }}
               style={styles.partnerLogo}
               resizeMode="contain"
-              accessibilityLabel="Power Fixtures"
+              accessibilityLabel="Hairplant"
             />
             <View style={[styles.roundNav, !isDesktop && styles.roundNavCentered]}>
               <Pressable
@@ -374,9 +367,10 @@ const styles = StyleSheet.create({
     _web: { marginLeft: "auto" as any, marginRight: "auto" as any },
   },
   partnerLogo: {
-    width: 190,
+    width: 170,
     maxWidth: "100%",
-    aspectRatio: 470 / 200,
+    aspectRatio: 1722 / 474,
+    marginVertical: 8,
   },
 
   // ── Round selector ───────────────────────────────────────
@@ -477,7 +471,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(248,113,113,0.08)",
   },
   deadlineLocked: {
-    borderColor: "rgba(242,201,76,0.35)",
+    borderColor: gold(0.35),
     _web: { cursor: "pointer" as any },
   },
   deadlineDot: {
@@ -504,7 +498,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
   },
   deadlineTextWrap: {
     flex: 1,
@@ -585,7 +579,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 56,
     alignItems: "center",
-    _web: { cursor: "pointer" as any, boxShadow: "0 10px 30px rgba(242,201,76,0.25)" as any },
+    _web: { cursor: "pointer" as any, boxShadow: `0 10px 30px ${gold(0.25)}` as any },
   },
   submitText: {
     fontFamily: "InterSemiBold",

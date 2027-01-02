@@ -9,6 +9,7 @@ import { showToast } from "@/components/Toast";
 import { useReviewNudging } from "@/utils/useReviewNudging";
 import { useExtractedLocalSearchParams } from "@/utils/useRouteId";
 import { wait } from "@/utils/wait";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL, gold } from "@/components/fixtures/palette";
 
 /**
  * Native twin of `fixtures/league/join.web.tsx`. The join call, the toasts, the
@@ -17,13 +18,6 @@ import { wait } from "@/utils/wait";
  * `BottomOverlay`. `KeyboardAvoidingView` keeps the button clear of the keyboard
  * in the presented sheet.
  */
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
 
 export default function JoinLeague() {
   const { width } = useWindowDimensions();
@@ -111,7 +105,7 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 15,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 16,

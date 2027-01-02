@@ -10,12 +10,8 @@ import { Avatar } from "@/components/Avatar";
 import { ClubBox } from "@/components/ClubBox";
 import { getClub } from "@/utils/getClub";
 import { FixturesStats } from "@/types/Fixtures";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, PANEL } from "@/components/fixtures/palette";
 
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
 const UP = "#4ADE80";
 const DOWN = "#F87171";
 
@@ -80,7 +76,7 @@ export default function FixturesDashboard() {
   const { data: profile } = useUserProfile();
   const { data: activeSeasonId } = useFixturesActiveSeasonId();
   const { data: seasons } = useFixturesSeasons();
-  const { data: roundNumber } = useRoundNumber();
+  const { data: liveRound } = useRoundNumber();
   const { width } = useWindowDimensions();
   const isPhone = width < 620;
 
@@ -89,6 +85,9 @@ export default function FixturesDashboard() {
   const [seasonOpen, setSeasonOpen] = useState(false);
   const seasonId = pickedSeasonId ?? activeSeasonId;
   const season = seasons?.find((s) => s.id === seasonId);
+  /* The live round belongs to the active season. Applied to a finished one it
+     would show that season after the same round number, not its final result. */
+  const roundNumber = seasonId === activeSeasonId ? liveRound : undefined;
 
   const { data: stats } = useFixturesStats({ userId, seasonId });
   const { data: lifetime } = useFixturesLifetimeStats(userId);
@@ -314,7 +313,7 @@ const styles = StyleSheet.create({
   toggleItem: { paddingVertical: 9, paddingHorizontal: 22, borderRadius: 999, _web: { cursor: "pointer" as never } },
   toggleItemActive: { backgroundColor: GOLD },
   toggleText: { fontFamily: "InterBold", fontSize: 12.5, letterSpacing: 1, color: CLOUD },
-  toggleTextActive: { color: "#1C1625" },
+  toggleTextActive: { color: DARK },
 
   seasonBtn: {
     flexDirection: "row",

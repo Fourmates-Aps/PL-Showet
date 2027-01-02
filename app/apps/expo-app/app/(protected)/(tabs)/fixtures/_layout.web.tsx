@@ -1,6 +1,7 @@
 import { Slot, usePathname, useRouter } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { StyleSheet } from 'react-native-unistyles';
+import { DARK, GOLD } from '@/components/fixtures/palette';
 
 // Order and wording are the client's (Aug 2026): play first, then how you are
 // doing, then who you are doing it against, and the reference pages last.
@@ -58,12 +59,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     flexDirection: 'column',
-    backgroundColor: '#0D0013',
+    backgroundColor: DARK,
   },
   tabBar: {
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.06)',
-    backgroundColor: '#0D0013',
+    backgroundColor: DARK,
   },
   tabBarInner: {
     flexDirection: 'row',
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
     _web: { cursor: 'pointer' as any },
   },
   pillActive: {
-    backgroundColor: '#DFB50C',
+    backgroundColor: GOLD,
   },
   pillText: {
     fontFamily: 'InterSemiBold',
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   pillTextActive: {
-    color: '#0D0013',
+    color: DARK,
   },
   content: {
     flex: 1,

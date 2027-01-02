@@ -1,10 +1,10 @@
 import { View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { InfoContainer } from "./Info";
-import { Background } from "./Background";
 import { ScoreBackground } from "./ScoreBackground";
 import { Location } from "@/api/fixtures";
 import { Text } from "../text/Text";
+import { PANEL, WELL } from "./palette";
 
 interface FixtureSkeletonProps {
   shouldDisplayInfo?: boolean;
@@ -45,9 +45,9 @@ export const EmptyFixtures = ({ shouldDisplayInfo }: FixtureSkeletonProps) => {
 const Team = ({ location }: { location: Location }) => {
   return (
     <View style={styles.team}>
-      <Background shortName={null} isHome={location === Location.AWAY}>
+      <View style={[styles.teamFill, location === Location.HOME && styles.teamFillHome]}>
         <ScoreBackground shortName="CRY" location={location} />
-      </Background>
+      </View>
     </View>
   );
 };
@@ -72,8 +72,18 @@ const styles = StyleSheet.create((theme) => ({
   team: {
     flex: 1,
   },
+  teamFill: {
+    flex: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    backgroundColor: PANEL,
+  },
+  teamFillHome: {
+    flexDirection: "row-reverse",
+  },
   infoContainer: {
-    backgroundColor: theme.color.gradient.emptyFixtures.colors[0],
+    backgroundColor: WELL,
   },
   info: {
     visibility: "hidden",
@@ -84,7 +94,7 @@ const styles = StyleSheet.create((theme) => ({
     width: 190,
     height: theme.font.size[6] * theme.font.lineHeight.text,
     alignSelf: "center",
-    backgroundColor: theme.color.gradient.emptyFixtures.colors[0],
+    backgroundColor: WELL,
     borderRadius: theme.dimension.borderRadius.small,
   },
 }));

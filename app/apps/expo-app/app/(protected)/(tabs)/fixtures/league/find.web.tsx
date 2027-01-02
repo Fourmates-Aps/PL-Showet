@@ -5,13 +5,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { IconArrowLeft, IconChevronRight, IconSearch } from "@tabler/icons-react-native";
 import { useFixturesLeagueSearch } from "@/api/fixtures";
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
+import { BORDER, CLOUD, DARK, GRAY, PANEL } from "@/components/fixtures/palette";
 
 export default function FindLeagueWeb() {
   const { width } = useWindowDimensions();

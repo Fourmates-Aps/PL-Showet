@@ -2,14 +2,7 @@
 import { ScrollView, Text, useWindowDimensions, View } from "react-native";
 import { StyleSheet } from "react-native-unistyles";
 import { IconTrophy } from "@tabler/icons-react-native";
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
-const GREEN = "#4ADE80";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, GREEN, PANEL, gold } from "@/components/fixtures/palette";
 
 // The three scoring components, and worked examples for the bet "Man City 3–1".
 const POINT_RULES = [
@@ -109,7 +102,9 @@ export default function FixturesRulesWeb() {
           </View>
           <View style={styles.noteTextWrap}>
             <Text style={styles.noteTitle}>Præmier</Text>
-            <Text style={styles.noteBody}>Vinderen findes efter sidste spillerunde af 2026/27-sæsonen. Se præmierne under fanen “Præmier”.</Text>
+            <Text style={styles.noteBody}>
+              Vinderne findes efter hver halvsæson, hvor præmierne uddeles, spillet nulstilles & vi dyster på ny. Efterårssæsonen er derfor de første 19 runder, mens forårssæsonen er de sidste 19 runder.
+            </Text>
           </View>
         </View>
 
@@ -164,9 +159,9 @@ const styles = StyleSheet.create({
   // Example
   exampleWrap: { marginBottom: 28 },
   exampleBet: {
-    backgroundColor: "rgba(242,201,76,0.1)",
+    backgroundColor: PANEL,
     borderWidth: 1,
-    borderColor: "rgba(242,201,76,0.3)",
+    borderColor: gold(0.3),
     borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 18,
@@ -212,7 +207,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 10,
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
     alignItems: "center",
     justifyContent: "center",
   },
@@ -237,7 +232,7 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "rgba(242,201,76,0.14)",
+    backgroundColor: gold(0.14),
     alignItems: "center",
     justifyContent: "center",
   },

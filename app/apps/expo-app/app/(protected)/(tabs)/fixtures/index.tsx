@@ -21,6 +21,7 @@ import { useUserProfileId } from "@/api/profile";
 import { Fixture } from "@/components/fixtures/Fixture";
 import { EmptyFixtures } from "@/components/fixtures/FixtureSkeleton";
 import { getWeekdayTitle } from "@/components/fixtures/getWeekdayTitle";
+import { imageSource } from "@/utils/staticAssets";
 import { RefreshControl } from "@/components/RefreshControl";
 import { showToast } from "@/components/Toast";
 import { FixturesRound, FixturesStats } from "@/types/Fixtures";
@@ -34,6 +35,7 @@ import { useReviewNudging } from "@/utils/useReviewNudging";
 import { useSelectSeason } from "@/utils/useSelectSeason";
 import { wait } from "@/utils/wait";
 import { log } from "@/logging";
+import { BORDER, CLOUD, DARK, GOLD, GRAY, GREEN, PANEL, RED, gold } from "@/components/fixtures/palette";
 
 /**
  * Native twin of `fixtures/index.web.tsx` — the guessing game.
@@ -59,15 +61,6 @@ import { log } from "@/logging";
  *   • The zero-height numeric input, which keeps the number pad warm for the
  *     score fields, and the tap-anywhere-to-dismiss layer behind the matchdays.
  */
-
-const DARK = "#0E0A16";
-const PANEL = "#1C1625";
-const GOLD = "#F2C94C";
-const GRAY = "#9CA3AF";
-const CLOUD = "#FAF9FB";
-const BORDER = "rgba(255,255,255,0.08)";
-const GREEN = "#4ADE80";
-const RED = "#F87171";
 
 // The most recent stat row up to and including `roundNumber` — the running
 // season standing *as of* that round. Used for the Point total / Placering
@@ -288,13 +281,13 @@ export default function Fixtures() {
               </Text>
             </View>
 
-            {/* Power Fixtures partner logo, with the round selector below it. */}
+            {/* Sponsor logo, with the round selector below it. */}
             <View style={[styles.headerRight, !isDesktop && styles.headerRightMobile]}>
               <Image
-                source={{ uri: "https://plshowet.dk/images/powerFixturesLogo.png" }}
+                source={imageSource("/images/hairplant/hairplant-wordmark-olive.png")}
                 style={styles.partnerLogo}
                 resizeMode="contain"
-                accessibilityLabel="Power Fixtures"
+                accessibilityLabel="Hairplant"
               />
               {/* RNPressable (React Native's own), NOT the `Pressable` from
                   react-native-gesture-handler these two used to be. RNGH's
@@ -481,9 +474,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   partnerLogo: {
-    width: 190,
+    width: 170,
     maxWidth: "100%",
-    aspectRatio: 470 / 200,
+    aspectRatio: 1722 / 474,
+    marginVertical: 8,
   },
 
   // ── Round selector ───────────────────────────────────────
@@ -579,7 +573,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(248,113,113,0.08)",
   },
   deadlineLocked: {
-    borderColor: "rgba(242,201,76,0.35)",
+    borderColor: gold(0.35),
   },
   deadlineDot: {
     width: 8,
@@ -605,7 +599,7 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(242,201,76,0.12)",
+    backgroundColor: gold(0.12),
   },
   deadlineTextWrap: {
     flex: 1,
